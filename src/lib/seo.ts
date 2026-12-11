@@ -159,7 +159,7 @@ export function siteJsonLd(locale: string) {
       '@id': `${home}#organization`,
       name: envConfigs.app_name,
       url: home,
-      logo: absoluteUrl('/apple-touch-icon.png'),
+      logo: absoluteUrl('/icon-512.png'),
       email: CONTACT_EMAIL,
       contactPoint: {
         '@type': 'ContactPoint',

@@ -85,7 +85,21 @@ export const Route = createRootRoute({
         { name: 'description', content: envConfigs.app_description },
       ],
       links: [
+        // Icons come from public/favicon.svg via `pnpm icons`. Google
+        // Search wants a square icon in multiples of 48 px (or SVG) on the
+        // home page; the ICO also covers /favicon.ico requests.
+        {
+          rel: 'icon',
+          href: '/favicon.ico',
+          sizes: '16x16 32x32 48x48',
+        },
         { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        {
+          rel: 'icon',
+          href: '/favicon-96x96.png',
+          sizes: '96x96',
+          type: 'image/png',
+        },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
     };

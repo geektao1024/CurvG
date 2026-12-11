@@ -36,6 +36,7 @@
     "og:wonders": "node scripts/wonder-og-images.mjs",
     "og:curves": "tsx scripts/curve-images.ts",
     "og:brand": "node scripts/brand-images.mjs",
+    "icons": "node scripts/favicons.mjs",
     "video:labs": "tsx scripts/lab-video.ts",
     "video:labs:publish": "tsx scripts/lab-video-publish.ts",
     "video:wonders": "tsx scripts/wonder-video.ts"

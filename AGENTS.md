@@ -398,7 +398,7 @@ const rows = await db()
 
 ### Public page scaffold
 
-Every public page except the lab workspace, wonder stages and `/solve` renders inside `SitePage` from `@/blocks/site-page` (shell + `Header` + `<main>` + `Footer`). Do not repeat the scaffold in a route. The solver, the video studio, labs, curves and wonders live in the app frame: the `src/routes/(app)/` layout (`@/blocks/app-shell`) puts one left sidebar beside the page and owns the sign-in wall and paywall. Inside it, `SitePage` drops the header automatically. Wide workspaces set `staticData: { appRail: true }` on the route (or call `useSidebarRail`) to shrink the sidebar to its icon rail. See `docs/NAVIGATION.md` §3. 404 and error screens use `StatusPage`; FAQs use `FaqList` from `@/components/faq-list`. Raster share images are generated (`pnpm og:labs`, `pnpm og:brand`), not hand-made.
+Every public page except the lab workspace, wonder stages and `/solve` renders inside `SitePage` from `@/blocks/site-page` (shell + `Header` + `<main>` + `Footer`). Do not repeat the scaffold in a route. The solver, the video studio, labs, curves and wonders live in the app frame: the `src/routes/(app)/` layout (`@/blocks/app-shell`) puts one left sidebar beside the page and owns the sign-in wall and paywall. Inside it, `SitePage` drops the header automatically. Wide workspaces set `staticData: { appRail: true }` on the route (or call `useSidebarRail`) to shrink the sidebar to its icon rail. See `docs/NAVIGATION.md` §3. 404 and error screens use `StatusPage`; FAQs use `FaqList` from `@/components/faq-list`. Raster share images and site icons are generated (`pnpm og:labs`, `pnpm og:brand`, `pnpm icons`), not hand-made.
 
 ### Blocks vs Components
 
