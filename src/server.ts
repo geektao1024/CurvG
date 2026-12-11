@@ -1,6 +1,11 @@
 import handler from '@tanstack/react-start/server-entry';
 
+import { installLocaleStorage } from './core/i18n/locale-storage';
 import { paraglideMiddleware } from './paraglide/server.js';
+
+// Before the first request: a lazily created store races under concurrent
+// requests and sends /zh pages to their English URL (see locale-storage.ts).
+installLocaleStorage();
 
 // On Cloudflare Workers, stash the binding env (D1, ASSETS, …) on globalThis
 // so synchronous code paths (e.g. the db() singleton with DATABASE_PROVIDER=d1)
