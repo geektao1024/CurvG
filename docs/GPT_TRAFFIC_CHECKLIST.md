@@ -207,6 +207,24 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：首页细节打磨（2026-12-11 第二次，负责人授权）
+
+- 负责人原话："做好文档记录 更新 推送 部署"（之前看过本地前后对比截图，说"可以 按照你的建议进行调整 打磨"）。
+- 提交 `fb74021`，已推送 `origin/main`。改了什么见 PROJECT_BRIEF 同日"第二次"一条；首屏新文案见上面"内容"一节。没有数据库迁移，没有配置变化。
+- 构建：干净工作树 `/Users/mac/aitools/CurvG-release`（`fb74021`），拷入 `wrangler.jsonc` 和 `.env.production`，`pnpm cf:build` 连续两次，`grep -rlE '\(void 0\)\('` 都是 0。
+- Worker `5e1e26c9-72d2-45c2-b1ad-3ccfe3479673`：先 `versions deploy 79d429ba@100% 5e1e26c9@0%`，带覆盖头在 curvg.com 上验证后，03:02:31 UTC 切到 100%。回滚：`CI= npx wrangler rollback 79d429ba-c4ad-4b97-b8a4-57cf8720bcf4 --name curvg -y`。
+- 验证：
+  - 0% 阶段带覆盖头查 17 个地址，`/zh/calculators` 404、`/library` 301，其余 200；中英文首页都拿到新眉标，不带头的请求还是旧版。
+  - 浏览器带覆盖头截了 1440 浅色、390 手机、1440 深色、中文首页，都没有横向溢出，解答卡右边缘对齐页头（1359px）。
+  - 控制台只有测试方式带来的报错：覆盖头也被加到 Cloudflare 统计脚本和 Google 登录的跨域请求上，被预检拦下，页面自己的脚本没有报错。
+  - 切换后不带头再查 9 个地址，结果同上。
+- 检测：
+  - 测试 712 个过 711 个；没过的是 `renderer-validator` 的一条，要用 Python numpy，本机没装，和这次改动无关。
+  - `tests/home-demos.test.ts` 和 `tests/board.test.ts` 23/23。
+  - `tsc` 改动文件 0 条。
+  - security-scan 无发现。
+- IndexNow：03:03 UTC 推 `/`、`/zh`，返回 200。
+
 ## 发布记录：AI 解题上线、换负责人自己的 Stripe 正式账户（2026-12-11，负责人授权）
 
 - 负责人原话："正式环境的密钥你也按照测试的方式获取 完成之后进行部署上线吧。"flash 故障时又定："你看下gemini 有别的 flash 的模型么 或者其他更好的模型 你可以综合判断看看"。
