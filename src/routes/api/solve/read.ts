@@ -103,7 +103,12 @@ async function POST({ request }: { request: Request }) {
   const started = Date.now();
   try {
     const result = await provider.completeWithImage({
-      model: 'gemini-3.6-flash',
+      // Follows the solver_model outage switch, but only Gemini reads
+      // images here, so anything else stays on flash.
+      model:
+        configs.solver_model === 'gemini-3.1-pro'
+          ? 'gemini-3.1-pro'
+          : 'gemini-3.6-flash',
       prompt: PHOTO_READ_PROMPT,
       imageUrl: image,
       reasoningEffort: 'low',

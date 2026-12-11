@@ -113,6 +113,9 @@ async function POST({ request }: { request: Request }) {
       runPractice({
         viewer,
         provider,
+        // Same outage switch as /api/solve: one config row moves all three
+        // solver paths off a failing model.
+        model: configs.solver_model || undefined,
         threadId,
         topic,
         fromThread,

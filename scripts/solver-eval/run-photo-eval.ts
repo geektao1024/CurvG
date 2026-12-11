@@ -86,7 +86,7 @@ async function main() {
         if (text) {
           const solved = await provider.stream(
             {
-              model: 'gemini-3.6-flash',
+              model: process.env.SOLVE_MODEL || 'gemini-3.6-flash',
               messages: solverMessages([], text),
               reasoningEffort: 'low',
               hedgeAfterMs: 7_000,

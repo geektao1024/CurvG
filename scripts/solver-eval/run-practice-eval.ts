@@ -78,7 +78,7 @@ async function main() {
       try {
         const result = await provider.stream(
           {
-            model: 'gemini-3.6-flash',
+            model: process.env.MODEL || 'gemini-3.6-flash',
             messages: [
               { role: 'system', content: PRACTICE_SYSTEM_PROMPT },
               {
