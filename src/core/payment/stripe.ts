@@ -315,7 +315,9 @@ export class StripeProvider implements PaymentProvider {
         throw new Error('Signing Secret not configured');
       }
 
-      const event = this.client.webhooks.constructEvent(
+      // Workers only has SubtleCrypto, which is async: the sync
+      // constructEvent throws there, so every webhook used to fail.
+      const event = await this.client.webhooks.constructEventAsync(
         rawBody,
         signature,
         this.configs.signingSecret

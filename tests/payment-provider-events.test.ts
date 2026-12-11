@@ -587,7 +587,7 @@ test('Stripe full refunds carry the signed invoice period, while partial refunds
   };
   let invoiceLookups = 0;
   (provider as any).client = {
-    webhooks: { constructEvent: () => stripeEvent },
+    webhooks: { constructEventAsync: async () => stripeEvent },
     invoicePayments: {
       list: async () => {
         invoiceLookups += 1;
