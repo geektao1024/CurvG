@@ -207,6 +207,19 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：修站点图标（2026-12-11 第三次，负责人授权）
+
+- 负责人发 GSC 截图："在 gsc 里面我们站点是黑色的 logo 你排查看看问题进行修复"；看过原因后选"提交推送并部署"。
+- 原因和改法见 PROJECT_BRIEF 同日"第三次"一条：旧 `apple-touch-icon.png` 是坏图，`/favicon.ico` 是 404。提交 `8fe7615`，已推送。
+- 构建：干净工作树，`pnpm cf:build` 两次，`(void 0)(` 都是 0。
+- Worker `8575fc9b-d0fa-4a44-b1c3-247341d93c27`：先挂 0% 带覆盖头验证，03:21:07 UTC 切 100%。回滚：`CI= npx wrangler rollback 5e1e26c9-72d2-45c2-b1ad-3ccfe3479673 --name curvg -y`。
+- 验证：
+  - 切换后不带头查 5 个图标地址，都是 200 和对应的图片类型；首页头部有 4 条图标链接，Organization logo 是 `/icon-512.png`。
+  - 页面地址状态码不变（`/zh/calculators` 404、`/library` 301，其余 200）。
+  - 挂 0% 后马上查的那几秒里，有两个静态文件还是旧版本；过一会儿再查就对了。看静态文件要等几秒再验。
+- IndexNow：推 `/`、`/zh`，返回 200。
+- Google 的图标缓存要等它重新抓首页。想快一点：在 GSC 用网址检查首页，点"请求编入索引"。
+
 ## 发布记录：首页细节打磨（2026-12-11 第二次，负责人授权）
 
 - 负责人原话："做好文档记录 更新 推送 部署"（之前看过本地前后对比截图，说"可以 按照你的建议进行调整 打磨"）。

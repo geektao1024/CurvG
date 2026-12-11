@@ -100,7 +100,7 @@ Logo 是一笔画成的 G，起点是琥珀色圆环把手（实验画板上"可
 
 按日期倒序，记录影响定位、页面结构或可维护性的变化（逐条提交见 `git log`）。
 
-### 2026-12-11（第三次）— 修站点图标：Google 和 GSC 里是黑方块
+### 2026-12-11（第三次）— 修站点图标：Google 和 GSC 里是黑方块（2026-12-11 上线）
 
 - 负责人发现 GSC 资源列表里 curvg.com 的图标是黑方块。原因：`public/apple-touch-icon.png` 是一张坏图（深色底加左上角"图片加载失败"的小图标，没有 G），Google 取图标时用了它；首页结构化数据的 Organization logo 也指向它。`/favicon.ico` 不存在（返回 404 页面）。
 - 新脚本 `scripts/favicons.mjs`（`pnpm icons`）从 `favicon.svg` 生成 `favicon.ico`（16/32/48）、`favicon-96x96.png`、`apple-touch-icon.png`（180，满版）、`icon-512.png`，每张都检查画出了 G。
