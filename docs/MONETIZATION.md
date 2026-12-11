@@ -96,6 +96,12 @@ Stripe 账户默认开启 Managed Payments：Stripe 作为记录商户（merchan
    这一项没填时定价页显示“暂不能付款”（`getPaymentProviderAvailability` 要求三项都有）。
 3. 在正式账户里确认 Managed Payments 已开通（沙盒里能用不代表正式账户已审核通过）。
 
+**2026-12-11 正式上线（发布记录见 GPT_TRAFFIC_CHECKLIST）。** 三项都已在生产填好：
+`pk_live_`、受限私钥 `rk_live_`（新版 Stripe 后台按集成建，名称 "curvg.com production Worker"，代码不检查前缀）、
+webhook `we_1UlI5PEX9F4tcSvBOpxlPeIO`（上面 8 个事件）的签名密钥。正式模式下 Managed Payments 已生效，
+收银页按地址计税。同日修了 webhook 验签：Workers 上必须用 `constructEventAsync`，之前的同步调用每次都失败，
+续费、退款、取消订阅从没进过系统。
+
 本地开发库里的 `stripe_signing_secret` 是占位值 `whsec_local_dev_placeholder_not_for_production`：webhook 到不了
 localhost，本地靠回跳页 `/api/payment/callback` 去 Stripe 查会话来确认付款。
 

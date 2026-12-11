@@ -204,6 +204,33 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：AI 解题上线、换负责人自己的 Stripe 正式账户（2026-12-11，负责人授权）
+
+- 负责人原话："正式环境的密钥你也按照测试的方式获取 完成之后进行部署上线吧。"flash 故障时又定："你看下gemini 有别的 flash 的模型么 或者其他更好的模型 你可以综合判断看看"。
+- 提交 `60c58ef`（解题、练习卷、计算器、单位圆）、`def1e61`（webhook 验签）、`1b1edb9`（`solver_model` 一处切三条路），都已推送 `origin/main`。
+- 构建：干净工作树 `/Users/mac/aitools/CurvG-release`，拷入 gitignored 的 `wrangler.jsonc` 和 `.env.production`，用 `pnpm cf:build`（先 `set -a; . ./.env.production`）。连续构建两次，`grep -rlE '\(void 0\)\('` 都是 0。注意不能用 `pnpm build`：它产出 Node 版本，没有 `.output/server/wrangler.json`，`versions upload` 会报错。
+- D1：迁移前书签 `0000827e-00000000-0000513e-a540e542e76388c98ca9ea1e0b660a76`；`migrations apply --remote` 跑了 `0007_solver`、`0008_practice_test`（4 张表、9 个索引，都是新增）。用户 372、订单 12 不变。
+- Worker `79d429ba-c4ad-4b97-b8a4-57cf8720bcf4`，2026-12-11 01:28:10 UTC 起 100%。上一版本 `132f67cd-5888-43d6-a855-e5a14be7dffa`，回滚：`CI= npx wrangler rollback 132f67cd-5888-43d6-a855-e5a14be7dffa --name curvg -y`（新表留着不影响旧版本）。中间版本 `a42ebf7a`、`d6247475` 只在 0% 上测过。
+- 版本覆盖头 `Cloudflare-Workers-Version-Overrides` 只对当前部署里的版本生效：新版本要先 `versions deploy 旧@100% 新@0%`，否则请求会落到旧版本。
+- Stripe 正式账户（香港，账户名 CurvG）：私钥是新版后台按集成建的受限密钥 `rk_live_`（名称 "curvg.com production Worker"，权限“完整访问权限（敏感操作除外）”），创建要负责人在浏览器里做二次验证。webhook 用私钥走 API 建（`we_1UlI5PEX9F4tcSvBOpxlPeIO`，8 个事件，见 MONETIZATION §4），签名密钥直接从返回里拿到。4 项配置在生产 `/admin/settings` 里保存，私钥和签名密钥加密存储。超级管理员账号原来没验证邮箱，负责人在 QQ 邮箱点了验证链接才登录进去。
+- 发现并修复：Stripe webhook 一直验签失败。Workers 只有异步的 SubtleCrypto，同步的 `constructEvent` 每次都抛错，所以线上 Stripe webhook 从来没处理成功过。以前的订单靠回跳页 `/api/payment/callback` 去 Stripe 查会话入账；续费、退款、取消订阅都没进系统（当时没有订阅，没有漏账）。改成 `constructEventAsync`（`def1e61`）。线上验证：用签名密钥签一个自定义类型的空事件（服务端忽略、不写库）发到 `/api/payment/notify/stripe`，正确签名 200、错误签名 500。
+- 收款验证：后台 Stripe “Test” 建的正式会话能用新私钥查到（`livemode: true`、`managed_payments.enabled: true`）；用已登录账号在定价页点 "Get Unlimited"，跳到 Stripe 收银页，显示 CurvG Unlimited Weekly US$7.99、按地址计税。两个会话都已用 API 作废，测试订单 1 行已删（订单回到 12）。
+- KIE 故障：`gemini-3.6-flash` 从 00:30 UTC 起返回 `{"code":500,"msg":"internal error"}`，`gemini-3.8-flash` 返回 503 `channel_paused`，3.5 flash 已下线，其他 flash 名称不支持。100 题评测（`scripts/solver-eval`）：
+
+  | 模型                           | 准确率 | 程序验证 | 验证过但答错 | 中位耗时 | 每题 credits |
+  | ------------------------------ | ------ | -------- | ------------ | -------- | ------------ |
+  | gemini-3.6-flash（12-10 基线） | 100%   | 98%      | 0            | 8.5 s    | 0.26         |
+  | gemini-3.1-pro                 | 99%    | 92%      | 0            | 16.2 s   | 1.42         |
+  | gpt-5-6-luna                   | 93%    | 88%      | 0            | 9.0 s    | 0.10         |
+  | gpt-5-2                        | 94%    | 89%      | 有           | 9.5 s    | 0.76         |
+
+  luna 错的 7 题里 6 题数学是对的，是答案块 JSON 写了表达式（如 `"y": 500*pi/3`）解析失败，学生看得到答案，只是没有验证标记和图。claude-haiku-5-5 在 KIE 上报内部错误。选 pro：准确率只差 1 题、没有验证过但答错的情况，每题约 $0.007。pro 练习卷 24 题通过 95.8%（每批约 32 s），读图 14/14。
+
+- 生产 D1 `config` 写 `solver_model=gemini-3.1-pro`（01:26 UTC）。`1b1edb9` 起这一行同时管文字解题、练习卷和拍照读题（读图只在值为 `gemini-3.1-pro` 时跟随）。**flash 恢复后删掉**：`DELETE FROM config WHERE name = 'solver_model'`，配置缓存每个 isolate 最长 1 小时。
+- 冒烟（线上，新版本）：解题“求 x^3 - 3x 的导数”20 s 出最终答案，有验证标记和图；拍照 6.7 s 读对；练习卷 5 题 67 s 生成完。0% 阶段 29 个地址状态码正确；切换后不带覆盖头再查 18 个，`/zh/calculators` 404、`/library` 301，其余 200。13 页在 390px、1440px 下没有横向溢出、没有脚本错误。测试数据（2 个测试访客的会话、练习卷、事件）已按访客 id 删除，解题相关表都是 0。
+- 检测：解题、练习、工具、支付相关测试 67/67 + 46/46；`tsc` 只有基线里的旧错误，改动文件 0 条；security-scan 三次都无发现（`60c58ef` 前修了 `/api/solve/event` 的限流）。
+- IndexNow：01:35 UTC 推首页、`/calculators` 及 6 个计算器页、`/unit-circle`、`/practice-tests` 及 3 个 AP 页、`/pricing`，返回 200。
+
 ## 诊断
 
 - [ ] 上线后问一轮 ChatGPT（打法 §4 的 6 个问题）。按负责人 11-03 的安排，由 Site-Analysis 会话在 ego 里统一排队问，结果转回本仓库，
