@@ -261,7 +261,7 @@ Public pages follow the repo's block / component split (see `AGENTS.md`):
 - Labs: `src/lib/board/*` (expression parser, spec, pure evaluator),
   `src/components/lab-board.tsx` (SVG renderer + state hook),
   `src/components/lab-workspace.tsx` (full-screen workspace),
-  `src/content/labs/*` (subjects, suites, chapters), `src/routes/labs/*`.
+  `src/content/labs/*` (subjects, suites, chapters), `src/routes/(app)/labs/*`.
 - Styles: theme tokens and shared `curvg-*` classes in
   `src/styles/globals.css`; the lab workspace in `src/styles/lab-workspace.css`
   (`.lw-*`, scoped).

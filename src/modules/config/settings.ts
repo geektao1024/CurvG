@@ -527,8 +527,8 @@ export function getSettings(): Setting[] {
       title: 'Product IDs Mapping',
       type: 'textarea',
       placeholder:
-        '{"starter_monthly":"prod_xxx","starter_yearly":"prod_xxx","pro_monthly":"prod_xxx","pro_yearly":"prod_xxx"}',
-      tip: 'Map all four public subscription product IDs to distinct Creem product IDs. Must be a valid JSON object.',
+        '{"unlimited_weekly":"prod_xxx","unlimited_monthly":"prod_xxx","unlimited_yearly":"prod_xxx"}',
+      tip: 'Map all three public subscription product IDs to distinct Creem product IDs. Must be a valid JSON object.',
       group: 'creem',
       tab: 'payment',
     },

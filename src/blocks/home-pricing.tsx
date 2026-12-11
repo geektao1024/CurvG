@@ -7,7 +7,7 @@ import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { SectionHeading } from '@/components/section-heading';
 
-function monthly(productId: string, locale: string) {
+function priceOf(productId: string, locale: string) {
   const product = getPricingProduct(productId);
   if (!product) return null;
   const price = new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
@@ -15,43 +15,56 @@ function monthly(productId: string, locale: string) {
     currency: product.currency,
     maximumFractionDigits: product.priceInCents % 100 === 0 ? 0 : 2,
   }).format(product.priceInCents / 100);
-  return { name: product.planName, price, credits: product.credits };
+  return { price, credits: product.credits };
 }
 
 /**
- * Homepage pricing summary: labs are free, video plans start here. The full
- * table and checkout live on /pricing; prices come from the same catalog.
+ * Homepage pricing summary (docs/SOLVER_PLAN.md §4): Free, then the one
+ * Unlimited plan by billing period. The full table and checkout live on
+ * /pricing; prices come from the same catalog.
  */
 export function HomePricing() {
   const locale = getLocale();
-  const starter = monthly('starter_monthly', locale);
-  const pro = monthly('pro_monthly', locale);
+  const weekly = priceOf('unlimited_weekly', locale);
+  const monthly = priceOf('unlimited_monthly', locale);
+  const yearly = priceOf('unlimited_yearly', locale);
   const tiers = [
     {
       name: m['home.pricing.free_name'](),
       price: m['home.pricing.free_price'](),
       unit: '',
       note: m['home.pricing.free_note'](),
-      accent: true,
+      accent: false,
     },
-    ...(starter
+    ...(weekly
       ? [
           {
-            name: starter.name,
-            price: starter.price,
+            name: m['home.pricing.weekly_name'](),
+            price: weekly.price,
+            unit: m['home.pricing.per_week'](),
+            note: m['home.pricing.weekly_note'](),
+            accent: true,
+          },
+        ]
+      : []),
+    ...(monthly
+      ? [
+          {
+            name: m['home.pricing.monthly_name'](),
+            price: monthly.price,
             unit: m['home.pricing.per_month'](),
-            note: m['home.pricing.starter_note']({ credits: starter.credits }),
+            note: m['home.pricing.monthly_note'](),
             accent: false,
           },
         ]
       : []),
-    ...(pro
+    ...(yearly
       ? [
           {
-            name: pro.name,
-            price: pro.price,
-            unit: m['home.pricing.per_month'](),
-            note: m['home.pricing.pro_note']({ credits: pro.credits }),
+            name: m['home.pricing.yearly_name'](),
+            price: yearly.price,
+            unit: m['home.pricing.per_year'](),
+            note: m['home.pricing.yearly_note'](),
             accent: false,
           },
         ]
@@ -74,7 +87,7 @@ export function HomePricing() {
             </Link>
           }
         />
-        <ul className="mt-10 grid gap-4 md:grid-cols-3">
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {tiers.map((tier) => (
             <li
               key={tier.name}

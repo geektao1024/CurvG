@@ -1,0 +1,142 @@
+[
+  {
+    "id": "0-0",
+    "unit": "Limits and Continuity",
+    "q": "Evaluate the limit:\n$$\\lim_{x \\to 4} \\frac{\\sqrt{x} - 2}{x - 4}$$",
+    "choices": ["$\\frac{1}{4}$", "$0$", "$\\frac{1}{8}$", "$\\frac{1}{2}$"],
+    "correct": 0,
+    "steps": "Multiply the numerator and denominator by the conjugate $\\sqrt{x} + 2$:\n$$\\frac{\\sqrt{x}-2}{x-4} = \\frac{x-4}{(x-4)(\\sqrt{x}+2)} = \\frac{1}{\\sqrt{x}+2}$$\nEvaluate the limit as $x \\to 4$:\n$$\\frac{1}{\\sqrt{4}+2} = \\frac{1}{4}$$\n**Answer:** $\\frac{1}{4}$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "0-1",
+    "unit": "Limits and Continuity",
+    "q": "Evaluate the limit at infinity:\n$$\\lim_{x \\to \\infty} \\frac{3x^3 - 5x + 2}{2 - 7x^3}$$",
+    "choices": ["$-\\frac{3}{7}$", "$\\frac{3}{7}$", "$-\\frac{5}{2}$", "$0$"],
+    "correct": 0,
+    "steps": "Divide the numerator and denominator by $x^3$, the highest power in the expression:\n$$\\lim_{x \\to \\infty} \\frac{3 - \\frac{5}{x^2} + \\frac{2}{x^3}}{\\frac{2}{x^3} - 7}$$\nAs $x \\to \\infty$, terms with $x$ in the denominator approach 0:\n$$\\frac{3 - 0 + 0}{0 - 7} = -\\frac{3}{7}$$\n**Answer:** $-\\frac{3}{7}$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "0-2",
+    "unit": "Differentiation: Definition and Fundamental Properties",
+    "q": "Find the equation of the line tangent to $f(x) = x^2 e^x$ at $x = 1$.",
+    "choices": [
+      "$y = 2e x - e$",
+      "$y = 3e x + e$",
+      "$y = 3e x - 2e$",
+      "$y = e x$"
+    ],
+    "correct": 2,
+    "steps": "Find the point of tangency by evaluating $f(1) = 1^2 \\cdot e^1 = e$.\nDifferentiate using the product rule: $f'(x) = 2x e^x + x^2 e^x = e^x(2x + x^2)$.\nFind the slope at $x = 1$: $f'(1) = e^1(2(1) + 1) = 3e$.\nWrite the line equation: $y - e = 3e(x - 1) \\implies y = 3e x - 2e$.\n**Answer:** $y = 3e x - 2e$",
+    "check": {
+      "status": "verified",
+      "note": "Touches the curve with the right slope"
+    }
+  },
+  {
+    "id": "0-3",
+    "unit": "Differentiation: Composite, Implicit, and Inverse Functions",
+    "q": "A curve is defined by $x^2 y + y^3 = 5$. Find the value of $\\frac{dy}{dx}$ at the point $(2, 1)$.",
+    "choices": [
+      "$\\frac{4}{7}$",
+      "$-\\frac{2}{7}$",
+      "$-\\frac{4}{5}$",
+      "$-\\frac{4}{7}$"
+    ],
+    "correct": 3,
+    "steps": "Differentiate both sides with respect to $x$ using implicit differentiation:\n$$2x y + x^2 \\frac{dy}{dx} + 3y^2 \\frac{dy}{dx} = 0$$\nSolve for $\\frac{dy}{dx}$:\n$$\\frac{dy}{dx} = \\frac{-2xy}{x^2 + 3y^2}$$\nSubstitute $(x, y) = (2, 1)$:\n$$\\frac{dy}{dx} = \\frac{-2(2)(1)}{2^2 + 3(1)^2} = -\\frac{4}{7}$$\n**Answer:** $-\\frac{4}{7}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives -0.571429"
+    }
+  },
+  {
+    "id": "0-4",
+    "unit": "Contextual Applications of Differentiation",
+    "q": "Evaluate the limit using L'Hospital's Rule:\n$$\\lim_{x \\to 0} \\frac{e^{2x} - 1 - 2x}{x^2}$$",
+    "choices": ["$2$", "$4$", "$1$", "$0$"],
+    "correct": 0,
+    "steps": "Direct substitution yields $\\frac{1 - 1 - 0}{0} = \\frac{0}{0}$, an indeterminate form.\nApply L'Hospital's Rule: $\\lim_{x \\to 0} \\frac{2e^{2x} - 2}{2x}$.\nDirect substitution still yields $\\frac{0}{0}$. Apply L'Hospital's Rule a second time:\n$$\\lim_{x \\to 0} \\frac{4e^{2x}}{2} = \\frac{4(1)}{2} = 2$$\n**Answer:** $2$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "0-5",
+    "unit": "Analytical Applications of Differentiation",
+    "q": "Find the value of $c$ that satisfies the conclusion of the Mean Value Theorem for $f(x) = x^3 - 3x$ on the interval $[0, 3]$.",
+    "choices": ["$2$", "$\\sqrt{2}$", "$1$", "$\\sqrt{3}$"],
+    "correct": 3,
+    "steps": "Calculate the average rate of change on $[0, 3]$:\n$$\\frac{f(3) - f(0)}{3 - 0} = \\frac{(27 - 9) - 0}{3} = \\frac{18}{3} = 6$$\nFind the derivative $f'(x) = 3x^2 - 3$.\nSet $f'(c) = 6$:\n$$3c^2 - 3 = 6 \\implies 3c^2 = 9 \\implies c^2 = 3$$\nSince $c$ must be in $(0, 3)$, we select $c = \\sqrt{3}$.\n**Answer:** $\\sqrt{3}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = 1.73205 gives 0"
+    }
+  },
+  {
+    "id": "1-0",
+    "unit": "Analytical Applications of Differentiation",
+    "q": "Let $f(x) = x^3 - 3x$ on the closed interval $[0, 3]$. Find the value of $c$ in the open interval $(0, 3)$ that satisfies the conclusion of the Mean Value Theorem for $f$ on $[0, 3]$.",
+    "choices": ["$\\sqrt{6}$", "$\\sqrt{3}$", "$-\\sqrt{3}$", "$\\frac{3}{2}$"],
+    "correct": 1,
+    "steps": "Calculate the average rate of change on $[0, 3]$:\n$$\\frac{f(3) - f(0)}{3 - 0} = \\frac{(27 - 9) - 0}{3} = \\frac{18}{3} = 6$$\n\nSet $f'(x) = 6$:\n$$f'(x) = 3x^2 - 3 = 6 \\implies 3x^2 = 9 \\implies x = \\pm \\sqrt{3}$$\n\nSince $c$ must be in the open interval $(0, 3)$, we choose $c = \\sqrt{3}$.\n\n**Answer:** $\\sqrt{3}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = 1.73205 gives 0"
+    }
+  },
+  {
+    "id": "1-1",
+    "unit": "Analytical Applications of Differentiation",
+    "q": "A rectangle has its base on the x-axis and its upper two vertices on the parabola $y = 12 - x^2$. What is the maximum possible area of the rectangle?",
+    "choices": ["$64$", "$32$", "$16$", "$48$"],
+    "correct": 1,
+    "steps": "The width of the rectangle is $2x$ and the height is $12 - x^2$, so the area function is:\n$$A(x) = 2x(12 - x^2) = 24x - 2x^3 \\quad \\text{for } 0 < x < \\sqrt{12}$$\n\nFind the critical point by taking the derivative:\n$$A'(x) = 24 - 6x^2 = 0 \\implies x^2 = 4 \\implies x = 2$$\n\nEvaluate the area at $x = 2$:\n$$A(2) = 2(2)(12 - 2^2) = 4(8) = 32$$\n\n**Answer:** $32$",
+    "check": {
+      "status": "verified",
+      "note": "The max on the interval is 32"
+    }
+  },
+  {
+    "id": "1-2",
+    "unit": "Integration and Accumulation of Change",
+    "q": "Evaluate the definite integral $\\int_{0}^{1} x^2 e^{x^3 + 1} \\, dx$.",
+    "choices": [
+      "$\\frac{e^2 - e}{3}$",
+      "$e^2 - e$",
+      "$\\frac{e^2 + e}{3}$",
+      "$\\frac{e^2 - 1}{3}$"
+    ],
+    "correct": 0,
+    "steps": "Use substitution: let $u = x^3 + 1$, so $du = 3x^2 dx$, or $x^2 dx = \\frac{du}{3}$.\nWhen $x = 0$, $u = 1$. When $x = 1$, $u = 2$.\n\nRewrite and evaluate the integral:\n$$\\int_{1}^{2} \\frac{1}{3} e^u \\, du = \\left[ \\frac{1}{3} e^u \\right]_{1}^{2} = \\frac{e^2 - e}{3}$$\n\n**Answer:** $\\frac{e^2 - e}{3}$",
+    "check": {
+      "status": "verified",
+      "note": "Numerical integration gives 1.55692"
+    }
+  },
+  {
+    "id": "1-3",
+    "unit": "Integration and Accumulation of Change",
+    "q": "Let $g(x) = \\int_{2}^{x^2} \\sqrt{t^2 + 5} \\, dt$. Find $g'(2)$.",
+    "choices": [
+      "$\\sqrt{21}$",
+      "$8\\sqrt{21}$",
+      "$2\\sqrt{21}$",
+      "$4\\sqrt{21}$"
+    ],
+    "correct": 3,
+    "steps": "Apply the Fundamental Theorem of Calculus along with the Chain Rule:\n$$g'(x) = \\sqrt{(x^2)^2 + 5} \\cdot \\frac{d}{dx}(x^2) = 2x \\sqrt{x^4 + 5}$$\n\nEvaluate at $x = 2$:\n$$g'(2) = 2(2) \\sqrt{2^4 + 5} = 4 \\sqrt{16 + 5} = 4 \\sqrt{21}$$\n\n**Answer:** $4\\sqrt{21}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 18.3303"
+    }
+  }
+]

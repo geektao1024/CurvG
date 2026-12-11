@@ -802,3 +802,98 @@ export type InviteCode = typeof inviteCode.$inferSelect;
 export type NewInviteCode = typeof inviteCode.$inferInsert;
 export type UserInvite = typeof userInvite.$inferSelect;
 export type NewUserInvite = typeof userInvite.$inferInsert;
+
+// ─── Solver (docs/SOLVER_PLAN.md) ────────────────────────────────────────────
+
+export const solveThread = table(
+  'solve_thread',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').references(() => user.id, { onDelete: 'cascade' }),
+    guestId: text('guest_id'),
+    title: text('title').notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (t) => [
+    index('idx_solve_thread_user').on(t.userId, t.updatedAt),
+    index('idx_solve_thread_guest').on(t.guestId, t.updatedAt),
+  ]
+);
+
+export const solveMessage = table(
+  'solve_message',
+  {
+    id: text('id').primaryKey(),
+    threadId: text('thread_id')
+      .notNull()
+      .references(() => solveThread.id, { onDelete: 'cascade' }),
+    userId: text('user_id'),
+    guestId: text('guest_id'),
+    ipHash: text('ip_hash').notNull().default(''),
+    role: text('role').notNull(),
+    intent: text('intent').notNull().default('solve'),
+    content: text('content').notNull().default(''),
+    block: text('block'),
+    checkStatus: text('check_status').notNull().default(''),
+    status: text('status').notNull().default('done'),
+    model: text('model').notNull().default(''),
+    provider: text('provider').notNull().default(''),
+    providerMillicredits: integer('provider_millicredits'),
+    firstTokenMs: integer('first_token_ms'),
+    totalMs: integer('total_ms'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_solve_message_thread').on(t.threadId, t.createdAt),
+    index('idx_solve_message_user').on(t.userId, t.createdAt),
+    index('idx_solve_message_guest').on(t.guestId, t.createdAt),
+    index('idx_solve_message_ip').on(t.ipHash, t.createdAt),
+  ]
+);
+
+export const funnelEvent = table(
+  'funnel_event',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull(),
+    userId: text('user_id'),
+    guestId: text('guest_id'),
+    path: text('path').notNull().default(''),
+    meta: text('meta'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('idx_funnel_event_name').on(t.name, t.createdAt)]
+);
+
+// Practice tests (docs/SOLVER_PLAN.md §3, §6 step 2). Questions are stored
+// verified and shuffled; anyone with the id can open a test (share link).
+export const practiceTest = table(
+  'practice_test',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id'),
+    guestId: text('guest_id'),
+    threadId: text('thread_id'),
+    title: text('title').notNull().default(''),
+    topic: text('topic').notNull().default(''),
+    exam: text('exam').notNull().default(''),
+    questions: text('questions').notNull(),
+    model: text('model').notNull().default(''),
+    providerMillicredits: integer('provider_millicredits'),
+    totalMs: integer('total_ms'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_practice_test_user').on(t.userId, t.createdAt),
+    index('idx_practice_test_guest').on(t.guestId, t.createdAt),
+  ]
+);
+
+export type SolveThread = typeof solveThread.$inferSelect;
+export type SolveMessage = typeof solveMessage.$inferSelect;
+export type NewSolveMessage = typeof solveMessage.$inferInsert;
+export type PracticeTest = typeof practiceTest.$inferSelect;

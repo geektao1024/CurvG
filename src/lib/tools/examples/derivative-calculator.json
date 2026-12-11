@@ -1,0 +1,26 @@
+{
+  "question": "Find the derivative of x^2 sin(x)",
+  "title": "Derivative using Product Rule",
+  "readAs": "\\frac{d}{dx}\\left(x^2 \\sin(x)\\right)",
+  "display": "We will find the derivative of the given function using the product rule.\n\n### Step 1: Identify the components and apply the Product Rule\nLet the function be $f(x) = u(x) \\cdot v(x)$, where:\n- $u(x) = x^2$\n- $v(x) = \\sin(x)$\n\nThe Product Rule states that $\\frac{d}{dx}[u \\cdot v] = u'v + uv'$.\n\n### Step 2: Differentiate each component\n- $u'(x) = \\frac{d}{dx}[x^2] = 2x$\n- $v'(x) = \\frac{d}{dx}[\\sin(x)] = \\cos(x)$\n\n### Step 3: Combine the terms\nSubstitute the derivatives back into the Product Rule formula:\n$$\\frac{d}{dx}[x^2 \\sin(x)] = (2x)\\sin(x) + x^2(\\cos(x))$$\n\n### Final Answer\n$$\\frac{d}{dx}[x^2 \\sin(x)] = 2x \\sin(x) + x^2 \\cos(x)$$",
+  "graph": {
+    "functions": [
+      {
+        "expr": "x^2*sin(x)",
+        "label": "y = x^2 sin(x)"
+      },
+      {
+        "expr": "2*x*sin(x) + x^2*cos(x)",
+        "label": "y' = 2x sin(x) + x^2 cos(x)"
+      }
+    ],
+    "points": [],
+    "x": [-4, 4]
+  },
+  "check": {
+    "status": "verified",
+    "note": "Matches a numerical derivative at every test point"
+  },
+  "model": "gemini-3.6-flash",
+  "solvedAt": "2026-12-10"
+}

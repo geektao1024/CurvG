@@ -67,10 +67,9 @@ test('registration requires enabled=true and complete signed-webhook credentials
     creem_api_key: 'creem_test',
     creem_signing_secret: 'creem_signing_test',
     creem_product_ids_mapping: JSON.stringify({
-      starter_monthly: 'creem_starter_month',
-      starter_yearly: 'creem_starter_year',
-      pro_monthly: 'creem_pro_month',
-      pro_yearly: 'creem_pro_year',
+      unlimited_weekly: 'creem_unlimited_week',
+      unlimited_monthly: 'creem_unlimited_month',
+      unlimited_yearly: 'creem_unlimited_year',
     }),
     paypal_enabled: 'true',
     paypal_client_id: 'paypal_client',
@@ -153,13 +152,33 @@ test('PayPal live and production config values both select the production API', 
   }
 });
 
-test('only the four public recurring products are checkout-eligible', () => {
-  assert.equal(isPublicSubscriptionProductId('starter_monthly'), true);
-  assert.equal(isPublicSubscriptionProductId('starter_yearly'), true);
-  assert.equal(isPublicSubscriptionProductId('pro_monthly'), true);
-  assert.equal(isPublicSubscriptionProductId('pro_yearly'), true);
+test('only the three Unlimited billing periods are checkout-eligible', () => {
+  assert.equal(isPublicSubscriptionProductId('unlimited_weekly'), true);
+  assert.equal(isPublicSubscriptionProductId('unlimited_monthly'), true);
+  assert.equal(isPublicSubscriptionProductId('unlimited_yearly'), true);
+  // Retired 2026-12-10; kept in the catalog for historic webhooks only.
+  assert.equal(isPublicSubscriptionProductId('starter_monthly'), false);
+  assert.equal(isPublicSubscriptionProductId('pro_yearly'), false);
   assert.equal(isPublicSubscriptionProductId('pro_lifetime'), false);
   assert.equal(isPublicSubscriptionProductId('enterprise_monthly'), false);
+});
+
+test('Unlimited is priced like math-gpt.org (docs/SOLVER_PLAN.md §4)', () => {
+  assert.deepEqual(
+    ['unlimited_weekly', 'unlimited_monthly', 'unlimited_yearly'].map(
+      (productId) => {
+        const product = getPricingProduct(productId);
+        return product
+          ? [product.priceInCents, product.plan?.interval, product.credits]
+          : null;
+      }
+    ),
+    [
+      [799, 'week', 100],
+      [1499, 'month', 440],
+      [8999, 'year', 5200],
+    ]
+  );
 });
 
 test('the public catalog keeps the advertised prices and render allowances', () => {

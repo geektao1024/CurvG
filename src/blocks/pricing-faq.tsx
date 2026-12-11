@@ -14,19 +14,24 @@ export function PricingFaq() {
       answer: m['landing.pricing.faq.pro.answer'](),
     },
     {
+      key: 'fairuse',
+      question: m['landing.pricing.faq.fairuse.question'](),
+      answer: m['landing.pricing.faq.fairuse.answer'](),
+    },
+    {
       key: 'billing',
       question: m['landing.pricing.faq.billing.question'](),
       answer: m['landing.pricing.faq.billing.answer'](),
     },
     {
-      key: 'code',
-      question: m['landing.pricing.faq.code.question'](),
-      answer: m['landing.pricing.faq.code.answer'](),
-    },
-    {
       key: 'rendering',
       question: m['landing.pricing.faq.rendering.question'](),
       answer: m['landing.pricing.faq.rendering.answer'](),
+    },
+    {
+      key: 'code',
+      question: m['landing.pricing.faq.code.question'](),
+      answer: m['landing.pricing.faq.code.answer'](),
     },
   ];
 

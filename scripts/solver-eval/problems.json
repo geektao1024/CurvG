@@ -1,0 +1,1558 @@
+[
+  {
+    "id": "lin-01",
+    "topic": "linear-abs",
+    "level": "algebra2",
+    "prompt": "solve 3(x - 4) + 2 = 5x - 8",
+    "expected": {
+      "type": "set",
+      "values": [-1]
+    },
+    "verify": {
+      "roots": "3*(x-4)+2-(5*x-8)",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "lin-02",
+    "topic": "linear-abs",
+    "level": "algebra2",
+    "prompt": "Solve |2x − 5| = 9",
+    "expected": {
+      "type": "set",
+      "values": [-2, 7]
+    },
+    "verify": {
+      "roots": "abs(2*x-5)-9",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "lin-03",
+    "topic": "linear-abs",
+    "level": "algebra2",
+    "prompt": "solve |x+1| = 2x - 4",
+    "expected": {
+      "type": "set",
+      "values": [5]
+    },
+    "verify": {
+      "roots": "abs(x+1)-(2*x-4)",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "lin-04",
+    "topic": "linear-abs",
+    "level": "algebra2",
+    "prompt": "One phone plan costs $25 a month plus $0.10 per text message. Another plan costs $40 a month plus $0.04 per text message. For how many text messages in a month do the two plans cost the same?",
+    "expected": {
+      "type": "number",
+      "value": 250
+    },
+    "verify": {
+      "roots": "25+0.10*t-(40+0.04*t)",
+      "var": "t",
+      "scan": [0, 1000]
+    }
+  },
+  {
+    "id": "quad-01",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "Solve x^2 - 5x + 6 = 0",
+    "expected": {
+      "type": "set",
+      "values": [2, 3]
+    },
+    "verify": {
+      "roots": "x^2-5*x+6",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "quad-02",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "x² − 4x + 1 = 0",
+    "expected": {
+      "type": "set",
+      "values": [0.2679491924311228, 3.732050807568877]
+    },
+    "verify": {
+      "roots": "x^2-4*x+1",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "quad-03",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "find all real solutions of 2x^2 + 3x + 5 = 0",
+    "expected": {
+      "type": "set",
+      "values": []
+    },
+    "verify": {
+      "roots": "2*x^2+3*x+5",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "quad-04",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "Solve \\(6x^2 + x - 2 = 0\\)",
+    "expected": {
+      "type": "set",
+      "values": [-0.6666666666666666, 0.5]
+    },
+    "verify": {
+      "roots": "6*x^2+x-2",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "quad-05",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "A ball is thrown upward from the top of a 48-foot building. Its height in feet after t seconds is h(t) = -16t^2 + 32t + 48. After how many seconds does the ball hit the ground?",
+    "expected": {
+      "type": "number",
+      "value": 3
+    },
+    "verify": {
+      "roots": "-16*t^2+32*t+48",
+      "var": "t",
+      "scan": [0, 20]
+    }
+  },
+  {
+    "id": "quad-06",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "A company's weekly profit, in thousands of dollars, is P(x) = -2x^2 + 12x - 5, where x is the number of units sold in hundreds. What is the maximum weekly profit, in thousands of dollars?",
+    "expected": {
+      "type": "number",
+      "value": 13
+    },
+    "verify": {
+      "maxOf": "-2*x^2+12*x-5",
+      "var": "x",
+      "interval": [0, 100]
+    }
+  },
+  {
+    "id": "quad-07",
+    "topic": "quadratic",
+    "level": "algebra2",
+    "prompt": "The product of two consecutive positive odd integers is 143. What is the smaller integer?",
+    "expected": {
+      "type": "number",
+      "value": 11
+    },
+    "verify": {
+      "roots": "n*(n+2)-143",
+      "var": "n",
+      "scan": [0, 100]
+    }
+  },
+  {
+    "id": "sys-01",
+    "topic": "system",
+    "level": "algebra2",
+    "prompt": "solve the system 3x - 2y = 4, 5x + 4y = 14",
+    "expected": {
+      "type": "vars",
+      "values": {
+        "x": 2,
+        "y": 1
+      }
+    },
+    "verify": {
+      "system": ["3*x-2*y-4", "5*x+4*y-14"]
+    }
+  },
+  {
+    "id": "sys-02",
+    "topic": "system",
+    "level": "algebra2",
+    "prompt": "A boat travels 36 miles downstream in 2 hours and the same 36 miles back upstream in 3 hours. Let b be the boat's speed in still water and c the speed of the current, both in mph. Find b and c.",
+    "expected": {
+      "type": "vars",
+      "values": {
+        "b": 15,
+        "c": 3
+      }
+    },
+    "verify": {
+      "system": ["2*(b+c)-36", "3*(b-c)-36"]
+    }
+  },
+  {
+    "id": "sys-03",
+    "topic": "system",
+    "level": "algebra2",
+    "prompt": "A school play sold 300 tickets for a total of $2,750. Adult tickets cost $12 and student tickets cost $7. Let a be the number of adult tickets and s the number of student tickets. Find a and s.",
+    "expected": {
+      "type": "vars",
+      "values": {
+        "a": 130,
+        "s": 170
+      }
+    },
+    "verify": {
+      "system": ["a+s-300", "12*a+7*s-2750"]
+    }
+  },
+  {
+    "id": "sys-04",
+    "topic": "system",
+    "level": "algebra2",
+    "prompt": "Solve \\begin{cases} x + y + z = 2 \\\\ 2x - y + 3z = 9 \\\\ x + 2y - z = -3 \\end{cases}",
+    "expected": {
+      "type": "vars",
+      "values": {
+        "x": 1,
+        "y": -1,
+        "z": 2
+      }
+    },
+    "verify": {
+      "system": ["x+y+z-2", "2*x-y+3*z-9", "x+2*y-z+3"]
+    }
+  },
+  {
+    "id": "prr-01",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "√(x+3) = x − 3",
+    "expected": {
+      "type": "set",
+      "values": [6]
+    },
+    "verify": {
+      "roots": "sqrt(x+3)-(x-3)",
+      "var": "x",
+      "scan": [-3, 30]
+    }
+  },
+  {
+    "id": "prr-02",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "solve x^3 - 6x^2 + 11x - 6 = 0",
+    "expected": {
+      "type": "set",
+      "values": [1, 2, 3]
+    },
+    "verify": {
+      "roots": "x^3-6*x^2+11*x-6",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "prr-03",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "solve x/(x-2) + 1/(x+2) = 8/(x^2-4)",
+    "expected": {
+      "type": "set",
+      "values": [-5]
+    },
+    "verify": {
+      "roots": "x/(x-2)+1/(x+2)-8/(x^2-4)",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "prr-04",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "\\sqrt{2x+7} - \\sqrt{x+3} = 1",
+    "expected": {
+      "type": "set",
+      "values": [-3, 1]
+    },
+    "verify": {
+      "roots": "sqrt(2*x+7)-sqrt(x+3)-1",
+      "var": "x",
+      "scan": [-3, 30]
+    }
+  },
+  {
+    "id": "prr-05",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "find all real zeros of p(x) = 2x^3 - 3x^2 - 11x + 6",
+    "expected": {
+      "type": "set",
+      "values": [-2, 0.5, 3]
+    },
+    "verify": {
+      "roots": "2*x^3-3*x^2-11*x+6",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "prr-06",
+    "topic": "poly-rational-radical",
+    "level": "algebra2",
+    "prompt": "x⁴ − 13x² + 36 = 0",
+    "expected": {
+      "type": "set",
+      "values": [-3, -2, 2, 3]
+    },
+    "verify": {
+      "roots": "x^4-13*x^2+36",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "explog-01",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "solve 2^(x+1) = 32",
+    "expected": {
+      "type": "set",
+      "values": [4]
+    },
+    "verify": {
+      "roots": "2^(x+1)-32",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "explog-02",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "solve e^(2x) = 7",
+    "expected": {
+      "type": "set",
+      "values": [0.9729550745276566]
+    },
+    "verify": {
+      "roots": "exp(2*x)-7",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "explog-03",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "\\log_2 x + \\log_2(x-2) = 3",
+    "expected": {
+      "type": "set",
+      "values": [4]
+    },
+    "verify": {
+      "roots": "log2(x)+log2(x-2)-3",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "explog-04",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "3^(2x) − 4·3^x + 3 = 0",
+    "expected": {
+      "type": "set",
+      "values": [0, 1]
+    },
+    "verify": {
+      "roots": "3^(2*x)-4*3^x+3",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "explog-05",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "A bacteria culture starts with 500 bacteria and doubles every 3 hours. How many hours will it take for the population to reach 12,000?",
+    "expected": {
+      "type": "number",
+      "value": 13.754887502163468
+    },
+    "verify": {
+      "roots": "500*2^(t/3)-12000",
+      "var": "t",
+      "scan": [0, 100]
+    }
+  },
+  {
+    "id": "explog-06",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "$5,000 is invested at 4% annual interest compounded continuously. How many years will it take for the investment to grow to $8,000?",
+    "expected": {
+      "type": "number",
+      "value": 11.75009073114339
+    },
+    "verify": {
+      "roots": "5000*exp(0.04*t)-8000",
+      "var": "t",
+      "scan": [0, 200]
+    }
+  },
+  {
+    "id": "explog-07",
+    "topic": "exp-log",
+    "level": "algebra2",
+    "prompt": "solve 5^(x-1) = 3^(x+2)",
+    "expected": {
+      "type": "set",
+      "values": [7.45198030926137]
+    },
+    "verify": {
+      "roots": "5^(x-1)-3^(x+2)",
+      "var": "x",
+      "scan": [-20, 20]
+    }
+  },
+  {
+    "id": "func-01",
+    "topic": "function",
+    "level": "algebra2",
+    "prompt": "if f(x) = 3x^2 - 2x + 5, find f(-2)",
+    "expected": {
+      "type": "number",
+      "value": 21
+    },
+    "verify": {
+      "formula": "f(-2)",
+      "define": {
+        "f": "3*x^2-2*x+5"
+      }
+    }
+  },
+  {
+    "id": "func-02",
+    "topic": "function",
+    "level": "algebra2",
+    "prompt": "f(x) = x^2 + 1 and g(x) = 2x - 3. find f(g(x))",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "4*x^2-12*x+10",
+      "domain": [-5, 5]
+    },
+    "verify": {
+      "equivalentTo": "f(g(x))",
+      "var": "x",
+      "define": {
+        "f": "x^2+1",
+        "g": "2*x-3"
+      }
+    }
+  },
+  {
+    "id": "func-03",
+    "topic": "function",
+    "level": "precalc",
+    "prompt": "find the inverse of f(x) = (2x + 3)/(x - 1)",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "(x+3)/(x-2)",
+      "domain": [3, 10]
+    },
+    "verify": {
+      "inverseOf": "(2*x+3)/(x-1)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "func-04",
+    "topic": "function",
+    "level": "precalc",
+    "prompt": "f(x) = √(x − 2) + 1, find f⁻¹(x)",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "(x-1)^2+2",
+      "domain": [1, 6]
+    },
+    "verify": {
+      "inverseOf": "sqrt(x-2)+1",
+      "var": "x"
+    }
+  },
+  {
+    "id": "func-05",
+    "topic": "function",
+    "level": "algebra2",
+    "prompt": "A rectangle has a perimeter of 40 cm. Write its area A as a function of its width w.",
+    "expected": {
+      "type": "expr",
+      "var": "w",
+      "expr": "20*w-w^2",
+      "domain": [1, 19]
+    },
+    "verify": {
+      "equivalentTo": "w*(40-2*w)/2",
+      "var": "w"
+    }
+  },
+  {
+    "id": "func-06",
+    "topic": "function",
+    "level": "algebra2",
+    "prompt": "A store takes 20% off every price and then applies a $10 coupon. With f(x) = 0.8x and g(x) = x − 10, a $150 jacket costs (g ∘ f)(150). What is that final price in dollars?",
+    "expected": {
+      "type": "number",
+      "value": 110
+    },
+    "verify": {
+      "formula": "g(f(150))",
+      "define": {
+        "f": "0.8*x",
+        "g": "x-10"
+      }
+    }
+  },
+  {
+    "id": "trigv-01",
+    "topic": "trig-exact",
+    "level": "precalc",
+    "prompt": "exact value of sin(5pi/6)",
+    "expected": {
+      "type": "number",
+      "value": 0.5
+    },
+    "verify": {
+      "formula": "sin(5*pi/6)"
+    }
+  },
+  {
+    "id": "trigv-02",
+    "topic": "trig-exact",
+    "level": "precalc",
+    "prompt": "Find the exact value of \\sec\\left(\\frac{7\\pi}{6}\\right)",
+    "expected": {
+      "type": "number",
+      "value": -1.1547005383792517
+    },
+    "verify": {
+      "formula": "sec(7*pi/6)"
+    }
+  },
+  {
+    "id": "trigv-03",
+    "topic": "trig-exact",
+    "level": "precalc",
+    "prompt": "tan(arccos(−1/2))",
+    "expected": {
+      "type": "number",
+      "value": -1.7320508075688772
+    },
+    "verify": {
+      "formula": "tan(acos(-1/2))"
+    }
+  },
+  {
+    "id": "trige-01",
+    "topic": "trig-equation",
+    "level": "precalc",
+    "prompt": "solve sin(2x) = cos(x) on [0, 2pi)",
+    "expected": {
+      "type": "set",
+      "values": [
+        0.5235987755982988, 1.5707963267948966, 2.6179938779914944,
+        4.71238898038469
+      ]
+    },
+    "verify": {
+      "roots": "sin(2*x)-cos(x)",
+      "var": "x",
+      "scan": [0, 6.283185307179586]
+    }
+  },
+  {
+    "id": "trige-02",
+    "topic": "trig-equation",
+    "level": "precalc",
+    "prompt": "Solve 2cos²x − cos x − 1 = 0 for 0 ≤ x < 2π",
+    "expected": {
+      "type": "set",
+      "values": [0, 2.0943951023931953, 4.1887902047863905]
+    },
+    "verify": {
+      "roots": "2*cos(x)^2-cos(x)-1",
+      "var": "x",
+      "scan": [0, 6.283185307179586]
+    }
+  },
+  {
+    "id": "trige-03",
+    "topic": "trig-equation",
+    "level": "precalc",
+    "prompt": "A Ferris wheel rider's height above the ground t seconds after boarding is h(t) = 20 − 15cos(πt/10) meters. During the first 20 seconds (0 ≤ t < 20), at what times is the rider exactly 27.5 meters high?",
+    "expected": {
+      "type": "set",
+      "values": [6.666666666666667, 13.333333333333334]
+    },
+    "verify": {
+      "roots": "20-15*cos(pi*t/10)-27.5",
+      "var": "t",
+      "scan": [0, 20]
+    }
+  },
+  {
+    "id": "lim-01",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "lim x->3 (x^2 - 9)/(x - 3)",
+    "expected": {
+      "type": "number",
+      "value": 6
+    },
+    "verify": {
+      "limitOf": "(x^2-9)/(x-3)",
+      "var": "x",
+      "at": 3
+    }
+  },
+  {
+    "id": "lim-02",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "\\lim_{x \\to 0} \\frac{\\sin 5x}{x}",
+    "expected": {
+      "type": "number",
+      "value": 5
+    },
+    "verify": {
+      "limitOf": "sin(5*x)/x",
+      "var": "x",
+      "at": 0
+    }
+  },
+  {
+    "id": "lim-03",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "limit as x approaches infinity of (3x^2 - x + 2)/(5x^2 + 4)",
+    "expected": {
+      "type": "number",
+      "value": 0.6
+    },
+    "verify": {
+      "limitOf": "(3*x^2-x+2)/(5*x^2+4)",
+      "var": "x",
+      "at": "inf"
+    }
+  },
+  {
+    "id": "lim-04",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "lim x→1⁻ (x² − 1)/|x − 1|",
+    "expected": {
+      "type": "number",
+      "value": -2
+    },
+    "verify": {
+      "limitOf": "(x^2-1)/abs(x-1)",
+      "var": "x",
+      "at": 1,
+      "side": "left"
+    }
+  },
+  {
+    "id": "lim-05",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "lim x->0 (e^(2x) - 1 - 2x)/x^2",
+    "expected": {
+      "type": "number",
+      "value": 2
+    },
+    "verify": {
+      "limitOf": "(exp(2*x)-1-2*x)/x^2",
+      "var": "x",
+      "at": 0
+    }
+  },
+  {
+    "id": "lim-06",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "lim x→4 (√x − 2)/(x − 4)",
+    "expected": {
+      "type": "number",
+      "value": 0.25
+    },
+    "verify": {
+      "limitOf": "(sqrt(x)-2)/(x-4)",
+      "var": "x",
+      "at": 4
+    }
+  },
+  {
+    "id": "lim-07",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "lim x->infinity of sqrt(x^2 + 6x) - x",
+    "expected": {
+      "type": "number",
+      "value": 3
+    },
+    "verify": {
+      "limitOf": "sqrt(x^2+6*x)-x",
+      "var": "x",
+      "at": "inf"
+    }
+  },
+  {
+    "id": "lim-08",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "limit of (1 + 2/x)^x as x goes to infinity",
+    "expected": {
+      "type": "number",
+      "value": 7.38905609893065
+    },
+    "verify": {
+      "limitOf": "(1+2/x)^x",
+      "var": "x",
+      "at": "inf"
+    }
+  },
+  {
+    "id": "lim-09",
+    "topic": "limit",
+    "level": "calc-ab",
+    "prompt": "\\lim_{x\\to 0}\\frac{\\tan x - x}{x^3}",
+    "expected": {
+      "type": "number",
+      "value": 0.3333333333333333
+    },
+    "verify": {
+      "limitOf": "(tan(x)-x)/x^3",
+      "var": "x",
+      "at": 0
+    }
+  },
+  {
+    "id": "der-01",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "derivative of x^3 sin x",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "3*x^2*sin(x)+x^3*cos(x)",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "derivativeOf": "x^3*sin(x)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-02",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "d/dx (x^2 + 1)/(x - 3)",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "(x^2-6*x-1)/(x-3)^2",
+      "domain": [-2, 2]
+    },
+    "verify": {
+      "derivativeOf": "(x^2+1)/(x-3)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-03",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "differentiate (3x^2 - 5)^4",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "24*x*(3*x^2-5)^3",
+      "domain": [-2, 2]
+    },
+    "verify": {
+      "derivativeOf": "(3*x^2-5)^4",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-04",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "\\frac{d}{dx}\\left[\\sin^2(3x)\\right]",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "6*sin(3*x)*cos(3*x)",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "derivativeOf": "sin(3*x)^2",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-05",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "derivative of e^(x^2) ln x",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "2*x*exp(x^2)*ln(x)+exp(x^2)/x",
+      "domain": [0.5, 2]
+    },
+    "verify": {
+      "derivativeOf": "exp(x^2)*ln(x)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-06",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "find dy/dx if y = ln(x^2 + 4x + 1)",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "(2*x+4)/(x^2+4*x+1)",
+      "domain": [0, 3]
+    },
+    "verify": {
+      "derivativeOf": "ln(x^2+4*x+1)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-07",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "if x^2 + xy + y^2 = 7, find dy/dx at the point (1, 2)",
+    "expected": {
+      "type": "number",
+      "value": -0.8
+    },
+    "verify": {
+      "derivativeOf": "(-x+sqrt(28-3*x^2))/2",
+      "var": "x",
+      "at": 1
+    }
+  },
+  {
+    "id": "der-08",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "y = x tan x, find y'",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "tan(x)+x/cos(x)^2",
+      "domain": [-1.2, 1.2]
+    },
+    "verify": {
+      "derivativeOf": "x*tan(x)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-09",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "\\frac{d}{dx} \\arctan(2x)",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "2/(1+4*x^2)",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "derivativeOf": "atan(2*x)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "der-10",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "The concentration of a drug in the blood t hours after an injection is C(t) = t^2 e^(-t) mg/L. At what rate, in mg/L per hour, is the concentration changing at t = 1?",
+    "expected": {
+      "type": "number",
+      "value": 0.36787944117144233
+    },
+    "verify": {
+      "derivativeOf": "t^2*exp(-t)",
+      "var": "t",
+      "at": 1
+    }
+  },
+  {
+    "id": "der-11",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "second derivative of y = x^4 - 3x^2 + ln x",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "12*x^2-6-1/x^2",
+      "domain": [0.5, 3]
+    },
+    "verify": {
+      "derivativeOf": "x^4-3*x^2+ln(x)",
+      "var": "x",
+      "order": 2
+    }
+  },
+  {
+    "id": "der-12",
+    "topic": "derivative",
+    "level": "calc-ab",
+    "prompt": "derivative of y = x^x",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "x^x*(ln(x)+1)",
+      "domain": [0.5, 3]
+    },
+    "verify": {
+      "derivativeOf": "x^x",
+      "var": "x"
+    }
+  },
+  {
+    "id": "tan-01",
+    "topic": "tangent-line",
+    "level": "calc-ab",
+    "prompt": "find the equation of the tangent line to y = x^3 - 2x at x = 2",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "10*x-16",
+      "domain": [-5, 5]
+    },
+    "verify": {
+      "tangentTo": "x^3-2*x",
+      "var": "x",
+      "at": 2
+    }
+  },
+  {
+    "id": "tan-02",
+    "topic": "tangent-line",
+    "level": "calc-ab",
+    "prompt": "Find the equation of the tangent line to $y = \\ln x$ at $x = e$",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "x/e",
+      "domain": [0.5, 5]
+    },
+    "verify": {
+      "tangentTo": "ln(x)",
+      "var": "x",
+      "at": "e"
+    }
+  },
+  {
+    "id": "tan-03",
+    "topic": "tangent-line",
+    "level": "calc-ab",
+    "prompt": "tangent line to y = sin(2x) at x = pi/6",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "x-pi/6+sqrt(3)/2",
+      "domain": [-2, 2]
+    },
+    "verify": {
+      "tangentTo": "sin(2*x)",
+      "var": "x",
+      "at": "pi/6"
+    }
+  },
+  {
+    "id": "tan-04",
+    "topic": "tangent-line",
+    "level": "calc-ab",
+    "prompt": "A curve is defined by x^2 + y^2 = 25. Write an equation of the line tangent to the curve at the point (3, -4).",
+    "expected": {
+      "type": "expr",
+      "var": "x",
+      "expr": "0.75*x-6.25",
+      "domain": [-5, 5]
+    },
+    "verify": {
+      "tangentTo": "-sqrt(25-x^2)",
+      "var": "x",
+      "at": 3
+    }
+  },
+  {
+    "id": "ext-01",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "find the x-values of the critical points of f(x) = x^3 - 3x^2 - 9x + 5",
+    "expected": {
+      "type": "set",
+      "values": [-1, 3]
+    },
+    "verify": {
+      "criticalOf": "x^3-3*x^2-9*x+5",
+      "var": "x",
+      "scan": [-10, 10]
+    }
+  },
+  {
+    "id": "ext-02",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "absolute maximum value of f(x) = x^3 - 3x on [0, 3]",
+    "expected": {
+      "type": "number",
+      "value": 18
+    },
+    "verify": {
+      "maxOf": "x^3-3*x",
+      "var": "x",
+      "interval": [0, 3]
+    }
+  },
+  {
+    "id": "ext-03",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "The average cost per unit, in dollars, of producing x thousand units is C(x) = x − 2 ln x for 1 ≤ x ≤ 4. What is the minimum average cost per unit?",
+    "expected": {
+      "type": "number",
+      "value": 0.6137056388801094
+    },
+    "verify": {
+      "minOf": "x-2*ln(x)",
+      "var": "x",
+      "interval": [1, 4]
+    }
+  },
+  {
+    "id": "ext-04",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "Find all critical numbers of f(x) = x⁴ − 4x³",
+    "expected": {
+      "type": "set",
+      "values": [0, 3]
+    },
+    "verify": {
+      "criticalOf": "x^4-4*x^3",
+      "var": "x",
+      "scan": [-10, 10]
+    }
+  },
+  {
+    "id": "ext-05",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "at what x values does f(x) = x e^(-x^2) have local extrema",
+    "expected": {
+      "type": "set",
+      "values": [-0.7071067811865475, 0.7071067811865475]
+    },
+    "verify": {
+      "criticalOf": "x*exp(-x^2)",
+      "var": "x",
+      "scan": [-3, 3]
+    }
+  },
+  {
+    "id": "ext-06",
+    "topic": "extrema",
+    "level": "calc-ab",
+    "prompt": "absolute minimum value of f(x) = x^(2/3)(x - 5) on [-1, 4]",
+    "expected": {
+      "type": "number",
+      "value": -6
+    },
+    "verify": {
+      "minOf": "cbrt(x)^2*(x-5)",
+      "var": "x",
+      "interval": [-1, 4]
+    }
+  },
+  {
+    "id": "defint-01",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "\\int_0^{\\pi} \\sin x\\,dx",
+    "expected": {
+      "type": "number",
+      "value": 2
+    },
+    "verify": {
+      "integrand": "sin(x)",
+      "var": "x",
+      "from": 0,
+      "to": "pi"
+    }
+  },
+  {
+    "id": "defint-02",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "A car's velocity is v(t) = 3t^2 + 2t feet per second. How many feet does the car travel between t = 1 and t = 4 seconds?",
+    "expected": {
+      "type": "number",
+      "value": 78
+    },
+    "verify": {
+      "integrand": "abs(3*t^2+2*t)",
+      "var": "t",
+      "from": 1,
+      "to": 4
+    }
+  },
+  {
+    "id": "defint-03",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "∫₀² x·e^(x²) dx",
+    "expected": {
+      "type": "number",
+      "value": 26.799075016572118
+    },
+    "verify": {
+      "integrand": "x*exp(x^2)",
+      "var": "x",
+      "from": 0,
+      "to": 2
+    }
+  },
+  {
+    "id": "defint-04",
+    "topic": "definite-integral",
+    "level": "calc-bc",
+    "prompt": "integral from 1 to e of x ln x dx",
+    "expected": {
+      "type": "number",
+      "value": 2.0972640247326626
+    },
+    "verify": {
+      "integrand": "x*ln(x)",
+      "var": "x",
+      "from": 1,
+      "to": "e"
+    }
+  },
+  {
+    "id": "defint-05",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "find the area of the region enclosed by y = x^2 and y = x + 2",
+    "expected": {
+      "type": "number",
+      "value": 4.5
+    },
+    "verify": {
+      "integrand": "max(x+2-x^2, 0)",
+      "var": "x",
+      "from": -5,
+      "to": 5
+    }
+  },
+  {
+    "id": "defint-06",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "\\int_0^{\\pi/2} \\cos^3 x \\, dx",
+    "expected": {
+      "type": "number",
+      "value": 0.6666666666666666
+    },
+    "verify": {
+      "integrand": "cos(x)^3",
+      "var": "x",
+      "from": 0,
+      "to": "pi/2"
+    }
+  },
+  {
+    "id": "defint-07",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "integral of 1/(x^2+1) from 0 to 1",
+    "expected": {
+      "type": "number",
+      "value": 0.7853981633974483
+    },
+    "verify": {
+      "integrand": "1/(x^2+1)",
+      "var": "x",
+      "from": 0,
+      "to": 1
+    }
+  },
+  {
+    "id": "defint-08",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "integrate (ln x)^2 / x from 1 to e",
+    "expected": {
+      "type": "number",
+      "value": 0.3333333333333333
+    },
+    "verify": {
+      "integrand": "ln(x)^2/x",
+      "var": "x",
+      "from": 1,
+      "to": "e"
+    }
+  },
+  {
+    "id": "defint-09",
+    "topic": "definite-integral",
+    "level": "calc-ab",
+    "prompt": "integral from -2 to 3 of |x^2 - 1| dx",
+    "expected": {
+      "type": "number",
+      "value": 9.333333333333334
+    },
+    "verify": {
+      "integrand": "abs(x^2-1)",
+      "var": "x",
+      "from": -2,
+      "to": 3
+    }
+  },
+  {
+    "id": "anti-01",
+    "topic": "antiderivative",
+    "level": "calc-ab",
+    "prompt": "integrate 3x^2 + 4x - 5",
+    "expected": {
+      "type": "antiderivative",
+      "var": "x",
+      "expr": "x^3+2*x^2-5*x",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "integrand": "3*x^2+4*x-5",
+      "var": "x"
+    }
+  },
+  {
+    "id": "anti-02",
+    "topic": "antiderivative",
+    "level": "calc-bc",
+    "prompt": "integral of x cos x dx",
+    "expected": {
+      "type": "antiderivative",
+      "var": "x",
+      "expr": "x*sin(x)+cos(x)",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "integrand": "x*cos(x)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "anti-03",
+    "topic": "antiderivative",
+    "level": "calc-ab",
+    "prompt": "antiderivative of 2x/(x^2 + 1)",
+    "expected": {
+      "type": "antiderivative",
+      "var": "x",
+      "expr": "ln(x^2+1)",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "integrand": "2*x/(x^2+1)",
+      "var": "x"
+    }
+  },
+  {
+    "id": "anti-04",
+    "topic": "antiderivative",
+    "level": "calc-ab",
+    "prompt": "\\int \\sin^2 x \\, dx",
+    "expected": {
+      "type": "antiderivative",
+      "var": "x",
+      "expr": "x/2-sin(2*x)/4",
+      "domain": [-3, 3]
+    },
+    "verify": {
+      "integrand": "sin(x)^2",
+      "var": "x"
+    }
+  },
+  {
+    "id": "anti-05",
+    "topic": "antiderivative",
+    "level": "calc-bc",
+    "prompt": "\\int \\frac{dx}{(x-1)(x+2)}",
+    "expected": {
+      "type": "antiderivative",
+      "var": "x",
+      "expr": "ln(abs((x-1)/(x+2)))/3",
+      "domain": [1.5, 5]
+    },
+    "verify": {
+      "integrand": "1/((x-1)*(x+2))",
+      "var": "x"
+    }
+  },
+  {
+    "id": "anti-06",
+    "topic": "antiderivative",
+    "level": "calc-ab",
+    "prompt": "A particle moves along a line with acceleration a(t) = 6t − 4 m/s². Its velocity at t = 0 is 3 m/s. Find its velocity v(t).",
+    "expected": {
+      "type": "expr",
+      "var": "t",
+      "expr": "3*t^2-4*t+3",
+      "domain": [0, 5]
+    },
+    "verify": {
+      "integrand": "6*t-4",
+      "var": "t",
+      "initial": [0, 3]
+    }
+  },
+  {
+    "id": "word-01",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "A 13-foot ladder leans against a vertical wall. The bottom of the ladder slides away from the wall at 2 ft/s. How fast, in ft/s, is the top of the ladder sliding down the wall when the bottom is 5 feet from the wall?",
+    "expected": {
+      "type": "number",
+      "value": 0.8333333333333334
+    },
+    "verify": {
+      "derivativeOf": "-sqrt(13^2-(5+2*t)^2)",
+      "var": "t",
+      "at": 0
+    }
+  },
+  {
+    "id": "word-02",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "Air is pumped into a spherical balloon at a rate of 100 cubic centimeters per second. How fast, in cm/s, is the radius increasing when the radius is 5 cm?",
+    "expected": {
+      "type": "number",
+      "value": 0.3183098861837907
+    },
+    "verify": {
+      "derivativeOf": "cbrt(3*(4/3*pi*5^3+100*t)/(4*pi))",
+      "var": "t",
+      "at": 0
+    }
+  },
+  {
+    "id": "word-03",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "An open box is made from a 12-inch by 12-inch square piece of cardboard by cutting equal squares from each corner and folding up the sides. What is the largest possible volume of the box, in cubic inches?",
+    "expected": {
+      "type": "number",
+      "value": 128
+    },
+    "verify": {
+      "maxOf": "x*(12-2*x)^2",
+      "var": "x",
+      "interval": [0, 6]
+    }
+  },
+  {
+    "id": "word-04",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "A farmer has 600 meters of fencing to enclose a rectangular field that borders a straight river. No fence is needed along the river. What is the largest area, in square meters, that he can enclose?",
+    "expected": {
+      "type": "number",
+      "value": 45000
+    },
+    "verify": {
+      "maxOf": "x*(600-2*x)",
+      "var": "x",
+      "interval": [0, 300]
+    }
+  },
+  {
+    "id": "word-05",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "A particle moves along a line with velocity v(t) = t^2 − 4t + 3 meters per second for 0 ≤ t ≤ 4. What total distance, in meters, does it travel?",
+    "expected": {
+      "type": "number",
+      "value": 4
+    },
+    "verify": {
+      "integrand": "abs(t^2-4*t+3)",
+      "var": "t",
+      "from": 0,
+      "to": 4
+    }
+  },
+  {
+    "id": "word-06",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "The position of a particle is s(t) = t^3 − 6t^2 + 9t meters at time t seconds, t ≥ 0. What is its acceleration, in m/s², the first time its velocity is zero?",
+    "expected": {
+      "type": "number",
+      "value": -6
+    },
+    "verify": {
+      "derivativeOf": "t^3-6*t^2+9*t",
+      "var": "t",
+      "order": 2,
+      "at": 1
+    }
+  },
+  {
+    "id": "word-07",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "Water flows into a tank at a rate of r(t) = 20e^(−0.1t) liters per minute. The tank holds 50 liters at t = 0. How many liters are in the tank after 10 minutes?",
+    "expected": {
+      "type": "number",
+      "value": 176.42411176571153
+    },
+    "verify": {
+      "integrand": "20*exp(-0.1*t)",
+      "var": "t",
+      "from": 0,
+      "to": 10,
+      "plus": 50
+    }
+  },
+  {
+    "id": "word-08",
+    "topic": "word-problem",
+    "level": "calc-ab",
+    "prompt": "A conical tank with its vertex pointing down is 10 feet tall and has a top radius of 5 feet. Water drains out at 3 cubic feet per minute. How fast, in feet per minute, is the water level falling when the water is 6 feet deep?",
+    "expected": {
+      "type": "number",
+      "value": 0.1061032953945969
+    },
+    "verify": {
+      "derivativeOf": "-cbrt(12*(pi/12*6^3-3*t)/pi)",
+      "var": "t",
+      "at": 0
+    }
+  },
+  {
+    "id": "bc-01",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "x = t^2 + 1, y = t^3 - t. find dy/dx at t = 2",
+    "expected": {
+      "type": "number",
+      "value": 2.75
+    },
+    "verify": {
+      "derivativeOf": "(x-1)^1.5-sqrt(x-1)",
+      "var": "x",
+      "at": 5
+    }
+  },
+  {
+    "id": "bc-02",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "find the area enclosed by the cardioid r = 1 + cos(theta)",
+    "expected": {
+      "type": "number",
+      "value": 4.71238898038469
+    },
+    "verify": {
+      "integrand": "0.5*(1+cos(t))^2",
+      "var": "t",
+      "from": 0,
+      "to": "2*pi"
+    }
+  },
+  {
+    "id": "bc-03",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "A ball is dropped from a height of 10 meters. Each time it hits the ground it bounces back up to 3/5 of the height it fell from. What total vertical distance, in meters, does the ball travel before coming to rest?",
+    "expected": {
+      "type": "number",
+      "value": 40
+    },
+    "verify": {
+      "series": "n<1 ? 10 : 2*10*(3/5)^n",
+      "var": "n",
+      "from": 0
+    }
+  },
+  {
+    "id": "bc-04",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "\\sum_{n=1}^{\\infty} \\frac{1}{n(n+2)}",
+    "expected": {
+      "type": "number",
+      "value": 0.75
+    },
+    "verify": {
+      "series": "1/(n*(n+2))",
+      "var": "n",
+      "from": 1
+    }
+  },
+  {
+    "id": "bc-05",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "coefficient of x^3 in the maclaurin series of e^x sin x",
+    "expected": {
+      "type": "number",
+      "value": 0.3333333333333333
+    },
+    "verify": {
+      "taylorOf": "exp(x)*sin(x)",
+      "var": "x",
+      "at": 0,
+      "n": 3
+    }
+  },
+  {
+    "id": "bc-06",
+    "topic": "bc",
+    "level": "calc-bc",
+    "prompt": "Find the arc length of y = (2/3)x^(3/2) from x = 0 to x = 3.",
+    "expected": {
+      "type": "number",
+      "value": 4.666666666666667
+    },
+    "verify": {
+      "arcLengthOf": "(2/3)*x^1.5",
+      "var": "x",
+      "from": 0,
+      "to": 3
+    }
+  }
+]

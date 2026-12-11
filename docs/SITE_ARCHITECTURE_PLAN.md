@@ -45,7 +45,7 @@
 > （实验类 vs 沿用 2026-08 的 "math animation maker"）需先查关键词数据再定；目前 title 仍是旧的生成器词，H1 已改为实验。
 >
 > **实施对照**：区块 `src/blocks/home-{hero,lab-index,lab-video,teachers,explore,pricing}.tsx`；组件 `LabPlayground`、`LabSearch`、`SectionHeading`；
-> 学科页 `src/routes/labs/{math,physics}.tsx`（共用 `-subject-page.tsx`）。第③块暂用 `/videos/gallery/parabola-plot.mp4` 样片，
+> 学科页 `src/routes/(app)/labs/{math,physics}.tsx`（共用 `-subject-page.tsx`）。第③块暂用 `/videos/gallery/parabola-plot.mp4` 样片，
 > 章节有 `lab.video` 后自动替换。
 >
 > **URL**：新增学科页 `/labs/math`、`/labs/physics`（学科聚合页，可收录；`math`、`physics` 作为保留 slug，

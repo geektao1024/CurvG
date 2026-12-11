@@ -13,7 +13,11 @@ import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { FAQ, homeFaqEntries } from '@/blocks/faq';
 import { HomeExplore } from '@/blocks/home-explore';
-import { HomeHero } from '@/blocks/home-hero';
+import {
+  HomeHero,
+  HomeSolveExample,
+  HomeSolveTopics,
+} from '@/blocks/home-hero';
 import { HomeLabIndex } from '@/blocks/home-lab-index';
 import { HomeLabVideo } from '@/blocks/home-lab-video';
 import { HomePricing } from '@/blocks/home-pricing';
@@ -22,9 +26,10 @@ import { SitePage } from '@/blocks/site-page';
 import { getBlogPostsFn } from '@/content/posts/server';
 
 /**
- * Homepage, labs first (docs/SITE_ARCHITECTURE_PLAN.md, 2026-10-12): a live
- * lab and a topic search up top, the lab index, the lab → video bridge, the
- * teacher pitch, what's new, a pricing summary and the FAQ.
+ * Homepage, solver first (docs/SOLVER_PLAN.md §2, 2026-12-10): the question
+ * box and a solved example up top, one worked example, what it solves
+ * (example problems by area), then the labs, explainer videos, the teacher
+ * pitch, what's new, a pricing summary and the FAQ.
  */
 function HomePage() {
   const { posts } = Route.useLoaderData();
@@ -32,6 +37,8 @@ function HomePage() {
   return (
     <SitePage>
       <HomeHero />
+      <HomeSolveExample />
+      <HomeSolveTopics />
       <HomeLabIndex />
       <HomeLabVideo />
       <HomeTeachers />

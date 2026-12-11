@@ -65,7 +65,7 @@ src/lib/
 ├── curve-export.ts         # SVG / PNG / CSV 导出(浏览器端)
 └── plain-math.ts           # TeX → 纯文本(分式、根号、函数名空格),用于 FAQ、描述、结构化数据
 
-src/routes/curves/
+src/routes/(app)/curves/
 ├── index.tsx               # /curves 列表页 + ItemList JSON-LD
 └── $slug.tsx               # 详情页:参数状态在这里,同时驱动图像、公式卡和导出
 
@@ -237,7 +237,7 @@ cycloid equation / perimeter of astroid / heart curve" 这类。用户是查公�
 
 ## 9. 详情页视觉(2026-10-17)
 
-60 条共用 `src/routes/curves/$slug.tsx`,改版只动模板,不动数据。
+60 条共用 `src/routes/(app)/curves/$slug.tsx`,改版只动模板,不动数据。
 
 - **图像即坐标纸**:`CurveExplorer` 给 `CurveSvg` 传 `axes`,由 `AxisGrid` 画网格与刻度:间距取 1 / 2 / 5 × 10ⁿ,
   约 64 视图单位一格,轴在画外时数字贴边;手机宽度隐藏数字(太小读不清)。缩略图(`CurveThumb`)仍用旧的装饰网格。

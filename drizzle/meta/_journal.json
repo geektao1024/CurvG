@@ -50,6 +50,20 @@
       "when": 1793705331113,
       "tag": "0006_traffic_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796878973289,
+      "tag": "0007_solver",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796910919687,
+      "tag": "0008_practice_test",
+      "breakpoints": true
     }
   ]
 }

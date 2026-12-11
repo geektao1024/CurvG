@@ -8,9 +8,15 @@ import { getLocalPosts, mergePosts } from '@/content/posts';
 const STATIC_PAGES: { path: string; title: string; description: string }[] = [
   {
     path: '',
-    title: 'CurvG — Interactive Math Labs, Animations & Explainer Videos',
+    title: 'CurvG — AI Math Solver That Graphs Every Step',
     description:
-      'Home: free interactive math and physics labs you can drag, animated math wonders, the curve encyclopedia, and math videos made from verified Manim templates (3 free previews).',
+      'Home: a question box for the AI math solver (algebra, functions and calculus; 3 free problems a day, no sign-up), plus free interactive math and physics labs you can drag, animated math wonders, the curve encyclopedia, and lesson videos made from verified Manim templates (3 free previews).',
+  },
+  {
+    path: '/solve',
+    title: 'AI Math Solver',
+    description:
+      'The solver workspace: type a problem from algebra, functions or calculus and get clear steps, an interactive graph and a final answer checked by a program. Guests get 3 problems a day and free accounts 5; CurvG Unlimited lifts the daily limit (fair use: 100 problems a day).',
   },
   {
     path: '/creator',
@@ -22,7 +28,7 @@ const STATIC_PAGES: { path: string; title: string; description: string }[] = [
     path: '/pricing',
     title: 'Pricing',
     description:
-      'Labs, wonders and curves are free. Video plans: Free (3 preview videos, 720p, watermarked), Starter ($9.90/month) and Pro ($18.90/month); plans differ only in how many clean 1080p videos they cover and the price per video.',
+      'Labs, wonders and curves are free. Free: 3 solved problems a day as a guest, 5 with a free account, and 3 preview videos (720p, watermarked) per verified account. One paid plan, CurvG Unlimited: $7.99 a week, $14.99 a month or $89.99 a year, with unlimited AI math solving (fair use: 100 problems a day) and video credits for about 5 clean 1080p videos a week (about 22 a month, 260 a year). Renews automatically until cancelled.',
   },
   {
     path: '/math-animation-tool',
@@ -65,14 +71,16 @@ const STATIC_PAGES: { path: string; title: string; description: string }[] = [
   },
 ];
 
-const PRODUCT_DESCRIPTION = `CurvG turns math into animations you can watch, play with and export: free interactive math and physics labs, animated math wonders, an encyclopedia of ${CURVES.length} math curves, and a video creator that renders Manim Community explainer videos from verified templates (free-form AI generation is a beta).`;
+const PRODUCT_DESCRIPTION = `CurvG is an AI math solver that graphs every step: type a problem from algebra, functions or calculus at /solve and get clear steps, an interactive graph and a final answer checked by a program. It also has free interactive math and physics labs, animated math wonders, an encyclopedia of ${CURVES.length} math curves, and lesson videos rendered with Manim Community from verified templates (free-form AI generation is a beta).`;
 
 const PRODUCT_FACTS = [
+  'The AI math solver (/solve) covers algebra, functions and calculus: step-by-step solutions, an interactive graph and a final answer checked by a program. Guests get 3 problems a day and free accounts 5 a day.',
+  'Pricing: one paid plan, CurvG Unlimited, at $7.99 a week, $14.99 a month or $89.99 a year. It includes unlimited AI math solving (fair use: 100 problems a day) and video credits; one clean 1080p video costs 20 credits, so about 5 videos a week, 22 a month or 260 a year. Subscriptions renew automatically until cancelled in Settings → Billing.',
   'CurvG does not claim that AI output is automatically mathematically correct.',
   'The video creator shows the Manim source of every video; users can copy and download it.',
   'Direct code editing and compilation in the browser are not currently available.',
-  'Hosted cloud rendering is available; paid plans include render credits, and failed or canceled renders are refunded.',
-  'Videos are made from verified templates (an AI picks the template and fills in the parameters; free-form AI generation is a beta). Every verified account gets 3 free preview videos (720p, watermarked); clean 1080p videos are priced by the number of videos.',
+  'Hosted cloud rendering is available; CurvG Unlimited includes render credits, and failed or canceled renders are refunded.',
+  'Videos are made from verified templates (an AI picks the template and fills in the parameters; free-form AI generation is a beta). Every verified account gets 3 free preview videos (720p, watermarked); clean 1080p videos without the watermark use credits from CurvG Unlimited.',
 ];
 
 export const Route = createFileRoute('/llms-full.txt')({

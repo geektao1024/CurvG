@@ -209,6 +209,11 @@ export type BoardInteraction = {
   onPan?: (dxPx: number, dyPx: number) => void;
   /** Wheel zoom by `factor` about a screen point. */
   onZoom?: (factor: number, atPx: Vec) => void;
+  /**
+   * Zoom only with Ctrl/⌘ held (a trackpad pinch sends Ctrl), so a plain
+   * wheel keeps scrolling the page: for boards inside a scrolling page.
+   */
+  zoomNeedsModifier?: boolean;
   /** A draggable point moved to math coordinates `at`. */
   onDragPoint?: (
     drag: NonNullable<Extract<BoardShape, { kind: 'point' }>['drag']>,
@@ -324,6 +329,9 @@ export function BoardCanvas({
     const svg = svgRef.current;
     if (!svg || !interaction?.onZoom) return;
     const onWheel = (event: WheelEvent) => {
+      if (interaction.zoomNeedsModifier && !event.ctrlKey && !event.metaKey) {
+        return;
+      }
       event.preventDefault();
       const p = toLocal(event);
       if (p) interaction.onZoom?.(Math.exp(-event.deltaY * 0.0015), p);
@@ -389,7 +397,14 @@ export function BoardCanvas({
         size ? 'h-full w-full' : 'h-auto w-full',
         className
       )}
-      style={{ cursor, touchAction: interaction ? 'none' : undefined }}
+      style={{
+        cursor,
+        touchAction: interaction
+          ? interaction.zoomNeedsModifier
+            ? 'pan-y'
+            : 'none'
+          : undefined,
+      }}
       {...pointerHandlers}
     >
       <defs>

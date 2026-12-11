@@ -3,9 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { oneTap } from 'better-auth/plugins';
 
 import { db } from '@/core/db';
-import type { EmailProvider } from '@/core/email';
-import { cloudflareEmailFromConfigs } from '@/core/email/cloudflare';
-import { ResendProvider } from '@/core/email/resend';
+import { emailProviderFromConfigs } from '@/core/email/from-configs';
 import { VerifyEmail } from '@/core/email/templates/verify-email';
 import { AUTH_SECRET_PLACEHOLDER, envConfigs } from '@/config';
 import * as schema from '@/config/db/schema';
@@ -106,28 +104,7 @@ function getSocialSignature(configs: Record<string, string>) {
   ].join('|');
 }
 
-/**
- * Build the configured email provider from admin settings.
- * Returns null if the chosen provider is not fully configured.
- */
-function getEmailProvider(
-  configs: Record<string, string>
-): { provider: EmailProvider; from: string } | null {
-  const selected = configs.email_provider || 'resend';
-
-  if (selected === 'cloudflare') {
-    // REST API with a token, else the Worker's `send_email` binding.
-    const provider = cloudflareEmailFromConfigs(configs);
-    if (!provider) return null;
-    return { provider, from: configs.cloudflare_email_sender_email };
-  }
-
-  // Default: resend
-  const apiKey = configs.resend_api_key;
-  const from = configs.resend_sender_email;
-  if (!apiKey || !from) return null;
-  return { provider: new ResendProvider({ apiKey, defaultFrom: from }), from };
-}
+const getEmailProvider = emailProviderFromConfigs;
 
 /** Check whether email sending is available for the selected provider */
 function isEmailConfigured(configs: Record<string, string>): boolean {

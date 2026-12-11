@@ -3,7 +3,6 @@ import { ArrowRight, Sparkles } from 'lucide-react';
 import { Link } from '@/core/i18n/navigation';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
-import { RichMath } from '@/components/rich-math';
 import { SectionHeading } from '@/components/section-heading';
 import { getLab, labPath, labVideo, labVideoHref } from '@/content/labs';
 
@@ -15,11 +14,11 @@ const SAMPLE = {
 };
 
 /**
- * Homepage conversion band: a lab's guided steps beside a rendered video,
- * so the free lab and the paid video read as one thing. The button opens the
- * lab's video template with its numbers filled in (LAB_VIDEO_TEMPLATES).
- * Shows the lab's own narrated film once it is published, the gallery
- * sample (silent, captioned) until then.
+ * Homepage video band: three short points and the CTA beside a rendered
+ * sample, so a solved problem or a lab and the paid video read as one
+ * thing. The button opens the lab's video template with its numbers filled
+ * in (LAB_VIDEO_TEMPLATES). Shows the lab's own narrated film once it is
+ * published, the gallery sample (silent, captioned) until then.
  */
 export function HomeLabVideo() {
   const lang = getLocale() === 'zh' ? 'zh' : 'en';
@@ -27,41 +26,59 @@ export function HomeLabVideo() {
   if (!lab) return null;
   const film = labVideo(lab, lang);
   const video = film ?? SAMPLE;
+  const points = [
+    [m['home.video.point_1_title'](), m['home.video.point_1_body']()],
+    [m['home.video.point_2_title'](), m['home.video.point_2_body']()],
+    [m['home.video.point_3_title'](), m['home.video.point_3_body']()],
+  ];
 
   return (
-    <section id="lab-to-video">
+    <section id="lab-to-video" aria-labelledby="lab-to-video-title">
       <div className="curvg-stage curvg-frame curvg-section-field curvg-section-spacing relative border-b">
         <span className="curvg-corner top-5 left-5" aria-hidden />
         <span className="curvg-corner top-5 right-5" aria-hidden />
-        <SectionHeading
-          eyebrow={m['home.video.eyebrow']()}
-          title={m['home.video.title']()}
-          description={m['home.video.description']()}
-        />
-        <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-          <div className="bg-card rounded-2xl border p-5 sm:p-6">
-            <p className="text-muted-foreground font-mono text-[11px] tracking-[0.14em] uppercase">
-              {m['home.video.steps_label']({ lab: lab.chapterTitle[lang] })}
-            </p>
-            <ol className="mt-4 space-y-4">
-              {lab.guide.map((step, i) => (
-                <li key={i} className="grid grid-cols-[auto_1fr] gap-x-4">
-                  <span className="curvg-display text-primary text-2xl leading-none">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center lg:gap-16">
+          <div>
+            <SectionHeading
+              id="lab-to-video-title"
+              eyebrow={m['home.video.eyebrow']()}
+              title={m['home.video.title']()}
+              description={m['home.video.description']()}
+            />
+            <ol className="mt-8 space-y-5">
+              {points.map(([title, body], i) => (
+                <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-3">
+                  <span className="curvg-display text-primary pt-0.5 text-xl leading-none">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <div>
-                    <p className="text-sm font-semibold">{step.title[lang]}</p>
-                    <RichMath
-                      source={step.body[lang]}
-                      className="text-muted-foreground mt-1 text-sm leading-relaxed"
-                    />
+                    <p className="text-[15px] font-semibold">{title}</p>
+                    <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+                      {body}
+                    </p>
                   </div>
                 </li>
               ))}
             </ol>
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link
+                href={labVideoHref(lab, lang)}
+                className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors"
+              >
+                <Sparkles className="size-4" aria-hidden />
+                {m['home.video.cta']()}
+              </Link>
+              <Link
+                href={labPath(lab)}
+                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
+              >
+                {m['home.video.secondary']()}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </div>
           </div>
-          <figure className="flex flex-col">
-            <div className="relative overflow-hidden rounded-2xl border bg-black">
+          <figure>
+            <div className="relative overflow-hidden rounded-2xl border bg-black shadow-[0_1px_2px_rgba(29,35,33,0.06),0_28px_60px_-34px_rgba(29,35,33,0.55)]">
               <video
                 src={video.src}
                 poster={video.poster}
@@ -83,22 +100,6 @@ export function HomeLabVideo() {
                 {m['home.video.sample_caption']()}
               </figcaption>
             )}
-            <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
-              <Link
-                href={labVideoHref(lab, lang)}
-                className="bg-primary text-primary-foreground hover:bg-primary/90 group inline-flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium transition-colors"
-              >
-                <Sparkles className="size-4" aria-hidden />
-                {m['home.video.cta']()}
-              </Link>
-              <Link
-                href={labPath(lab)}
-                className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
-              >
-                {m['home.video.secondary']()}
-                <ArrowRight className="size-4" aria-hidden />
-              </Link>
-            </div>
           </figure>
         </div>
       </div>

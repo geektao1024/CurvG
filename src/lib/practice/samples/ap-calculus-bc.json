@@ -1,0 +1,132 @@
+[
+  {
+    "id": "3-0",
+    "unit": "Differential Equations",
+    "q": "Consider the differential equation $\\frac{dy}{dx} = 2xy^2$ with the initial condition $y(0) = \\frac{1}{3}$. What is the value of $y(1)$?",
+    "choices": ["$\\frac{1}{4}$", "$\\frac{1}{2}$", "$1$", "$\\frac{4}{3}$"],
+    "correct": 1,
+    "steps": "Separate variables: $\\frac{1}{y^2} dy = 2x dx$. Integrate both sides: $-\\frac{1}{y} = x^2 + C$.\nUse $y(0) = \\frac{1}{3}$: $-\\frac{1}{1/3} = 0^2 + C \\implies C = -3$.\nSo $-\\frac{1}{y} = x^2 - 3 \\implies y(x) = \\frac{1}{3 - x^2}$. Thus, $y(1) = \\frac{1}{3 - 1^2} = \\frac{1}{2}$.\n**Answer:** $\\frac{1}{2}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 0.5"
+    }
+  },
+  {
+    "id": "3-1",
+    "unit": "Differential Equations",
+    "q": "Let $y = f(x)$ be the solution to the differential equation $\\frac{dy}{dx} = 2x - y$ with initial condition $f(0) = 1$. What is the approximation for $f(1)$ obtained using Euler's method with two steps of equal length starting at $x = 0$?",
+    "choices": ["$\\frac{5}{4}$", "$1$", "$\\frac{1}{2}$", "$\\frac{3}{4}$"],
+    "correct": 3,
+    "steps": "With step size $h = 0.5$, $x_0 = 0, y_0 = 1$.\nFirst step: $y_1 = y_0 + h f(x_0, y_0) = 1 + 0.5(2(0) - 1) = 0.5$.\nSecond step: $y_2 = y_1 + h f(x_1, y_1) = 0.5 + 0.5(2(0.5) - 0.5) = 0.5 + 0.25 = 0.75$.\n**Answer:** $\\frac{3}{4}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 0.75"
+    }
+  },
+  {
+    "id": "3-2",
+    "unit": "Applications of Integration",
+    "q": "What is the volume of the solid generated when the region bounded by $y = \\sqrt{x}$, the line $x = 4$, and the $x$-axis is revolved about the $x$-axis?",
+    "choices": ["$\\frac{32\\pi}{3}$", "$16\\pi$", "$4\\pi$", "$8\\pi$"],
+    "correct": 3,
+    "steps": "Using the disk method, $V = \\pi \\int_{a}^{b} [f(x)]^2 dx = \\pi \\int_0^4 (\\sqrt{x})^2 dx$.\n$V = \\pi \\int_0^4 x dx = \\pi \\left[ \\frac{x^2}{2} \\right]_0^4 = \\pi \\left( \\frac{16}{2} - 0 \\right) = 8\\pi$.\n**Answer:** $8\\pi$",
+    "check": {
+      "status": "verified",
+      "note": "Numerical integration gives 25.1327"
+    }
+  },
+  {
+    "id": "3-3",
+    "unit": "Parametric Equations, Polar Coordinates, and Vector-Valued Functions",
+    "q": "A curve is given parametrically by $x(t) = t^2 + 1$ and $y(t) = t^3 - 3t$. What is the value of $\\frac{d^2y}{dx^2}$ at $t = 1$?",
+    "choices": ["$0$", "$3$", "$\\frac{3}{2}$", "$\\frac{3}{4}$"],
+    "correct": 2,
+    "steps": "First, $\\frac{dy}{dx} = \\frac{y'(t)}{x'(t)} = \\frac{3t^2 - 3}{2t} = \\frac{3}{2}t - \\frac{3}{2}t^{-1}$.\nNext, $\\frac{d^2y}{dx^2} = \\frac{\\frac{d}{dt}\\left(\\frac{dy}{dx}\\right)}{\\frac{dx}{dt}} = \\frac{\\frac{3}{2} + \\frac{3}{2}t^{-2}}{2t}$.\nEvaluate at $t = 1$: $\\frac{\\frac{3}{2} + \\frac{3}{2}}{2(1)} = \\frac{3}{2}$.\n**Answer:** $\\frac{3}{2}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 1.5"
+    }
+  },
+  {
+    "id": "3-4",
+    "unit": "Infinite Sequences and Series",
+    "q": "What is the sum of the infinite series $\\sum_{n=0}^{\\infty} 4 \\left(-\\frac{2}{3}\\right)^n$?",
+    "choices": [
+      "$-\\frac{12}{5}$",
+      "$\\frac{12}{5}$",
+      "$\\frac{4}{5}$",
+      "$12$"
+    ],
+    "correct": 1,
+    "steps": "This is an infinite geometric series $\\sum_{n=0}^{\\infty} a r^n$ with $a = 4$ and $r = -\\frac{2}{3}$.\nSince $|r| < 1$, the series converges to $S = \\frac{a}{1 - r} = \\frac{4}{1 - (-2/3)} = \\frac{4}{5/3} = \\frac{12}{5}$.\n**Answer:** $\\frac{12}{5}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 2.4"
+    }
+  },
+  {
+    "id": "3-5",
+    "unit": "Infinite Sequences and Series",
+    "q": "Let $f$ be a function such that $|f^{(4)}(x)| \\le 12$ for all $x$ in the interval $[0, 2]$. If $P_3(x)$ is the third-degree Taylor polynomial for $f$ about $x = 0$, what is the maximum bound on the error $|f(2) - P_3(2)|$ given by the Lagrange error bound?",
+    "choices": ["$32$", "$4$", "$16$", "$8$"],
+    "correct": 3,
+    "steps": "The Lagrange error bound formula is $R_n(x) \\le \\frac{M}{(n+1)!} |x - c|^{n+1}$, where $M = \\max |f^{(n+1)}(t)|$.\nHere $n = 3$, $c = 0$, $x = 2$, and $M = 12$.\n$R_3(2) \\le \\frac{12}{4!} |2 - 0|^4 = \\frac{12}{24} \\cdot 16 = 8$.\n**Answer:** $8$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 8"
+    }
+  },
+  {
+    "id": "2-0",
+    "unit": "Limits and Continuity",
+    "q": "Evaluate the limit $\\lim_{x \\to 0} \\frac{e^{3x} - 1 - 3x}{x^2}$.",
+    "choices": ["$\\frac{9}{2}$", "$3$", "$\\frac{3}{2}$", "$9$"],
+    "correct": 0,
+    "steps": "Direct substitution gives $\\frac{0}{0}$. Apply L'Hospital's Rule twice.\nFirst application: $\\lim_{x \\to 0} \\frac{3e^{3x} - 3}{2x}$ (still $\\frac{0}{0}$).\nSecond application: $\\lim_{x \\to 0} \\frac{9e^{3x}}{2} = \\frac{9}{2}$.\n\n**Answer:** $\\frac{9}{2}$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "2-1",
+    "unit": "Limits and Continuity",
+    "q": "Find the value of $k$ that makes the function $f(x)$ continuous at $x = 2$:\n$$f(x) = \\begin{cases} \\frac{x^2 + x - 6}{x - 2} & \\text{if } x \\neq 2 \\\\ k & \\text{if } x = 2 \\end{cases}$$",
+    "choices": ["$6$", "$0$", "$5$", "$1$"],
+    "correct": 2,
+    "steps": "For $f(x)$ to be continuous at $x = 2$, we must have $\\lim_{x \\to 2} f(x) = f(2) = k$.\nFactor the numerator: $\\frac{x^2 + x - 6}{x - 2} = \\frac{(x+3)(x-2)}{x-2} = x + 3$ for $x \\neq 2$.\nEvaluate the limit: $\\lim_{x \\to 2} (x + 3) = 5$.\n\n**Answer:** $5$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "2-2",
+    "unit": "Contextual Applications of Differentiation",
+    "q": "Use the linear approximation of $f(x) = \\sqrt{2x + 1}$ at $x = 4$ to estimate $f(4.2)$.",
+    "choices": [
+      "$\\frac{46}{15}$",
+      "$\\frac{44}{15}$",
+      "$\\frac{47}{15}$",
+      "$\\frac{16}{5}$"
+    ],
+    "correct": 0,
+    "steps": "Find $f(4) = \\sqrt{9} = 3$ and $f'(x) = \\frac{1}{\\sqrt{2x+1}}$, so $f'(4) = \\frac{1}{3}$.\nThe tangent line approximation is $L(x) = 3 + \\frac{1}{3}(x - 4)$.\nEvaluate at $x = 4.2$: $L(4.2) = 3 + \\frac{1}{3}(0.2) = 3 + \\frac{1}{15} = \\frac{46}{15}$.\n\n**Answer:** $\\frac{46}{15}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 3.06667"
+    }
+  },
+  {
+    "id": "2-3",
+    "unit": "Analytical Applications of Differentiation",
+    "q": "Find the value of $c$ in the open interval $(0, 3)$ that satisfies the Mean Value Theorem for $f(x) = x^3 - 3x$ on the interval $[0, 3]$.",
+    "choices": ["$\\sqrt{2}$", "$\\frac{3}{2}$", "$2$", "$\\sqrt{3}$"],
+    "correct": 3,
+    "steps": "Calculate the average rate of change: $\\frac{f(3) - f(0)}{3 - 0} = \\frac{18 - 0}{3} = 6$.\nFind the derivative: $f'(x) = 3x^2 - 3$.\nSet $f'(c) = 6$: $3c^2 - 3 = 6 \\implies 3c^2 = 9 \\implies c = \\sqrt{3}$ (since $c \\in (0, 3)$).\n\n**Answer:** $\\sqrt{3}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = 1.73205 gives 0"
+    }
+  }
+]

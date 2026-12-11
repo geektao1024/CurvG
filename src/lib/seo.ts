@@ -190,10 +190,18 @@ export function pricingOffers(url: string) {
     const product = pricingCatalog[id];
     const price = (product.priceInCents / 100).toFixed(2);
     const currency = product.currency.toUpperCase();
-    const yearly = product.plan?.interval === 'year';
+    const interval = product.plan?.interval ?? 'month';
+    const period =
+      interval === 'year'
+        ? 'yearly'
+        : interval === 'week'
+          ? 'weekly'
+          : 'monthly';
+    const duration =
+      interval === 'year' ? 'P1Y' : interval === 'week' ? 'P1W' : 'P1M';
     return {
       '@type': 'Offer',
-      name: `${product.planName} (${yearly ? 'yearly' : 'monthly'})`,
+      name: `${product.planName} (${period})`,
       price,
       priceCurrency: currency,
       url,
@@ -201,7 +209,7 @@ export function pricingOffers(url: string) {
         '@type': 'UnitPriceSpecification',
         price,
         priceCurrency: currency,
-        billingDuration: yearly ? 'P1Y' : 'P1M',
+        billingDuration: duration,
       },
     };
   });

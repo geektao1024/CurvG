@@ -1,7 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
 
+import { PRACTICE_EXAMS } from '@/lib/practice/exams';
 import { localizedUrl } from '@/lib/seo';
 import { baseLocale, locales } from '@/paraglide/runtime.js';
+import { CALCULATORS } from '@/content/calculators';
 import { CURVES } from '@/content/curves';
 import {
   labPath,
@@ -78,6 +80,47 @@ const STATIC_ENTRIES: Entry[] = [
     lastModified: PAGE_UPDATED['/manim-alternative'],
     changeFrequency: 'monthly',
     priority: 0.7,
+  },
+  // Practice tests are English only (docs/SOLVER_SITE_ARCHITECTURE.md §2).
+  {
+    path: '/practice-tests',
+    availableLocales: ['en'],
+    lastModified: PAGE_UPDATED['/practice-tests'],
+    changeFrequency: 'weekly',
+    priority: 0.9,
+  },
+  ...PRACTICE_EXAMS.map(
+    (exam): Entry => ({
+      path: `/practice-tests/${exam.slug}`,
+      availableLocales: ['en'],
+      lastModified: PAGE_UPDATED['/practice-tests'],
+      changeFrequency: 'weekly',
+      priority: 0.9,
+    })
+  ),
+  // Calculators and the unit circle: English only, like practice tests.
+  {
+    path: '/calculators',
+    availableLocales: ['en'],
+    lastModified: PAGE_UPDATED['/calculators'],
+    changeFrequency: 'monthly',
+    priority: 0.8,
+  },
+  ...CALCULATORS.map(
+    (calculator): Entry => ({
+      path: `/calculators/${calculator.slug}`,
+      availableLocales: ['en'],
+      lastModified: PAGE_UPDATED['/calculators'],
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    })
+  ),
+  {
+    path: '/unit-circle',
+    availableLocales: ['en'],
+    lastModified: PAGE_UPDATED['/unit-circle'],
+    changeFrequency: 'monthly',
+    priority: 0.8,
   },
   {
     path: '/labs',

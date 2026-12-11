@@ -42,6 +42,24 @@ type Token =
   | { type: 'ident'; value: string }
   | { type: 'op'; value: string };
 
+/**
+ * Power with the real-root convention graphing calculators use: a negative
+ * base to a rational exponent with an odd denominator is real
+ * ((-8)^(1/3) = -2, (-1)^(2/3) = 1). Math.pow returns NaN there.
+ */
+export function realPow(a: number, b: number): number {
+  if (a >= 0 || Number.isInteger(b) || !Number.isFinite(b))
+    return Math.pow(a, b);
+  for (const q of [3, 5, 7, 9]) {
+    const p = Math.round(b * q);
+    if (Math.abs(b * q - p) < 1e-9) {
+      const magnitude = Math.pow(-a, b);
+      return p % 2 === 0 ? magnitude : -magnitude;
+    }
+  }
+  return Number.NaN;
+}
+
 const MAX_SOURCE_LENGTH = 400;
 const MAX_DEPTH = 48;
 
@@ -81,7 +99,7 @@ export const BUILTIN_FUNCTIONS: Readonly<Record<string, Builtin>> = {
   min: { arity: [1, 8], fn: Math.min },
   max: { arity: [1, 8], fn: Math.max },
   hypot: { arity: [1, 8], fn: Math.hypot },
-  pow: { arity: 2, fn: Math.pow },
+  pow: { arity: 2, fn: (a: number, b: number) => realPow(a, b) },
   clamp: {
     arity: 3,
     fn: (x, lo, hi) => Math.min(Math.max(x, lo), hi),
@@ -390,7 +408,7 @@ function evaluateNode(node: Node, scope: ExprScope, source: string): number {
         case '%':
           return a % b;
         case '^':
-          return Math.pow(a, b);
+          return realPow(a, b);
         case '<':
           return a < b ? 1 : 0;
         case '<=':

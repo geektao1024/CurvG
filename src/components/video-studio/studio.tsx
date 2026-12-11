@@ -147,10 +147,10 @@ export interface VideoStudioCopy {
   remake: string;
   newVideo: string;
   upsellTitle: string;
-  upsellBody: (starter: string, pro: string) => string;
+  upsellBody: (price: string, videos: number) => string;
   upsellCta: string;
   outOfFreeTitle: string;
-  outOfFreeBody: string;
+  outOfFreeBody: (price: string, videos: number) => string;
   code: string;
   copyCode: string;
   copied: string;
@@ -205,11 +205,17 @@ function defaults(template: VideoTemplate): TemplateParamValues {
   );
 }
 
-function perVideoPrice(productId: string, renderCredits: number): string {
-  const product = pricingCatalog[productId];
-  if (!product || renderCredits <= 0) return '';
-  const videos = Math.max(1, Math.floor(product.credits / renderCredits));
-  return `$${(product.priceInCents / 100 / videos).toFixed(2)}`;
+/**
+ * CurvG Unlimited billed weekly (the default plan): its price and about how
+ * many HD videos its credits cover each week.
+ */
+function weeklyPlan(renderCredits: number): { price: string; videos: number } {
+  const product = pricingCatalog.unlimited_weekly;
+  if (!product || renderCredits <= 0) return { price: '', videos: 0 };
+  return {
+    price: `$${(product.priceInCents / 100).toFixed(2)}`,
+    videos: Math.max(1, Math.floor(product.credits / renderCredits)),
+  };
 }
 
 function failureMessage(copy: VideoStudioCopy, error: unknown): string {
@@ -613,6 +619,7 @@ export function VideoStudio({
   const catalog = catalogQuery.data;
   const balance = creditsQuery.data?.balance;
   const renderCredits = catalog?.renderCredits ?? 20;
+  const plan = weeklyPlan(renderCredits);
   const freeLeft = catalog?.freePreviews ?? 0;
   const canPayHd = renderCredits === 0 || (balance ?? 0) >= renderCredits;
 
@@ -857,8 +864,6 @@ export function VideoStudio({
     const completed = detail.status === 'completed' && !!detail.parts.videoUrl;
     const failed = detail.status === 'failed' || detail.status === 'canceled';
     const idle = detail.status === 'code_ready';
-    const starter = perVideoPrice('starter_monthly', renderCredits);
-    const pro = perVideoPrice('pro_monthly', renderCredits);
     return (
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
@@ -983,7 +988,7 @@ export function VideoStudio({
             <div className="rounded-xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.09] to-transparent p-4">
               <p className="font-semibold">{copy.upsellTitle}</p>
               <p className="text-muted-foreground mt-1 text-sm leading-6">
-                {copy.upsellBody(starter, pro)}
+                {copy.upsellBody(plan.price, plan.videos)}
               </p>
               <Link
                 href={upgradeHref(backTo)}
@@ -1250,7 +1255,7 @@ export function VideoStudio({
               <div className="space-y-2">
                 <p className="text-sm font-semibold">{copy.outOfFreeTitle}</p>
                 <p className="text-muted-foreground text-xs leading-5">
-                  {copy.outOfFreeBody}
+                  {copy.outOfFreeBody(plan.price, plan.videos)}
                 </p>
                 <Link
                   href={upgradeHref(`/creator?template=${draft.templateId}`)}

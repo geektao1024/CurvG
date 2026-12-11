@@ -30,11 +30,16 @@ export type PricingProduct = {
   tier: 'starter' | 'pro' | 'enterprise';
 };
 
+/**
+ * What checkout sells (docs/SOLVER_PLAN.md §4, 2026-12-10): one plan,
+ * CurvG Unlimited, billed weekly (the default), monthly or yearly — priced
+ * like math-gpt.org. The older Starter/Pro products stay in the catalog
+ * only so signed webhooks for historic orders still resolve.
+ */
 export const PUBLIC_SUBSCRIPTION_PRODUCT_IDS = [
-  'starter_monthly',
-  'starter_yearly',
-  'pro_monthly',
-  'pro_yearly',
+  'unlimited_weekly',
+  'unlimited_monthly',
+  'unlimited_yearly',
 ] as const;
 
 export type PublicSubscriptionProductId =
@@ -54,6 +59,58 @@ export interface SubscriptionProductDescriptor {
  * Keys MUST match what the pricing UI sends as product_id.
  */
 export const pricingCatalog: Record<string, PricingProduct> = {
+  // Video credits: 20 per HD video (MONETIZATION.md), 5 videos a week.
+  unlimited_weekly: {
+    productId: 'unlimited_weekly',
+    productName: 'CurvG Unlimited',
+    planName: 'Unlimited',
+    description: 'CurvG Unlimited Weekly',
+    type: PaymentType.SUBSCRIPTION,
+    priceInCents: 799,
+    currency: 'usd',
+    credits: 100,
+    creditsValidDays: 8,
+    tier: 'pro',
+    plan: {
+      name: 'Unlimited',
+      interval: PaymentInterval.WEEK,
+      intervalCount: 1,
+    },
+  },
+  unlimited_monthly: {
+    productId: 'unlimited_monthly',
+    productName: 'CurvG Unlimited',
+    planName: 'Unlimited',
+    description: 'CurvG Unlimited Monthly',
+    type: PaymentType.SUBSCRIPTION,
+    priceInCents: 1499,
+    currency: 'usd',
+    credits: 440,
+    creditsValidDays: 31,
+    tier: 'pro',
+    plan: {
+      name: 'Unlimited',
+      interval: PaymentInterval.MONTH,
+      intervalCount: 1,
+    },
+  },
+  unlimited_yearly: {
+    productId: 'unlimited_yearly',
+    productName: 'CurvG Unlimited',
+    planName: 'Unlimited',
+    description: 'CurvG Unlimited Yearly',
+    type: PaymentType.SUBSCRIPTION,
+    priceInCents: 8999,
+    currency: 'usd',
+    credits: 5200,
+    creditsValidDays: 366,
+    tier: 'pro',
+    plan: {
+      name: 'Unlimited',
+      interval: PaymentInterval.YEAR,
+      intervalCount: 1,
+    },
+  },
   starter_monthly: {
     productId: 'starter_monthly',
     productName: 'Starter',

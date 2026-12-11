@@ -256,6 +256,24 @@
     right: max(0px, calc(50% - 720px));
   }
 
+  /* 应用框架（左侧栏 + 右侧页面，docs/NAVIGATION.md §3）。手机上有 52px 顶栏，
+     整屏高的页面用 calc(100dvh - var(--app-bar-h))；桌面没有顶栏。 */
+  .curvg-app {
+    --app-bar-h: 3.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .curvg-app {
+      --app-bar-h: 0px;
+    }
+  }
+
+  /* 框架里的站点页不画两侧固定的斜线边：它们按整窗居中，会压到侧栏上。 */
+  .curvg-page-shell--app::before,
+  .curvg-page-shell--app::after {
+    display: none;
+  }
+
   .curvg-pricing-shell::before,
   .curvg-pricing-shell::after {
     position: absolute;
@@ -306,6 +324,30 @@
   @media (min-width: 640px) {
     .curvg-section-spacing {
       padding: 5rem 2.5rem;
+    }
+  }
+
+  /* 手机端横滑卡片轨：首页题型、实验卡片在 <640px 时改成横向滑动，
+     露出下一张卡的边，避免 8 张卡竖着堆；≥640px 由 sm:grid 接管。 */
+  @media (max-width: 639px) {
+    .curvg-rail {
+      display: flex;
+      margin-inline: -1.5rem;
+      padding: 0 1.5rem 0.25rem;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 1.5rem;
+      scrollbar-width: none;
+    }
+
+    .curvg-rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .curvg-rail > * {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
     }
   }
 
@@ -425,6 +467,72 @@
     .curvg-playground-in,
     .curvg-handle-ring,
     .curvg-play-nudge {
+      animation: none;
+    }
+  }
+
+  /* 首页解题首屏（2026-12-10，借鉴 mathos.ai 的交互机制，样式是 CurvG 自己的）：
+     标题轮换词淡入淡出、词下一笔画出的曲线、打字机里的公式胶囊弹入。 */
+  .curvg-word-in {
+    animation: curvg-word-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes curvg-word-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.32em);
+      filter: blur(3px);
+    }
+  }
+  .curvg-word-out {
+    animation: curvg-word-out 0.32s cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  @keyframes curvg-word-out {
+    to {
+      opacity: 0;
+      transform: translateY(-0.28em);
+      filter: blur(3px);
+    }
+  }
+  .curvg-underline-draw {
+    stroke-dasharray: 1;
+    animation: curvg-draw-in 0.75s cubic-bezier(0.45, 0, 0.2, 1) 0.1s both;
+  }
+  .curvg-chip-pop {
+    animation: curvg-chip-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1.25) both;
+  }
+  @keyframes curvg-chip-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.82);
+    }
+  }
+  /* 换一道题时卡片里的题目淡入。 */
+  .curvg-fade-in {
+    animation: curvg-fade-in 0.32s ease-out both;
+  }
+  @keyframes curvg-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+  /* 题型按钮跟着打字机走时，底下一条细线从左往右填满。 */
+  .curvg-tab-progress {
+    transform-origin: left;
+    animation: curvg-tab-progress var(--curvg-tab-ms, 4s) linear both;
+  }
+  @keyframes curvg-tab-progress {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .curvg-word-in,
+    .curvg-word-out,
+    .curvg-underline-draw,
+    .curvg-chip-pop,
+    .curvg-fade-in,
+    .curvg-tab-progress {
       animation: none;
     }
   }

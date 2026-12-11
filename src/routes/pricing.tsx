@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { envConfigs } from '@/config';
+import { getPricingProduct } from '@/config/pricing';
 import {
   absoluteUrl,
   localizedLinks,
@@ -19,8 +20,18 @@ export const Route = createFileRoute('/pricing')({
     const locale = getLocale();
     return {
       locale,
-      title: m['landing.pricing.meta_title']({}, { locale }),
-      description: m['landing.pricing.meta_description']({}, { locale }),
+      title: m['landing.pricing.meta_title'](
+        { price: priceLabel('unlimited_weekly', locale) },
+        { locale }
+      ),
+      description: m['landing.pricing.meta_description'](
+        {
+          weekly: priceLabel('unlimited_weekly', locale),
+          monthly: priceLabel('unlimited_monthly', locale),
+          yearly: priceLabel('unlimited_yearly', locale),
+        },
+        { locale }
+      ),
     };
   },
   head: ({ loaderData }) => {
@@ -65,4 +76,13 @@ function pricingJsonLd(title: string, url: string) {
     description: title,
     offers: pricingOffers(url),
   };
+}
+
+function priceLabel(productId: string, locale: string) {
+  const product = getPricingProduct(productId);
+  if (!product) return '';
+  return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : 'en-US', {
+    style: 'currency',
+    currency: product.currency,
+  }).format(product.priceInCents / 100);
 }

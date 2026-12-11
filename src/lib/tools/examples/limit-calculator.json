@@ -1,0 +1,28 @@
+{
+  "question": "Find the limit as x approaches 0 of (1 - cos(x))/x^2",
+  "title": "Find the limit using L'Hopital's Rule",
+  "readAs": "\\lim_{x \\to 0} \\frac{1 - \\cos(x)}{x^2}",
+  "display": "We will evaluate the limit $\\lim_{x \\to 0} \\frac{1 - \\cos(x)}{x^2}$.\n\n### Step 1: Identify the indeterminate form\nDirect substitution of $x = 0$ yields:\n$$\\frac{1 - \\cos(0)}{0^2} = \\frac{1 - 1}{0} = \\frac{0}{0}$$\nSince this is an indeterminate form of type $\\frac{0}{0}$, we can apply L'Hôpital's Rule.\n\n### Step 2: Apply L'Hôpital's Rule the first time\nDifferentiate the numerator and the denominator with respect to $x$:\n$$\\lim_{x \\to 0} \\frac{\\frac{d}{dx}(1 - \\cos(x))}{\\frac{d}{dx}(x^2)} = \\lim_{x \\to 0} \\frac{\\sin(x)}{2x}$$\n\n### Step 3: Apply L'Hôpital's Rule a second time\nSubstituting $x = 0$ still gives $\\frac{0}{0}$. Differentiating again:\n$$\\lim_{x \\to 0} \\frac{\\frac{d}{dx}(\\sin(x))}{\\frac{d}{dx}(2x)} = \\lim_{x \\to 0} \\frac{\\cos(x)}{2}$$\n\n### Step 4: Evaluate the limit\nSubstitute $x = 0$ into the simplified expression:\n$$\\frac{\\cos(0)}{2} = \\frac{1}{2}$$\n\n### Final Answer\n$$\\frac{1}{2}$$",
+  "graph": {
+    "functions": [
+      {
+        "expr": "(1 - cos(x))/x^2",
+        "label": "y = (1 - cos(x))/x^2"
+      }
+    ],
+    "points": [
+      {
+        "x": 0,
+        "y": 0.5,
+        "label": "(0, 1/2)"
+      }
+    ],
+    "x": [-3, 3]
+  },
+  "check": {
+    "status": "verified",
+    "note": "Values near the point approach this number"
+  },
+  "model": "gemini-3.6-flash",
+  "solvedAt": "2026-12-10"
+}

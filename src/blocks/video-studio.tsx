@@ -4,6 +4,7 @@ import { useSession } from '@/core/auth/client';
 import type { AnimationDetail, AnimationStatus } from '@/lib/animation';
 import { apiGet } from '@/lib/api-client';
 import { m } from '@/paraglide/messages.js';
+import { useSidebarRail } from '@/components/app-shell/app-shell-context';
 import {
   VideoStudio,
   type VideoStudioCopy,
@@ -39,6 +40,9 @@ export function CreatorPage({
   });
   const beta =
     mode === 'beta' || (!!detail.data && !detail.data.parts.template);
+  // Signed in, the beta workspace brings its own project list beside the
+  // app frame's sidebar, which steps back to its icon rail.
+  useSidebarRail(beta && !!userId);
   if (beta) {
     return (
       <CreatorWorkspace
@@ -150,10 +154,11 @@ export function CreatorPage({
     remake: m['studio.remake'](),
     newVideo: m['studio.new_video'](),
     upsellTitle: m['studio.upsell_title'](),
-    upsellBody: (starter, pro) => m['studio.upsell_body']({ starter, pro }),
+    upsellBody: (price, videos) => m['studio.upsell_body']({ price, videos }),
     upsellCta: m['studio.upsell_cta'](),
     outOfFreeTitle: m['studio.out_of_free_title'](),
-    outOfFreeBody: m['studio.out_of_free_body'](),
+    outOfFreeBody: (price, videos) =>
+      m['studio.out_of_free_body']({ price, videos }),
     code: m['studio.code'](),
     copyCode: m['studio.copy_code'](),
     copied: m['studio.copied'](),

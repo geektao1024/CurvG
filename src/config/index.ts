@@ -78,6 +78,9 @@ export const envConfigs: Record<string, string> = {
   // a common ambient variable, so the env fallback cannot pick up a stray key.
   opencode_api_key: procEnv.OPENCODE_API_KEY ?? '',
   opencode_base_url: procEnv.OPENCODE_BASE_URL ?? '',
+  // KIE (solver + animation planning). Project-specific name, so the env
+  // fallback is safe for local dev; the admin-panel value wins in production.
+  kie_api_key: procEnv.KIE_API_KEY ?? '',
   // OpenAI / Anthropic are admin-panel-only (like Gemini/Fal). No env fallback:
   // OPENAI_API_KEY / ANTHROPIC_API_KEY are common ambient vars, and falling back
   // to them would let the admin "Test" silently pass on the machine's own key.

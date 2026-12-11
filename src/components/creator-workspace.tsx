@@ -5314,7 +5314,7 @@ export function CreatorWorkspace({
     );
     if (guestShell) return guestShell(welcome);
     return (
-      <div className="bg-background flex h-svh min-h-0 flex-col overflow-hidden">
+      <div className="bg-background flex h-[calc(100svh-var(--app-bar-h,0px))] min-h-0 flex-col overflow-hidden">
         {hydrated && !sessionPending && !user && (
           <GuestWorkspaceHeader copy={copy} />
         )}
@@ -5327,7 +5327,7 @@ export function CreatorWorkspace({
 
   if (!selectedId) {
     return (
-      <div className="bg-background flex h-svh min-h-0 w-full overflow-hidden">
+      <div className="bg-background flex h-[calc(100svh-var(--app-bar-h,0px))] min-h-0 w-full overflow-hidden">
         <WorkspaceSidebarChrome
           copy={copy}
           history={history}
@@ -5408,7 +5408,7 @@ export function CreatorWorkspace({
   }
 
   return (
-    <div className="bg-background flex h-svh min-h-0 w-full overflow-hidden">
+    <div className="bg-background flex h-[calc(100svh-var(--app-bar-h,0px))] min-h-0 w-full overflow-hidden">
       <WorkspaceSidebarChrome
         copy={copy}
         history={history}

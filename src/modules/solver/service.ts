@@ -1,0 +1,455 @@
+import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+
+import type { ChatProvider } from '@/core/ai/chat';
+import { db } from '@/core/db';
+import { envConfigs } from '@/config';
+import {
+  funnelEvent,
+  solveMessage,
+  solveThread,
+  type SolveMessage,
+} from '@/config/db/schema';
+import { getUuid } from '@/lib/hash';
+import {
+  parseSolverBlock,
+  splitSolverText,
+  type SolverBlock,
+} from '@/lib/solver/answer';
+import { verifySolverAnswer, type CheckResult } from '@/lib/solver/check';
+import { buildSolveBoard } from '@/lib/solver/graph';
+import { solverMessages, type SolverTurn } from '@/lib/solver/prompt';
+import {
+  SOLVE_DAILY_LIMITS,
+  type PracticeSummary,
+  type SolveBlockReason,
+  type SolveEvent,
+  type SolveIntent,
+  type SolveMessageView,
+  type SolvePlan,
+  type SolveQuota,
+  type SolveThreadSummary,
+  type SolveThreadView,
+} from '@/lib/solver/types';
+
+/**
+ * The step-by-step solver behind /solve (docs/SOLVER_PLAN.md §1, §3).
+ *
+ * Callers (API routes) resolve who is asking — user, guest cookie, plan —
+ * and hand in a chat provider; this module owns storage, quotas, the model
+ * call and the TypeScript check that runs on every final answer.
+ */
+
+/** Guests behind one IP (a school, a library) share this daily ceiling. */
+const GUEST_IP_DAILY_LIMIT = 30;
+
+export const SOLVER_MODEL = 'gemini-3.6-flash';
+export const SOLVER_HEDGE_AFTER_MS = 7_000;
+
+export type SolveViewer = {
+  userId?: string;
+  guestId: string;
+  ipHash: string;
+  plan: SolvePlan;
+};
+
+function startOfUtcDay(now = new Date()): Date {
+  return new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  );
+}
+
+export async function hashIp(ip: string): Promise<string> {
+  if (!ip) return '';
+  const data = new TextEncoder().encode(`${envConfigs.auth_secret}|${ip}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(digest)]
+    .slice(0, 16)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+/** Questions asked today: user turns, failed answers excluded. */
+async function countToday(
+  where: ReturnType<typeof eq> | ReturnType<typeof and>
+) {
+  const [row] = await db()
+    .select({ n: count() })
+    .from(solveMessage)
+    .where(
+      and(
+        where,
+        eq(solveMessage.role, 'user'),
+        ne(solveMessage.intent, 'practice'),
+        ne(solveMessage.status, 'error'),
+        gte(solveMessage.createdAt, startOfUtcDay())
+      )
+    );
+  return Number(row?.n ?? 0);
+}
+
+export async function getSolveQuota(viewer: SolveViewer): Promise<SolveQuota> {
+  const limit = SOLVE_DAILY_LIMITS[viewer.plan];
+  const used = viewer.userId
+    ? await countToday(eq(solveMessage.userId, viewer.userId))
+    : await countToday(
+        and(
+          eq(solveMessage.guestId, viewer.guestId),
+          isNull(solveMessage.userId)
+        )
+      );
+  return {
+    plan: viewer.plan,
+    used,
+    limit,
+    remaining: Math.max(0, limit - used),
+  };
+}
+
+/** Why this viewer may not ask now, if anything. */
+export async function solveBlockReason(
+  viewer: SolveViewer,
+  quota: SolveQuota
+): Promise<SolveBlockReason | undefined> {
+  if (quota.remaining > 0) {
+    if (viewer.userId || !viewer.ipHash) return undefined;
+    const fromIp = await countToday(
+      and(eq(solveMessage.ipHash, viewer.ipHash), isNull(solveMessage.userId))
+    );
+    return fromIp >= GUEST_IP_DAILY_LIMIT ? 'SIGN_IN_REQUIRED' : undefined;
+  }
+  if (viewer.plan === 'guest') return 'SIGN_IN_REQUIRED';
+  if (viewer.plan === 'free') return 'UPGRADE_REQUIRED';
+  return 'DAILY_LIMIT';
+}
+
+/** Guest threads follow the visitor into the account they sign in to. */
+export async function adoptGuestThreads(userId: string, guestId: string) {
+  if (!guestId) return;
+  await db()
+    .update(solveThread)
+    .set({ userId, guestId: null })
+    .where(and(eq(solveThread.guestId, guestId), isNull(solveThread.userId)));
+}
+
+function ownerWhere(viewer: SolveViewer) {
+  return viewer.userId
+    ? eq(solveThread.userId, viewer.userId)
+    : and(eq(solveThread.guestId, viewer.guestId), isNull(solveThread.userId));
+}
+
+export async function listSolveThreads(
+  viewer: SolveViewer,
+  limit = 30
+): Promise<SolveThreadSummary[]> {
+  const rows = await db()
+    .select({
+      id: solveThread.id,
+      title: solveThread.title,
+      updatedAt: solveThread.updatedAt,
+    })
+    .from(solveThread)
+    .where(ownerWhere(viewer))
+    .orderBy(desc(solveThread.updatedAt))
+    .limit(limit);
+  return rows.map((row: { id: string; title: string; updatedAt: Date }) => ({
+    id: row.id,
+    title: row.title || 'Untitled problem',
+    updatedAt: row.updatedAt.toISOString(),
+  }));
+}
+
+export async function findThread(viewer: SolveViewer, threadId: string) {
+  const [thread] = await db()
+    .select()
+    .from(solveThread)
+    .where(and(eq(solveThread.id, threadId), ownerWhere(viewer)));
+  return thread;
+}
+
+type StoredBlock = Partial<SolverBlock> & {
+  verification?: CheckResult;
+  practice?: PracticeSummary;
+};
+
+export function messageView(row: SolveMessage): SolveMessageView {
+  let block: StoredBlock | undefined;
+  if (row.block) {
+    try {
+      block = JSON.parse(row.block) as StoredBlock;
+    } catch {
+      block = undefined;
+    }
+  }
+  const board = block?.graph ? buildSolveBoard(block.graph) : undefined;
+  return {
+    id: row.id,
+    role: row.role === 'assistant' ? 'assistant' : 'user',
+    intent: (row.intent as SolveIntent) || 'solve',
+    content: row.content,
+    createdAt: row.createdAt.toISOString(),
+    status: row.status === 'error' ? 'error' : 'done',
+    ...(block?.readAs ? { readAs: block.readAs } : {}),
+    ...(block?.answer ? { answer: block.answer } : {}),
+    ...(block?.verification ? { check: block.verification } : {}),
+    ...(board ? { board } : {}),
+    ...(block?.practice ? { practice: block.practice } : {}),
+  };
+}
+
+export async function getSolveThread(
+  viewer: SolveViewer,
+  threadId: string
+): Promise<SolveThreadView | undefined> {
+  const thread = await findThread(viewer, threadId);
+  if (!thread) return undefined;
+  const rows = await db()
+    .select()
+    .from(solveMessage)
+    .where(
+      and(
+        eq(solveMessage.threadId, thread.id),
+        ne(solveMessage.status, 'error')
+      )
+    )
+    .orderBy(asc(solveMessage.createdAt));
+  return {
+    id: thread.id,
+    title: thread.title || 'Untitled problem',
+    updatedAt: thread.updatedAt.toISOString(),
+    messages: rows.map(messageView),
+  };
+}
+
+export async function deleteSolveThread(viewer: SolveViewer, threadId: string) {
+  const thread = await findThread(viewer, threadId);
+  if (!thread) return false;
+  await db().delete(solveThread).where(eq(solveThread.id, thread.id));
+  return true;
+}
+
+/** Photos read today (step 1.5); logged as `photo_read` funnel events. */
+export async function countPhotoReadsToday(viewer: SolveViewer) {
+  const [row] = await db()
+    .select({ n: count() })
+    .from(funnelEvent)
+    .where(
+      and(
+        eq(funnelEvent.name, 'photo_read'),
+        viewer.userId
+          ? eq(funnelEvent.userId, viewer.userId)
+          : and(
+              eq(funnelEvent.guestId, viewer.guestId),
+              isNull(funnelEvent.userId)
+            ),
+        gte(funnelEvent.createdAt, startOfUtcDay())
+      )
+    );
+  return Number(row?.n ?? 0);
+}
+
+export async function logFunnelEvent(params: {
+  name: string;
+  userId?: string;
+  guestId?: string;
+  path?: string;
+  meta?: Record<string, unknown>;
+}) {
+  await db()
+    .insert(funnelEvent)
+    .values({
+      id: getUuid(),
+      name: params.name.slice(0, 64),
+      userId: params.userId ?? null,
+      guestId: params.guestId ?? null,
+      path: (params.path ?? '').slice(0, 255),
+      meta: params.meta ? JSON.stringify(params.meta).slice(0, 2000) : null,
+    });
+}
+
+/** What the model is asked, per intent. Follow-ups lean on the thread. */
+function intentPrompt(intent: SolveIntent, question: string): string {
+  switch (intent) {
+    case 'similar':
+      return 'Write one new practice problem that uses the same skill as the last problem, with different numbers. Put the problem on the first line in bold, then solve it step by step in the usual format.';
+    case 'explain':
+      return 'Explain the last solution again, more slowly and simply, for a student who got stuck. Say why each step works. Keep the same final answer and the usual format.';
+    default:
+      return question;
+  }
+}
+
+/** Title shown in history before the model names the thread. */
+function provisionalTitle(question: string): string {
+  const flat = question.replace(/\s+/g, ' ').trim();
+  return flat.length > 60 ? `${flat.slice(0, 57)}…` : flat;
+}
+
+export type SolveRun = {
+  viewer: SolveViewer;
+  provider: ChatProvider;
+  model?: string;
+  reasoningEffort?: 'low' | 'medium' | 'high';
+  threadId?: string;
+  question: string;
+  intent: SolveIntent;
+  quota: SolveQuota;
+  send: (event: SolveEvent) => void;
+  signal?: AbortSignal;
+};
+
+/**
+ * One question → one streamed, checked answer. The user turn is stored
+ * first, so it counts against the quota even while the answer streams;
+ * a failed answer marks it `error` and gives the question back.
+ */
+export async function runSolve(run: SolveRun) {
+  const { viewer, send } = run;
+  const model = run.model || SOLVER_MODEL;
+  const now = new Date();
+
+  let thread = run.threadId
+    ? await findThread(viewer, run.threadId)
+    : undefined;
+  if (run.threadId && !thread) throw new Error('Thread not found');
+  if (!thread) {
+    [thread] = await db()
+      .insert(solveThread)
+      .values({
+        id: getUuid(),
+        userId: viewer.userId ?? null,
+        guestId: viewer.userId ? null : viewer.guestId,
+        title: provisionalTitle(run.question),
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+  }
+
+  const history = await db()
+    .select({ role: solveMessage.role, content: solveMessage.content })
+    .from(solveMessage)
+    .where(
+      and(
+        eq(solveMessage.threadId, thread.id),
+        ne(solveMessage.status, 'error')
+      )
+    )
+    .orderBy(desc(solveMessage.createdAt))
+    .limit(6);
+  const turns: SolverTurn[] = history
+    .reverse()
+    .map((row: { role: string; content: string }) => ({
+      role: row.role === 'assistant' ? 'assistant' : 'user',
+      content: row.content,
+    }));
+
+  const owner = {
+    userId: viewer.userId ?? null,
+    guestId: viewer.guestId || null,
+    ipHash: viewer.ipHash,
+  };
+  const [userRow] = await db()
+    .insert(solveMessage)
+    .values({
+      id: getUuid(),
+      threadId: thread.id,
+      ...owner,
+      role: 'user',
+      intent: run.intent,
+      content: run.question,
+      createdAt: now,
+    })
+    .returning();
+
+  const quota: SolveQuota = {
+    ...run.quota,
+    used: run.quota.used + 1,
+    remaining: Math.max(0, run.quota.remaining - 1),
+  };
+  send({
+    type: 'start',
+    threadId: thread.id,
+    userMessage: messageView(userRow),
+    quota,
+  });
+
+  const started = Date.now();
+  let firstTokenMs: number | undefined;
+  let accumulated = '';
+  let sent = 0;
+  try {
+    const input = {
+      model,
+      messages: solverMessages(turns, intentPrompt(run.intent, run.question)),
+      ...(run.reasoningEffort ? { reasoningEffort: run.reasoningEffort } : {}),
+      // No token after 7 s: race a twin request (first-token time is
+      // heavy-tailed on Kie, 4–27 s for the same prompt).
+      hedgeAfterMs: SOLVER_HEDGE_AFTER_MS,
+      signal: run.signal,
+    };
+    const onDelta = (delta: string) => {
+      firstTokenMs ??= Date.now() - started;
+      accumulated += delta;
+      const { display } = splitSolverText(accumulated);
+      if (display.length > sent) {
+        send({ type: 'delta', text: display.slice(sent) });
+        sent = display.length;
+      }
+    };
+    const result = run.provider.stream
+      ? await run.provider.stream(input, onDelta)
+      : await run.provider.complete(input).then((done) => {
+          onDelta(done.content);
+          return done;
+        });
+    const { display, block: rawBlock } = splitSolverText(result.content);
+    const block = parseSolverBlock(rawBlock);
+    const verification = block
+      ? verifySolverAnswer(block.answer, block.check)
+      : undefined;
+    const stored: StoredBlock | undefined = block
+      ? { ...block, verification }
+      : undefined;
+    const [assistantRow] = await db()
+      .insert(solveMessage)
+      .values({
+        id: getUuid(),
+        threadId: thread.id,
+        ...owner,
+        role: 'assistant',
+        intent: run.intent,
+        content: display,
+        block: stored ? JSON.stringify(stored) : null,
+        checkStatus: verification?.status ?? 'unchecked',
+        model: result.model || model,
+        provider: result.provider,
+        providerMillicredits:
+          result.usage?.providerCredits === undefined
+            ? null
+            : Math.round(result.usage.providerCredits * 1000),
+        firstTokenMs: firstTokenMs ?? null,
+        totalMs: Date.now() - started,
+      })
+      .returning();
+    // The first answer names the thread; follow-ups keep that name.
+    const title =
+      turns.length === 0 && block?.title ? block.title : thread.title;
+    await db()
+      .update(solveThread)
+      .set({ title, updatedAt: new Date() })
+      .where(eq(solveThread.id, thread.id));
+    send({
+      type: 'done',
+      threadId: thread.id,
+      title,
+      message: messageView(assistantRow),
+      quota,
+    });
+  } catch (error) {
+    await db()
+      .update(solveMessage)
+      .set({ status: 'error' })
+      .where(eq(solveMessage.id, userRow.id));
+    throw error;
+  }
+}

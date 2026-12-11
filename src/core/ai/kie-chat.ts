@@ -619,6 +619,8 @@ export class KieChatProvider implements ChatProvider {
     let buffer = '';
     let content = '';
     let responseModel: string = model;
+    // The last chunk carries `usage` and `credits_consumed` with no choices.
+    let usage: ChatUsage | undefined;
     const consumeLine = (line: string) => {
       const trimmed = line.trim();
       if (!trimmed.startsWith('data:')) return;
@@ -639,6 +641,8 @@ export class KieChatProvider implements ChatProvider {
         );
       }
       if (typeof data.model === 'string') responseModel = data.model;
+      const chunkUsage = parseUsage(data);
+      if (chunkUsage) usage = { ...usage, ...chunkUsage };
       const choices = Array.isArray(data.choices) ? data.choices : [];
       const first = choices[0] as Record<string, unknown> | undefined;
       const delta = first?.delta as Record<string, unknown> | undefined;
@@ -710,6 +714,7 @@ export class KieChatProvider implements ChatProvider {
       content: content.trim(),
       model: responseModel,
       provider: this.name,
+      ...(usage ? { usage } : {}),
     };
   }
 
@@ -776,6 +781,60 @@ export class KieChatProvider implements ChatProvider {
       stream: false,
       max_tokens: chatInput.maxTokens,
       temperature: 0,
+    });
+  }
+
+  /**
+   * One image plus a text prompt on an OpenAI-compatible Gemini route (the
+   * solver's photo reader, docs/SOLVER_PLAN.md §6 step 1.5). The image may be
+   * an HTTP(S) URL or an inline `data:image/...;base64,` URL, so a photo never
+   * has to be stored to be read. Non-streaming: the answer is short.
+   */
+  async completeWithImage(input: {
+    model: 'gemini-3.6-flash' | 'gemini-3.1-pro';
+    systemPrompt?: string;
+    prompt: string;
+    imageUrl: string;
+    maxTokens?: number;
+    reasoningEffort?: 'low' | 'medium' | 'high';
+    hedgeAfterMs?: number;
+    signal?: AbortSignal;
+  }): Promise<ChatCompletionResult> {
+    const inline = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+    if (!inline.test(input.imageUrl)) {
+      const url = new URL(input.imageUrl);
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        throw new Error('Kie image must be an HTTP(S) or data:image URL');
+      }
+    }
+    const chatInput: ChatCompletionInput = {
+      model: input.model,
+      messages: [{ role: 'user', content: input.prompt }],
+      maxTokens: input.maxTokens ?? 1200,
+      temperature: 0,
+      hedgeAfterMs: input.hedgeAfterMs,
+      signal: input.signal,
+    };
+    return this.completeWithRetry(input.model, chatInput, {
+      model: input.model,
+      messages: [
+        ...(input.systemPrompt
+          ? [{ role: 'system', content: input.systemPrompt }]
+          : []),
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: input.prompt },
+            { type: 'image_url', image_url: { url: input.imageUrl } },
+          ],
+        },
+      ],
+      stream: false,
+      max_tokens: chatInput.maxTokens,
+      temperature: 0,
+      ...(input.reasoningEffort
+        ? { reasoning_effort: input.reasoningEffort }
+        : {}),
     });
   }
 
@@ -859,6 +918,98 @@ export class KieChatProvider implements ChatProvider {
     });
   }
 
+  /**
+   * Streaming twin of `hedgedAttempt`: when no token has arrived after
+   * `hedgeAfterMs`, start one identical request. The first attempt to emit a
+   * token wins the stream, the other is aborted. The solver uses it because
+   * first-token time on Kie ranges from 4 s to 27 s for the same prompt
+   * (2026-12-10 eval).
+   */
+  private hedgedStreamAttempt(
+    model: KieChatModel,
+    input: ChatCompletionInput,
+    deadlineAt: number,
+    onDelta: (delta: string) => void
+  ): Promise<ChatCompletionResult> {
+    const hedgeAfterMs = input.hedgeAfterMs;
+    if (!hedgeAfterMs || Date.now() + hedgeAfterMs >= deadlineAt) {
+      return this.streamAttempt(model, input, deadlineAt, onDelta);
+    }
+    return new Promise((resolve, reject) => {
+      const controllers: AbortController[] = [];
+      let winner: AbortController | undefined;
+      let settled = false;
+      let running = 0;
+      let hedged = false;
+      const abortOthers = (keep?: AbortController) => {
+        for (const controller of controllers) {
+          if (controller !== keep) controller.abort();
+        }
+      };
+      const settle = () => {
+        settled = true;
+        clearTimeout(timer);
+        input.signal?.removeEventListener('abort', onCallerAbort);
+        abortOthers(winner);
+      };
+      const onCallerAbort = () => {
+        if (settled) return;
+        winner = undefined;
+        settle();
+        reject(
+          new ChatProviderError('Kie request was canceled', {
+            code: 'stream_interrupted',
+            retryable: false,
+            provider: this.name,
+            model,
+          })
+        );
+      };
+      input.signal?.addEventListener('abort', onCallerAbort, { once: true });
+      const launch = () => {
+        const controller = new AbortController();
+        controllers.push(controller);
+        running += 1;
+        this.streamAttempt(
+          model,
+          { ...input, signal: controller.signal },
+          deadlineAt,
+          (delta) => {
+            if (!winner && !settled) {
+              winner = controller;
+              clearTimeout(timer);
+              abortOthers(controller);
+            }
+            if (winner === controller) onDelta(delta);
+          }
+        ).then(
+          (result) => {
+            if (settled || (winner && winner !== controller)) return;
+            winner = controller;
+            settle();
+            resolve(result);
+          },
+          (error) => {
+            running -= 1;
+            if (settled || (winner && winner !== controller)) return;
+            // The stream that already emitted failed, a failure before the
+            // hedge point (the retry loop's to handle), or the last runner.
+            if (winner === controller || !hedged || running === 0) {
+              settle();
+              reject(error);
+            }
+          }
+        );
+      };
+      const timer = setTimeout(() => {
+        if (settled || winner) return;
+        hedged = true;
+        launch();
+      }, hedgeAfterMs);
+      launch();
+    });
+  }
+
   private async completeWithRetry(
     model: KieChatModel,
     input: ChatCompletionInput,
@@ -905,7 +1056,12 @@ export class KieChatProvider implements ChatProvider {
     };
     for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
       try {
-        return await this.streamAttempt(input.model, input, deadlineAt, emit);
+        return await this.hedgedStreamAttempt(
+          input.model,
+          input,
+          deadlineAt,
+          emit
+        );
       } catch (error) {
         lastError =
           error instanceof ChatProviderError

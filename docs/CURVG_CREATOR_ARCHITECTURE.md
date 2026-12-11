@@ -151,7 +151,7 @@ The browser first plays the same-origin artifact URL so HTTP Range remains avail
 
 ### Main application
 
-- `src/routes/creator.tsx` — localized Creator route and metadata.
+- `src/routes/(app)/creator.tsx` — localized Creator route and metadata.
 - `src/components/creator-workspace.tsx` — responsive history, conversation, composer, specification, code and video UI.
 - `src/routes/api/animations*` — owner-scoped create, revise, approve, callback and artifact APIs.
 - `src/modules/animations/service.ts` — state machine, conversation history, version snapshots, spec generation and code generation.

@@ -1176,6 +1176,67 @@ test('Kie hedges a slow request: the twin wins and the original is aborted', asy
   assert.equal(firstAborted, true);
 });
 
+test('Kie hedges a slow stream: the first twin to emit wins the stream', async () => {
+  let calls = 0;
+  let firstAborted = false;
+  const provider = new KieChatProvider({
+    apiKey: 'test-kie-key',
+    maxAttempts: 1,
+    fetch: ((_url, init) => {
+      calls += 1;
+      if (calls === 1) {
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            firstAborted = true;
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+        });
+      }
+      return Promise.resolve(
+        new Response(
+          [
+            'data: {"model":"gemini-3.6-flash","choices":[{"delta":{"content":"twin "}}]}\n\n',
+            'data: {"choices":[{"delta":{"content":"answer"}}]}\n\n',
+            'data: [DONE]\n\n',
+          ].join(''),
+          { headers: { 'content-type': 'text/event-stream' } }
+        )
+      );
+    }) as typeof globalThis.fetch,
+  });
+  const deltas: string[] = [];
+
+  const result = await provider.stream(
+    { ...input, model: 'gemini-3.6-flash', hedgeAfterMs: 20 },
+    (delta) => deltas.push(delta)
+  );
+  assert.equal(result.content, 'twin answer');
+  assert.deepEqual(deltas, ['twin ', 'answer']);
+  assert.equal(calls, 2);
+  assert.equal(firstAborted, true);
+});
+
+test('Kie stream hedging skips the twin when tokens arrive in time', async () => {
+  let calls = 0;
+  const provider = new KieChatProvider({
+    apiKey: 'test-kie-key',
+    maxAttempts: 1,
+    fetch: (async () => {
+      calls += 1;
+      return new Response(
+        'data: {"model":"gemini-3.6-flash","choices":[{"delta":{"content":"fast"}}]}\n\ndata: [DONE]\n\n',
+        { headers: { 'content-type': 'text/event-stream' } }
+      );
+    }) as typeof globalThis.fetch,
+  });
+  const result = await provider.stream(
+    { ...input, model: 'gemini-3.6-flash', hedgeAfterMs: 5_000 },
+    () => {}
+  );
+  assert.equal(result.content, 'fast');
+  assert.equal(calls, 1);
+});
+
 test('Kie hedging leaves a fast failure to the retry loop and skips twins for fast answers', async () => {
   let calls = 0;
   const provider = new KieChatProvider({

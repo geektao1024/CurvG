@@ -34,8 +34,9 @@
     --lw-shadow:
       0 1px 2px rgba(29, 35, 33, 0.04), 0 8px 24px -12px rgba(29, 35, 33, 0.18);
 
-    position: fixed;
-    inset: 0;
+    /* Fills the app frame's page column (docs/NAVIGATION.md §3). */
+    position: relative;
+    height: calc(100dvh - var(--app-bar-h, 0px));
     z-index: 0;
     display: grid;
     grid-template-columns: 232px minmax(0, 1fr) 372px;
@@ -160,42 +161,11 @@
     height: 14px;
     stroke-width: 1.6;
   }
-  .lw-lang {
-    flex: none;
-    white-space: nowrap;
-    height: 32px;
-    padding: 0 10px;
-    gap: 7px;
-    border: 1px solid var(--lw-line2);
-    background: var(--lw-bg2);
-    border-radius: 6px;
-    font-size: 13px;
-    color: var(--lw-text);
-  }
-  .lw-lang svg:first-child {
-    color: var(--lw-ok);
-  }
-
-  /* Site identity and where you are: CurvG › Labs › suite › chapter. */
-  .lw-home {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    flex: none;
-    color: var(--lw-ink);
-    text-decoration: none;
-    font: 700 15px var(--lw-sans);
-    letter-spacing: 0.02em;
-  }
-  .lw-home img {
-    width: 28px;
-    height: 28px;
-  }
+  /* Where you are: Labs › subject › suite › chapter. Site identity, the
+     menu, language and account are in the app frame's sidebar. */
   .lw-crumbs {
     min-width: 0;
-    flex: 0 1 auto;
-    padding-left: 18px;
-    border-left: 1px solid var(--lw-line2);
+    flex: 1 1 auto;
   }
   .lw-crumbs ol {
     display: flex;
@@ -254,12 +224,6 @@
     width: 14px;
     height: 14px;
   }
-  .lw-account {
-    flex: none;
-    display: flex;
-    align-items: center;
-  }
-
   /* ---- chapter rail ----------------------------------------------------- */
   .lw-nav {
     grid-area: nav;
@@ -1218,9 +1182,7 @@
     .lw {
       grid-template-columns: 200px minmax(0, 1fr) 320px;
     }
-    .lw-prog,
-    .lw-home span,
-    .lw-crumbs {
+    .lw-prog {
       display: none;
     }
     .lw-tbtns .lw-tb .lbl {
@@ -1231,37 +1193,31 @@
   /* ---- phones and tablets: one scrolling column ------------------------- */
   @media (max-width: 860px) {
     .lw {
-      position: static;
-      min-height: 100dvh;
+      height: auto;
+      min-height: calc(100dvh - var(--app-bar-h, 0px));
       grid-template-columns: 1fr;
       grid-template-rows: 56px auto 62vh auto;
       grid-template-areas: 'top' 'nav' 'stage' 'panel';
     }
+    /* Sticks under the app frame's phone bar. */
     .lw-top {
       gap: 10px;
       padding: 0 12px;
       position: sticky;
-      top: 0;
+      top: var(--app-bar-h, 0px);
     }
-    .lw-home span,
-    .lw-crumbs,
     .lw-cta .lbl,
     .lw-tbtns .lw-tb:not(.keep) {
       display: none;
     }
-    .lw-lang {
-      margin-left: auto;
+    /* Phones keep only the chapter name from the breadcrumb. */
+    .lw-crumbs li:not([aria-current]) {
+      display: none;
     }
-    /* The site menu sits first on the right; the language pill only needs
-       its icon on phones, and button labels give way. */
-    .lw-sitemenu {
-      margin-left: auto;
+    .lw-crumbs li[aria-current]::before {
+      display: none;
     }
-    .lw-sitemenu + .lw-lang {
-      margin-left: 0;
-    }
-    .lw-tbtns .lw-tb .lbl,
-    .lw-account .lbl {
+    .lw-tbtns .lw-tb .lbl {
       display: none;
     }
     .lw-nav {

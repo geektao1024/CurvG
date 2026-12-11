@@ -1,0 +1,152 @@
+[
+  {
+    "id": "5-0",
+    "unit": "Exponential and Logarithmic Functions",
+    "q": "What is the solution set of the equation $\\log_3(x) + \\log_3(x - 8) = 2$?",
+    "choices": ["$\\{-1, 9\\}$", "$\\{3, 9\\}$", "$\\{9\\}$", "$\\{11\\}$"],
+    "correct": 2,
+    "steps": "Combine logarithms using product rule: $\\log_3(x(x-8)) = 2$.\nConvert to exponential form: $x(x-8) = 3^2 = 9$, which expands to $x^2 - 8x - 9 = 0$.\nFactor as $(x-9)(x+1) = 0$, giving potential solutions $x = 9$ and $x = -1$.\nSince the domain requires $x > 8$, $x = -1$ is extraneous.\n**Answer:** $\\{9\\}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = 9 gives 0"
+    }
+  },
+  {
+    "id": "5-1",
+    "unit": "Exponential and Logarithmic Functions",
+    "q": "The second term of a geometric sequence is $6$ and the fifth term is $48$. What is the sum of the first $6$ terms of this sequence?",
+    "choices": ["$189$", "$126$", "$191$", "$378$"],
+    "correct": 0,
+    "steps": "Using $a_n = a_1 r^{n-1}$, we have $a_2 = a_1 r = 6$ and $a_5 = a_1 r^4 = 48$.\nDivide $a_5$ by $a_2$: $r^3 = \\frac{48}{6} = 8 \\implies r = 2$.\nFind $a_1$: $a_1 (2) = 6 \\implies a_1 = 3$.\nUse the sum formula $S_6 = \\frac{3(2^6 - 1)}{2 - 1} = 3(63) = 189$.\n**Answer:** $189$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 189"
+    }
+  },
+  {
+    "id": "5-2",
+    "unit": "Exponential and Logarithmic Functions",
+    "q": "Let $f(x) = 4 - 3\\log_2(2x + 1)$ for $x > -\\frac{1}{2}$. Which of the following defines the inverse function $f^{-1}(x)$?",
+    "choices": [
+      "$f^{-1}(x) = \\frac{2^{4-3x} - 1}{2}$",
+      "$f^{-1}(x) = \\frac{2^{\\frac{4-x}{3}} - 1}{2}$",
+      "$f^{-1}(x) = 2^{\\frac{4-x}{3}} - 1$",
+      "$f^{-1}(x) = \\frac{2^{\\frac{x-4}{3}} + 1}{2}$"
+    ],
+    "correct": 1,
+    "steps": "Set $y = 4 - 3\\log_2(2x + 1)$ and solve for $x$.\nIsolate the logarithm: $4 - y = 3\\log_2(2x + 1) \\implies \\log_2(2x + 1) = \\frac{4-y}{3}$.\nConvert to exponential form: $2x + 1 = 2^{\\frac{4-y}{3}}$.\nIsolate $x$: $x = \\frac{2^{\\frac{4-y}{3}} - 1}{2}$. Swap variables to get $f^{-1}(x) = \\frac{2^{\\frac{4-x}{3}} - 1}{2}$.\n**Answer:** $f^{-1}(x) = \\frac{2^{\\frac{4-x}{3}} - 1}{2}$",
+    "check": {
+      "status": "verified",
+      "note": "Undoes the original function at every test point"
+    }
+  },
+  {
+    "id": "5-3",
+    "unit": "Trigonometric and Polar Functions",
+    "q": "What is the exact value of $\\tan\\left(\\frac{7\\pi}{6}\\right) + \\cos\\left(\\frac{4\\pi}{3}\\right)$?",
+    "choices": [
+      "$\\frac{\\sqrt{3} - 3}{6}$",
+      "$-\\frac{2\\sqrt{3} + 3}{6}$",
+      "$\\frac{2\\sqrt{3} + 3}{6}$",
+      "$\\frac{2\\sqrt{3} - 3}{6}$"
+    ],
+    "correct": 3,
+    "steps": "Find $\\tan\\left(\\frac{7\\pi}{6}\\right)$: In Quadrant III, $\\tan\\left(\\frac{7\\pi}{6}\\right) = \\frac{\\sqrt{3}}{3}$.\nFind $\\cos\\left(\\frac{4\\pi}{3}\\right)$: In Quadrant III, $\\cos\\left(\\frac{4\\pi}{3}\\right) = -\\frac{1}{2}$.\nAdd the two values: $\\frac{\\sqrt{3}}{3} - \\frac{1}{2} = \\frac{2\\sqrt{3} - 3}{6}$.\n**Answer:** $\\frac{2\\sqrt{3} - 3}{6}$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 0.0773503"
+    }
+  },
+  {
+    "id": "5-4",
+    "unit": "Trigonometric and Polar Functions",
+    "q": "What is the solution set of $2\\sin^2(x) - \\sin(x) - 1 = 0$ on the interval $[0, 2\\pi)$?",
+    "choices": [
+      "$\\{\\frac{\\pi}{2}, \\frac{\\pi}{6}, \\frac{5\\pi}{6}\\}$",
+      "$\\{\\frac{\\pi}{6}, \\frac{5\\pi}{6}, \\frac{7\\pi}{6}, \\frac{11\\pi}{6}\\}$",
+      "$\\{\\frac{\\pi}{2}, \\frac{7\\pi}{6}, \\frac{11\\pi}{6}\\}$",
+      "$\\{\\frac{3\\pi}{2}, \\frac{7\\pi}{6}, \\frac{11\\pi}{6}\\}$"
+    ],
+    "correct": 2,
+    "steps": "Factor the quadratic in $\\sin(x)$: $(2\\sin(x) + 1)(\\sin(x) - 1) = 0$.\nSet each factor to zero: $\\sin(x) = 1$ or $\\sin(x) = -\\frac{1}{2}$.\nFor $\\sin(x) = 1$ on $[0, 2\\pi)$, $x = \\frac{\\pi}{2}$.\nFor $\\sin(x) = -\\frac{1}{2}$ on $[0, 2\\pi)$, $x = \\frac{7\\pi}{6}$ and $x = \\frac{11\\pi}{6}$.\n**Answer:** $\\{\\frac{\\pi}{2}, \\frac{7\\pi}{6}, \\frac{11\\pi}{6}\\}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = 1.5708, x = 3.66519, x = 5.75959 gives 0"
+    }
+  },
+  {
+    "id": "5-5",
+    "unit": "Trigonometric and Polar Functions",
+    "q": "A point is given in polar coordinates as $(r, \\theta) = \\left(-4, \\frac{5\\pi}{6}\\right)$. What are its rectangular coordinates $(x, y)$?",
+    "choices": [
+      "$(-2, 2\\sqrt{3})$",
+      "$(2\\sqrt{3}, 2)$",
+      "$(-2\\sqrt{3}, 2)$",
+      "$(2\\sqrt{3}, -2)$"
+    ],
+    "correct": 3,
+    "steps": "Use conversion formulas $x = r\\cos(\\theta)$ and $y = r\\sin(\\theta)$.\nCalculate $x = -4 \\cos\\left(\\frac{5\\pi}{6}\\right) = -4 \\left(-\\frac{\\sqrt{3}}{2}\\right) = 2\\sqrt{3}$.\nCalculate $y = -4 \\sin\\left(\\frac{5\\pi}{6}\\right) = -4 \\left(\\frac{1}{2}\\right) = -2$.\nCombining gives $(x, y) = (2\\sqrt{3}, -2)$.\n**Answer:** $(2\\sqrt{3}, -2)$",
+    "check": {
+      "status": "verified",
+      "note": "The values satisfy every equation"
+    }
+  },
+  {
+    "id": "4-0",
+    "unit": "Polynomial and Rational Functions",
+    "q": "What is the average rate of change of the function $f(x) = x^3 - 3x^2 + 2x$ over the closed interval $[1, 4]$?",
+    "choices": ["$6$", "$8$", "$12$", "$24$"],
+    "correct": 1,
+    "steps": "Calculate $f(4) = 4^3 - 3(4)^2 + 2(4) = 64 - 48 + 8 = 24$.\nCalculate $f(1) = 1^3 - 3(1)^2 + 2(1) = 1 - 3 + 2 = 0$.\nApply the average rate of change formula: $\\frac{f(4) - f(1)}{4 - 1} = \\frac{24 - 0}{3} = 8$.\n\n**Answer:** $8$",
+    "check": {
+      "status": "verified",
+      "note": "Direct evaluation gives 8"
+    }
+  },
+  {
+    "id": "4-1",
+    "unit": "Polynomial and Rational Functions",
+    "q": "Evaluate the end-behavior limit $\\lim_{x \\to \\infty} \\frac{5x^2 - 3x + 2}{2x^2 + 7}$.",
+    "choices": ["$\\frac{5}{2}$", "$\\frac{2}{5}$", "$5$", "$0$"],
+    "correct": 0,
+    "steps": "Compare the degrees of the numerator and denominator polynomials. Both have degree $2$.\nFor limits as $x \\to \\infty$, the ratio of the leading coefficients determines the limit.\nThe leading coefficient of the numerator is $5$ and of the denominator is $2$.\nThus, $\\lim_{x \\to \\infty} \\frac{5x^2 - 3x + 2}{2x^2 + 7} = \\frac{5}{2}$.\n\n**Answer:** $\\frac{5}{2}$",
+    "check": {
+      "status": "verified",
+      "note": "Values near the point approach this number"
+    }
+  },
+  {
+    "id": "4-2",
+    "unit": "Polynomial and Rational Functions",
+    "q": "What is the set of all $x$-values where the rational function $f(x) = \\frac{x^2 - 4}{x^3 - 2x^2 - 9x + 18}$ has a vertical asymptote?",
+    "choices": [
+      "$\\{3\\}$",
+      "$\\{-2, 2\\}$",
+      "$\\{-3, 3\\}$",
+      "$\\{-3, 2, 3\\}$"
+    ],
+    "correct": 2,
+    "steps": "Factor the numerator: $x^2 - 4 = (x - 2)(x + 2)$.\nFactor the denominator by grouping: $x^2(x - 2) - 9(x - 2) = (x - 2)(x^2 - 9) = (x - 2)(x - 3)(x + 3)$.\nThe factor $(x - 2)$ appears in both numerator and denominator, creating a hole at $x = 2$.\nThe remaining non-canceled factors in the denominator, $(x - 3)$ and $(x + 3)$, correspond to vertical asymptotes at $x = 3$ and $x = -3$.\n\n**Answer:** $\\{-3, 3\\}$",
+    "check": {
+      "status": "verified",
+      "note": "Substituting x = -3, x = 3 gives 0"
+    }
+  },
+  {
+    "id": "4-3",
+    "unit": "Polynomial and Rational Functions",
+    "q": "What is the quotient $q(x)$ when $p(x) = 2x^3 - 3x^2 + 4x - 5$ is divided by $d(x) = x - 2$?",
+    "choices": [
+      "$2x^2 + x + 6$",
+      "$2x^2 + x + 2$",
+      "$2x^2 - 3x + 4$",
+      "$2x^2 - 7x + 18$"
+    ],
+    "correct": 0,
+    "steps": "Use synthetic division with $c = 2$ and coefficients $[2, -3, 4, -5]$:\nBring down $2$.\n$2 \\cdot 2 = 4 \\implies -3 + 4 = 1$.\n$1 \\cdot 2 = 2 \\implies 4 + 2 = 6$.\n$6 \\cdot 2 = 12 \\implies -5 + 12 = 7$ (remainder).\nThe coefficients of the quotient $q(x)$ are $2, 1, 6$, giving $q(x) = 2x^2 + x + 6$.\n\n**Answer:** $2x^2 + x + 6$",
+    "check": {
+      "status": "verified",
+      "note": "Matches at every test point"
+    }
+  }
+]

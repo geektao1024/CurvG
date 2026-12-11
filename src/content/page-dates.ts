@@ -14,6 +14,9 @@ export const PAGE_UPDATED = {
   '/free-math-video-creator': '2026-10-16',
   '/manim-alternative': '2026-11-12',
   '/pricing': '2026-11-12',
+  '/practice-tests': '2026-12-10',
+  '/calculators': '2026-12-10',
+  '/unit-circle': '2026-12-10',
 } as const;
 
 /** Every curve page and the /curves hub (last content change). */

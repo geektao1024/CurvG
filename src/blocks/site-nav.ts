@@ -1,6 +1,8 @@
+import { PRACTICE_EXAMS } from '@/lib/practice/exams';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { NavLink } from '@/components/site-header';
+import { CALCULATORS } from '@/content/calculators';
 import {
   CURVE_CATEGORY_ORDER,
   CURVES,
@@ -28,6 +30,53 @@ export function siteNavLinks(): NavLink[] {
   const lang = getLocale() === 'zh' ? 'zh' : 'en';
   const wonders = publicWonders();
   return [
+    // Solver first (docs/SOLVER_PLAN.md): the product's front door.
+    { href: '/solve', label: m['landing.nav.solve']() },
+    // Practice tests and calculators are English only
+    // (docs/SOLVER_SITE_ARCHITECTURE.md §2).
+    ...(lang === 'en'
+      ? [
+          {
+            href: '/practice-tests',
+            label: m['landing.nav.practice'](),
+            menu: {
+              groups: [
+                {
+                  links: PRACTICE_EXAMS.map((exam) => ({
+                    href: `/practice-tests/${exam.slug}`,
+                    label: exam.name,
+                  })),
+                },
+              ],
+              footer: {
+                href: '/practice-tests',
+                label: m['landing.nav.practice'](),
+              },
+            },
+          },
+          {
+            href: '/calculators',
+            label: m['landing.nav.calculators'](),
+            menu: {
+              groups: [
+                {
+                  links: [
+                    ...CALCULATORS.map((calculator) => ({
+                      href: `/calculators/${calculator.slug}`,
+                      label: calculator.name,
+                    })),
+                    { href: '/unit-circle', label: 'Unit Circle' },
+                  ],
+                },
+              ],
+              footer: {
+                href: '/calculators',
+                label: m['landing.nav.calculators'](),
+              },
+            },
+          },
+        ]
+      : []),
     {
       href: '/labs',
       label: m['landing.nav.labs'](),

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { evaluateBoard } from '@/lib/board/evaluate';
@@ -164,6 +164,100 @@ export function LabSuiteCard({
           {startLabel}
           <ArrowRight className="size-4" />
         </Link>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * A suite in a compact grid (the homepage): a thumbnail of its first
+ * chapter's board, the name, its first few chapters and a link to the rest.
+ */
+export function LabSuiteTile({
+  suite,
+  locale,
+  eyebrow,
+  boardAria,
+  moreLabel,
+  maxChapters = 4,
+}: {
+  suite: LabSuite;
+  locale: ContentLocale;
+  /** Small line above the name, e.g. "Math · 8 chapters". */
+  eyebrow: string;
+  boardAria: string;
+  /**
+   * Label of the fold that holds the chapters after `maxChapters` ("+4
+   * more"); they stay links in the HTML so the homepage still links every
+   * chapter.
+   */
+  moreLabel: (count: number) => string;
+  maxChapters?: number;
+}) {
+  const opening = suite.chapters[0];
+  const board = labBoard(opening, locale);
+  const frame = useMemo(() => evaluateBoard(board, {}), [board]);
+  const href = chapterPath(suite, opening);
+  const listed = suite.chapters.slice(0, maxChapters);
+  const rest = suite.chapters.length - listed.length;
+  const chapterItem = (chapter: LabSuite['chapters'][number], i: number) => (
+    <li key={chapter.slug}>
+      <Link
+        href={chapterPath(suite, chapter)}
+        className="hover:text-primary flex items-baseline gap-2.5 py-0.5 text-[13px] transition-colors"
+      >
+        <span className="text-muted-foreground w-4 font-mono text-[11px]">
+          {String(i + 1).padStart(2, '0')}
+        </span>
+        <span className="truncate">
+          {localeText(chapter.chapterTitle, locale)}
+        </span>
+      </Link>
+    </li>
+  );
+  return (
+    <article className="bg-card hover:border-primary/30 flex flex-col overflow-hidden rounded-2xl border transition-[border-color,box-shadow] duration-200 hover:shadow-[0_1px_2px_rgba(29,35,33,0.04),0_14px_32px_-24px_rgba(29,35,33,0.35)]">
+      <Link
+        href={href}
+        className="curvg-board-thumb block border-b"
+        tabIndex={-1}
+        aria-hidden
+      >
+        <BoardCanvas
+          spec={board.spec}
+          frame={frame}
+          ariaLabel={boardAria}
+          className="aspect-[16/9]"
+        />
+      </Link>
+      <div className="flex flex-1 flex-col p-4">
+        <p className="text-muted-foreground font-mono text-[10px] tracking-[0.14em] uppercase">
+          {eyebrow}
+        </p>
+        <h3 className="mt-1.5 text-base font-semibold tracking-tight">
+          <Link href={href} className="hover:text-primary transition-colors">
+            {localeText(suite.name, locale)}
+          </Link>
+        </h3>
+        <ol className="mt-3 space-y-0.5 border-t pt-2.5">
+          {listed.map(chapterItem)}
+        </ol>
+        {rest > 0 ? (
+          <details className="group/more mt-auto pt-2.5">
+            <summary className="text-primary inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium [&::-webkit-details-marker]:hidden">
+              {moreLabel(rest)}
+              <ChevronDown
+                className="size-3.5 transition-transform group-open/more:rotate-180"
+                aria-hidden
+              />
+            </summary>
+            <ol start={maxChapters + 1} className="mt-1.5 space-y-0.5">
+              {suite.chapters
+                .slice(maxChapters)
+                .map((chapter, i) => chapterItem(chapter, i + maxChapters))}
+            </ol>
+          </details>
+        ) : null}
       </div>
     </article>
   );

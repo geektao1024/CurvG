@@ -1,6 +1,8 @@
 # CurvG 收费与转化
 
-更新时间：2026-10-17。定价、套餐文案、付费墙和转化入口以本文为准；定位见 `POSITIONING.md`。
+更新时间：2026-12-10。定价、套餐文案、付费墙和转化入口以本文为准；定位见 `POSITIONING.md`。
+
+> **2026-12-10 起改成 AI 解题定价**（`docs/SOLVER_PLAN.md` §4）：只卖一个套餐 CurvG Unlimited，分周付、月付、年付。解题不限次（合理使用每天 100 道），另附视频积分。§1 和 §3 讲的视频单位经济学仍然成立，只是视频不再是唯一的付费理由。
 
 ## 1. 第一性原理
 
@@ -29,14 +31,22 @@
 价格与积分的唯一出处是 `src/config/pricing.ts`；一次标准渲染的积分数由后台配置 `animation_render_credits`
 （当前 20）决定，页面上的"约 N 个视频""每个视频约 $X"都按它实时计算。
 
-| 档位   | 月付   | 年付（折合每月） | 每周期积分 | 约多少视频（月付） | 每个视频约 |
-| ------ | ------ | ---------------- | ---------- | ------------------ | ---------- |
-| 免费   | $0     | —                | —          | 3 个免费预览       | —          |
-| 入门版 | $9.90  | $95（$7.92）     | 300        | 15                 | $0.66      |
-| Pro    | $18.90 | $181（$15.08）   | 1,000      | 50                 | $0.38      |
+| 档位                   | 价格        | 每周期积分        | 约多少个高清视频             | 解题                        | 拍照读题    | 练习卷     |
+| ---------------------- | ----------- | ----------------- | ---------------------------- | --------------------------- | ----------- | ---------- |
+| 免费（游客）           | $0          | —                 | —                            | 每天 3 道                   | 每天 10 张  | 每天 1 套  |
+| 免费（登录）           | $0          | —                 | 3 个免费预览（720p，带水印） | 每天 5 道                   | 每天 20 张  | 每天 1 套  |
+| Unlimited 周付（默认） | $7.99 / 周  | 100，8 天有效     | 5 / 周                       | 不限（每天 100 道合理使用） | 每天 200 张 | 每天 20 套 |
+| Unlimited 月付         | $14.99 / 月 | 440，31 天有效    | 22 / 月                      | 同上                        | 同上        | 同上       |
+| Unlimited 年付         | $89.99 / 年 | 5,200，366 天有效 | 260 / 年                     | 同上                        | 同上        | 同上       |
 
-- 年付一次性发放全年积分（3,600 / 12,000），有效期 366 天；月付每期发放、31 天有效。
+- 拍照读题和练习卷的次数分别在 `src/lib/solver/photo.ts`（`PHOTO_DAILY_LIMITS`）和 `src/lib/practice/types.ts`（`PRACTICE_DAILY_LIMITS`）。读题不占解题次数，但当天解题次数用完时也不能读题；练习卷单独计数，不占解题次数。成本：读一张约 $0.0006，一套 10 题约 $0.015（2026-12-10 实测）。
+
+- 能下单的只有 `PUBLIC_SUBSCRIPTION_PRODUCT_IDS` 里的三个 `unlimited_*`。旧的入门版（$9.90/月）和 Pro（$18.90/月）留在目录里，只是为了让历史订单的 webhook 能找到商品，页面上不再出现。
+- 付费判定沿用 `getAnimationAccessTier`：Unlimited 的 tier 是 `pro`。取消后状态是 `pending_cancel`，已付的周期结束前照常可用。
+- 付款成功后发一封确认邮件（`src/modules/payment/confirmation.ts`），写明价格、自动续费、去哪里取消。
+
 - 渲染失败或取消自动退还积分；规划永远不扣积分。
+- 旧套餐（2026-10 至 2026-12-09，已下架）：入门版 $9.90/月或 $95/年（每月 300 积分），Pro $18.90/月或 $181/年（每月 1,000 积分）。
 - 不对外售卖：Enterprise、Lifetime（目录里保留，`PUBLIC_SUBSCRIPTION_PRODUCT_IDS` 之外不能下单）。
 
 ## 3. 单位成本与毛利
@@ -72,6 +82,22 @@ Stripe 账户默认开启 Managed Payments：Stripe 作为记录商户（merchan
   `stripe_managed_payments=false` 可关闭，关闭后税务合规由我们自己负责。
 - **限制**：Managed Payments 不向中国大陆等受限地区的买家收款。中文用户要付费，需要另开渠道（微信支付、支付宝已有代码，
   后台未配置商户号）。
+
+**2026-12-10 换成负责人自己的 Stripe 账户（香港，账户名 CurvG，结算币种港币，美元收款到账时换成港币）。**
+本地沙盒已跑通：定价页“Get Unlimited” → Stripe Checkout（显示“Sold through Link”，即 Managed Payments 生效）
+→ 测试卡 4242 → 回到 `/solve`，订单 `paid`、周付订阅 `active`、发 100 积分、侧栏显示 Unlimited 已开通。
+商品不用在 Stripe 后台建，结账时代码现场生成价格。上线前在生产 `/admin/settings` → 支付里填：
+
+1. `stripe_publishable_key`、`stripe_secret_key`：正式模式（live）的 `pk_live_` / `sk_live_`。
+2. 在正式模式建 webhook：地址 `https://<正式域名>/api/payment/notify/stripe`，事件选
+   `checkout.session.completed`、`checkout.session.async_payment_succeeded`、`checkout.session.async_payment_failed`、
+   `invoice.payment_succeeded`、`invoice.payment_failed`、`charge.refunded`、`customer.subscription.updated`、
+   `customer.subscription.deleted`；把它的签名密钥 `whsec_…` 填进 `stripe_signing_secret`。
+   这一项没填时定价页显示“暂不能付款”（`getPaymentProviderAvailability` 要求三项都有）。
+3. 在正式账户里确认 Managed Payments 已开通（沙盒里能用不代表正式账户已审核通过）。
+
+本地开发库里的 `stripe_signing_secret` 是占位值 `whsec_local_dev_placeholder_not_for_production`：webhook 到不了
+localhost，本地靠回跳页 `/api/payment/callback` 去 Stripe 查会话来确认付款。
 
 ## 5. 转化路径
 
@@ -114,15 +140,20 @@ Stripe 账户默认开启 Managed Payments：Stripe 作为记录商户（merchan
 
 改套餐或文案时，下面这些地方要一起改，且只能写已经上线、在生产上跑得通的能力：
 
-- 定价页 `src/blocks/pricing.tsx` + `landing.pricing.*`（含 FAQ）。卡片默认显示月付，价格下一行把月付和年付写在一起（`landing.pricing.price_both`，金额读 `pricing.ts`，2026-11-12）
-- 首页价格条 `home.pricing.*`、首页 FAQ `landing.faq.free.*`、`landing.faq.video_cost.*`（价格读 `pricing.ts`）、`landing.faq.export.*`
-- 实验章节页 FAQ `labs.faq.video.*`（"3 个免费预览""套餐每月 $X 起"，价格读 `pricing.ts`，`src/routes/labs/-labs-page.tsx` 的 `labFaq()`）
+- 定价页 `src/blocks/pricing.tsx` + `landing.pricing.*`（含 FAQ，`src/blocks/pricing-faq.tsx`）。周付、月付、年付三个标签，默认周付；每张 Unlimited 卡片的价格下面写自动续费（`landing.pricing.note_*`）。金额读 `pricing.ts`（2026-12-10）
+- 解题工作台付费弹窗 `solve.paywall.*`（`src/components/solver/solve-walls.tsx`，续费说明 `solve.paywall.renewal`）
+- 首页价格条 `home.pricing.*`（免费 + 三种付法）、首页 FAQ `landing.faq.free.*`、`landing.faq.video_cost.*`（价格读 `pricing.ts`）、`landing.faq.export.*`
+- 首页首屏 `home.solve.*`（"每天免费 3 题"）
+- 练习卷页 `/practice-tests`、`/practice-tests/<考试>` 的 FAQ（`src/content/practice-tests.ts`，只有英文）：免费每天几套、Unlimited 每天几套，数字读 `PRACTICE_DAILY_LIMITS`
+- 计算器页 `/calculators`、`/calculators/<slug>` 的 FAQ 和输入框下的说明（`src/content/calculators.ts`，只有英文）：二次方程、方程组、graphing、单位圆免费不限次；导数、积分、极限的例题免费，自己的题占解题的每天免费次数（`SOLVER_LIMIT_NOTE`）。“100 道题全对、98 道程序验算”引自 SOLVER_PLAN §6 第 0 步，重测后要一起改（`SOLVER_ACCURACY`）
+- 实验章节页 FAQ `labs.faq.video.*`（"3 个免费预览""每周 $X 起"，价格读 `pricing.ts`，`src/routes/(app)/labs/-labs-page.tsx` 的 `labFaq()`）
+- 视频工作台的升级提示 `studio.upsell_body`、`studio.out_of_free_body`（周付价格 + 每周约几个视频）
 - 首页与定价页 JSON-LD 的 `Offer`（`src/lib/seo.ts` 的 `pricingOffers()`，读 `pricing.ts`）
 - 对比文章 `src/content/posts/best-math-video-apps.{en,zh}.mdx` 的 CurvG 一节；流程文章 `ai-manim-animation-workflow.{en,zh}.mdx`（3 个免费预览、高清耗积分、失败退积分，2026-11-12 改成模板出片）
-- 替代页 `/manim-alternative` 的 `pages.manimAlt.tool_curvg_*`、`grid_curvg_*`、`row_cost_curvg`、`faq9_a`、`faq10_a`：文案里写死了 $9.90、$18.90、约 15 / 50 个视频、12 个模板、31 个实验，不读配置，改价或增减模板时手动改
+- 替代页 `/manim-alternative` 的 `pages.manimAlt.tool_curvg_*`、`grid_curvg_*`、`row_cost_curvg`、`faq9_a`、`faq10_a`：文案里写死了 $7.99 / $14.99 / $89.99、约 5 / 22 / 260 个视频、12 个模板、31 个实验，不读配置，改价或增减模板时手动改
 - 关键词落地页 `/free-math-video-creator`（`pages.free.*`）、工具页 `pages.tool.band_lead`、`pages.tool.step3_desc`（3 个免费预览、失败退积分）
 - 关于页 `src/content/pages/about.{en,zh}.mdx`（3 个免费预览、1080p 要付费，不写金额）
-- `llms.txt` / `llms-full.txt` 的产品描述
+- `llms.txt` / `llms-full.txt` 的产品描述（`src/routes/llms[.]txt.ts`、`llms-full[.]txt.ts`，金额和视频数写死）
 - 奇观导出窗口 `wonders.export.*`（免费档"带水印、不限次数"，高清档"1080p 60 帧、无水印"，价格读 `animation_render_credits`）
 
 ## 7. 监控

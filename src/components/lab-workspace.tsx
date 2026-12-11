@@ -47,7 +47,6 @@ import {
   type ViewTransform,
 } from '@/components/lab-board';
 import { QuizCard } from '@/components/lab-quiz';
-import { LocaleSelector } from '@/components/locale-selector';
 import { InlineTex, RichMath } from '@/components/rich-math';
 import type { Lab, LabVideo } from '@/content/labs';
 import { localeText, type ContentLocale } from '@/content/text';
@@ -64,7 +63,6 @@ import { localeText, type ContentLocale } from '@/content/text';
  */
 
 export type WorkspaceLabels = {
-  home: string;
   breadcrumb: string;
   chapters: string;
   previous: string;
@@ -73,7 +71,6 @@ export type WorkspaceLabels = {
   styleStudio: string;
   view: string;
   fullscreen: string;
-  switchLanguage: string;
   viewSettings: string;
   showLabels: string;
   showGrid: string;
@@ -172,7 +169,6 @@ function useSeenChapters(
 }
 
 export function LabWorkspace({
-  logo,
   crumbs,
   chapters,
   index,
@@ -185,11 +181,7 @@ export function LabWorkspace({
   videoHref,
   film,
   faq = [],
-  account,
-  siteMenu,
 }: {
-  /** Site identity: the workspace is a CurvG tool, not a separate product. */
-  logo: { src: string; name: string };
   /** Breadcrumb above the chapter: labs hub, then the suite. */
   crumbs: readonly { label: string; href: string }[];
   chapters: readonly WorkspaceChapter[];
@@ -206,10 +198,6 @@ export function LabWorkspace({
   film?: LabVideo;
   /** Direct answers shown under the quiz (plain text, already localized). */
   faq?: readonly { question: string; answer: string }[];
-  /** Sign-in link or the user menu. */
-  account: ReactNode;
-  /** The site's top-level navigation (SiteNavMenu), shared with every page. */
-  siteMenu?: ReactNode;
 }) {
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -265,10 +253,6 @@ export function LabWorkspace({
       data-lab-slug={lab.slug}
     >
       <header className="lw-top">
-        <Link href="/" className="lw-home" aria-label={labels.home}>
-          <img src={logo.src} alt="" width={28} height={28} />
-          <span>{logo.name}</span>
-        </Link>
         <nav className="lw-crumbs" aria-label={labels.breadcrumb}>
           <ol>
             {crumbs.map((crumb) => (
@@ -296,12 +280,6 @@ export function LabWorkspace({
           ))}
         </nav>
 
-        {siteMenu}
-        <LocaleSelector
-          variant="pill"
-          switchLabel={labels.switchLanguage}
-          className="lw-lang h-8 gap-[7px] rounded-[6px] px-2.5 text-[13px]"
-        />
         <div className="lw-tbtns">
           <Link
             href={prev?.href ?? chapter.href}
@@ -351,7 +329,6 @@ export function LabWorkspace({
           <Clapperboard />
           <span className="lbl">{labels.makeVideo}</span>
         </Link>
-        <div className="lw-account">{account}</div>
       </header>
 
       <nav className="lw-nav" aria-label={labels.chapters}>

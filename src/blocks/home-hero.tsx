@@ -1,120 +1,232 @@
+import { useCallback, useMemo } from 'react';
+
+import { useRouter } from '@/core/i18n/navigation';
+import { apiPost } from '@/lib/api-client';
+import { homeHeroDemos, homeWorkedExample } from '@/lib/solver/home-demos';
 import { m } from '@/paraglide/messages.js';
-import { getLocale } from '@/paraglide/runtime.js';
-import { LabPlayground } from '@/components/lab-playground';
-import { LabSearch } from '@/components/lab-search';
 import {
-  getLab,
-  labBoard,
-  labPath,
-  labSearchEntries,
-  labVideoHref,
-  publicLabs,
-  publicSubjects,
-  type Lab,
-} from '@/content/labs';
+  HomeSolveHero,
+  type HomeSolveHeroDemo,
+} from '@/components/solver/home-solve-hero';
+import { HomeTopics, type HomeTopic } from '@/components/solver/home-topics';
+import { HomeWorkedExample } from '@/components/solver/home-worked-example';
+import { promptText } from '@/components/solver/prompt-typewriter';
 
-/** Boards the hero cycles through: each has a handle worth dragging. */
-const PLAYGROUND = [
-  'derivative-tangent-slope',
-  'projectile-motion',
-  'unit-circle-sine',
-  'conic-sections-eccentricity',
-];
+import { solvePhotoCopy } from './solve-workspace';
 
-/** Quick picks under the search box. */
-const POPULAR = [
-  'derivative-tangent-slope',
-  'projectile-motion',
-  'unit-circle-sine',
-  'uniform-acceleration-vt',
-  'conic-sections-eccentricity',
-];
+/** The worked example's section id. */
+const EXAMPLE_ID = 'worked-example';
 
-const resolve = (slugs: string[]) =>
-  slugs
-    .map((slug) => getLab(slug))
-    .filter((lab): lab is Lab => lab?.publication === 'public');
+/** Math marks on the example buttons, in the order of demo_1..5. */
+const DEMO_MARKS = ['∫', '=', 'f′', '<', 'lim'];
+
+/** Log the home hand-off, then continue in /solve with the question. */
+function useHomeSubmit() {
+  const router = useRouter();
+  return useCallback(
+    (
+      question: string,
+      source: 'input' | 'demo' | 'example' | 'topic' | 'photo'
+    ) => {
+      if (!question) return;
+      void apiPost('/api/solve/event', {
+        name: 'home_submit',
+        path: '/',
+        meta: { source },
+      }).catch(() => undefined);
+      router.push(`/solve?q=${encodeURIComponent(question)}`);
+    },
+    [router]
+  );
+}
 
 /**
- * Homepage first screen (docs/SITE_ARCHITECTURE_PLAN.md, 2026-10-12): the
- * tool itself. Left: what CurvG is and a knowledge-point search. Right: a
- * live lab, with both tracks one click away (full lab / make a video).
+ * Homepage first screen, solver first in every language
+ * (docs/SOLVER_PLAN.md §2): the title and the question box that continues
+ * in /solve on the left, the solved example being typed on the right (its
+ * graph from lib/solver/home-demos).
  */
 export function HomeHero() {
-  const lang = getLocale() === 'zh' ? 'zh' : 'en';
-  const items = resolve(PLAYGROUND).map((lab) => ({
-    slug: lab.slug,
-    tab: lab.chapterTitle[lang],
-    title: lab.title[lang],
-    question: lab.question[lang],
-    board: labBoard(lab, lang),
-    href: labPath(lab),
-    videoHref: labVideoHref(lab, lang),
-    ariaLabel: m['labs.board.aria']({ title: lab.title[lang] }),
-  }));
-  const subjects = publicSubjects()
-    .map((subject) => subject.name[lang])
-    .join(lang === 'zh' ? '、' : ' & ');
-  const stats = [
-    m['home.hero.stat_labs']({ count: publicLabs().length }),
-    subjects,
-    m['home.hero.stat_free'](),
-  ];
-
+  const submit = useHomeSubmit();
+  const demos = useMemo<HomeSolveHeroDemo[]>(() => {
+    const copy = [
+      [
+        m['home.solve.demo_1'](),
+        m['home.solve.demo_1_tag'](),
+        m['home.solve.demo_1_steps'](),
+        m['home.solve.demo_1_answer'](),
+        m['home.solve.demo_1_check'](),
+      ],
+      [
+        m['home.solve.demo_2'](),
+        m['home.solve.demo_2_tag'](),
+        m['home.solve.demo_2_steps'](),
+        m['home.solve.demo_2_answer'](),
+        m['home.solve.demo_2_check'](),
+      ],
+      [
+        m['home.solve.demo_3'](),
+        m['home.solve.demo_3_tag'](),
+        m['home.solve.demo_3_steps'](),
+        m['home.solve.demo_3_answer'](),
+        m['home.solve.demo_3_check'](),
+      ],
+      [
+        m['home.solve.demo_4'](),
+        m['home.solve.demo_4_tag'](),
+        m['home.solve.demo_4_steps'](),
+        m['home.solve.demo_4_answer'](),
+        m['home.solve.demo_4_check'](),
+      ],
+      [
+        m['home.solve.demo_5'](),
+        m['home.solve.demo_5_tag'](),
+        m['home.solve.demo_5_steps'](),
+        m['home.solve.demo_5_answer'](),
+        m['home.solve.demo_5_check'](),
+      ],
+    ];
+    const graphs = homeHeroDemos();
+    return copy.map(([question, tag, steps, answer, check], i) => ({
+      question,
+      tag,
+      mark: DEMO_MARKS[i],
+      steps: steps.split('\n'),
+      answer,
+      check,
+      board: graphs[i].board,
+      timeline: graphs[i].timeline,
+    }));
+  }, []);
+  const words = useMemo(() => m['home.solve.title_words']().split('|'), []);
   return (
-    <section className="relative isolate overflow-hidden">
-      <div className="curvg-stage curvg-frame relative border-b">
-        <span className="curvg-corner top-3 left-3" aria-hidden />
-        <span className="curvg-corner top-3 right-3" aria-hidden />
-        <div className="grid items-center gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-14 lg:py-16">
-          <div>
-            <p className="curvg-pill text-muted-foreground inline-flex items-center gap-2 px-3.5 py-1.5 font-mono text-xs">
-              <span className="bg-primary size-1.5 rounded-full" aria-hidden />
-              {m['home.hero.eyebrow']()}
-            </p>
-            <h1 className="curvg-heading mt-6 text-[clamp(2.4rem,4.2vw,3.4rem)] leading-[1.08] text-balance">
-              <span className="block">{m['home.hero.title_prefix']()}</span>
-              <span className="text-primary block">
-                {m['home.hero.title_accent']()}
-              </span>
-            </h1>
-            <p className="text-muted-foreground mt-5 max-w-lg text-base leading-relaxed text-pretty sm:text-lg">
-              {m['home.hero.subtitle']()}
-            </p>
-            <div className="mt-8 max-w-lg">
-              <LabSearch
-                items={labSearchEntries(lang)}
-                label={m['home.hero.search_label']()}
-                placeholder={m['home.hero.search_placeholder']()}
-                emptyLabel={m['home.hero.search_empty']()}
-                popular={resolve(POPULAR).map((lab) => ({
-                  label: lab.chapterTitle[lang],
-                  href: labPath(lab),
-                }))}
-              />
-            </div>
-            <ul className="text-muted-foreground mt-8 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs tracking-[0.04em]">
-              {stats.map((stat) => (
-                <li key={stat} className="inline-flex items-center gap-2">
-                  <span className="bg-brand size-1 rounded-full" aria-hidden />
-                  {stat}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <LabPlayground
-            items={items}
-            tabsLabel={m['home.hero.tabs_label']()}
-            openLabel={m['home.hero.open']()}
-            videoLabel={m['home.hero.video']()}
-            dragHint={m['home.hero.drag_hint']()}
-            playLabel={m['home.hero.play']()}
-            pauseLabel={m['home.hero.pause']()}
-            prevLabel={m['home.hero.prev']()}
-            nextLabel={m['home.hero.next']()}
-          />
-        </div>
-      </div>
-    </section>
+    <HomeSolveHero
+      copy={{
+        titlePrefix: m['home.solve.title_prefix'](),
+        titleWords: words,
+        lead: m['home.solve.lead'](),
+        placeholder: m['home.solve.placeholder'](),
+        submit: m['home.solve.submit'](),
+        sendLabel: m['solve.send'](),
+        freeNote: m['home.solve.free_note'](),
+        tryLabel: m['home.solve.try_label'](),
+        photo: solvePhotoCopy(),
+        preview: {
+          label: m['home.solve.preview_label'](),
+          checked: m['home.solve.preview_checked'](),
+          graphAria: m['home.solve.preview_graph_aria'](),
+          graphReset: m['solve.graph_reset'](),
+        },
+      }}
+      demos={demos}
+      onSubmit={submit}
+    />
+  );
+}
+
+/** The worked example the hero points down to. */
+export function HomeSolveExample() {
+  const submit = useHomeSubmit();
+  const example = homeWorkedExample();
+  const question = m['home.solve.example_question']();
+  return (
+    <HomeWorkedExample
+      id={EXAMPLE_ID}
+      board={example.board}
+      timeline={example.timeline}
+      legend={[
+        {
+          kind: 'line',
+          color: 'blue',
+          label: m['home.solve.example_legend_f'](),
+        },
+        {
+          kind: 'dash',
+          color: 'amber',
+          label: m['home.solve.example_legend_d'](),
+        },
+        {
+          kind: 'line',
+          color: 'primary',
+          label: m['home.solve.example_legend_flat'](),
+        },
+        {
+          kind: 'fill',
+          color: 'red',
+          label: m['home.solve.example_legend_fall'](),
+        },
+      ]}
+      copy={{
+        eyebrow: m['home.solve.example_eyebrow'](),
+        title: m['home.solve.example_title'](),
+        description: m['home.solve.example_description'](),
+        questionLabel: m['home.solve.example_question_label'](),
+        question,
+        steps: m['home.solve.example_steps'](),
+        check: m['home.solve.example_check'](),
+        graphAria: m['home.solve.example_graph_aria'](),
+        graphReset: m['solve.graph_reset'](),
+        graphHint: m['home.solve.example_graph_hint'](),
+        cta: m['home.solve.example_cta'](),
+        replay: m['home.solve.example_replay'](),
+      }}
+      onTry={() => submit(promptText(question), 'example')}
+    />
+  );
+}
+
+/** "What it solves": eight areas, two example problems each. */
+export function HomeSolveTopics() {
+  const submit = useHomeSubmit();
+  const topics: HomeTopic[] = [
+    {
+      glyph: 'roots',
+      name: m['home.topics.t1.name'](),
+      problems: [m['home.topics.t1.q1'](), m['home.topics.t1.q2']()],
+    },
+    {
+      glyph: 'exp',
+      name: m['home.topics.t2.name'](),
+      problems: [m['home.topics.t2.q1'](), m['home.topics.t2.q2']()],
+    },
+    {
+      glyph: 'tangent',
+      name: m['home.topics.t3.name'](),
+      problems: [m['home.topics.t3.q1'](), m['home.topics.t3.q2']()],
+    },
+    {
+      glyph: 'area',
+      name: m['home.topics.t4.name'](),
+      problems: [m['home.topics.t4.q1'](), m['home.topics.t4.q2']()],
+    },
+    {
+      glyph: 'limit',
+      name: m['home.topics.t5.name'](),
+      problems: [m['home.topics.t5.q1'](), m['home.topics.t5.q2']()],
+    },
+    {
+      glyph: 'sine',
+      name: m['home.topics.t6.name'](),
+      problems: [m['home.topics.t6.q1'](), m['home.topics.t6.q2']()],
+    },
+    {
+      glyph: 'sequence',
+      name: m['home.topics.t7.name'](),
+      problems: [m['home.topics.t7.q1'](), m['home.topics.t7.q2']()],
+    },
+    {
+      glyph: 'bell',
+      name: m['home.topics.t8.name'](),
+      problems: [m['home.topics.t8.q1'](), m['home.topics.t8.q2']()],
+    },
+  ];
+  return (
+    <HomeTopics
+      eyebrow={m['home.topics.eyebrow']()}
+      title={m['home.topics.title']()}
+      description={m['home.topics.description']()}
+      topics={topics}
+      onPick={(problem) => submit(problem, 'topic')}
+    />
   );
 }

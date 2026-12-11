@@ -73,3 +73,7 @@ package-lock.json
 
 # Runtime image uploads (no-storage local fallback)
 /public/uploads/
+
+# Solver eval runs (contain model output; regenerate with scripts/solver-eval/run-eval.ts)
+scripts/solver-eval/results/
+scripts/solver-eval/photos/

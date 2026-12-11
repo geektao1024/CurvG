@@ -36,6 +36,7 @@ import {
 } from '@/config/pricing';
 import { getAllConfigs, type ConfigMap } from '@/modules/config/service';
 import { calculateCreditExpirationTime } from '@/modules/credits/service';
+import { sendSubscriptionConfirmation } from '@/modules/payment/confirmation';
 import {
   findByProviderSubscriptionId,
   findBySubscriptionNo,
@@ -1686,6 +1687,23 @@ async function handleCheckoutSuccess(
           )
         );
       throw error;
+    }
+
+    // Only the process that finalised the order gets here, so this sends
+    // once per order. Never throws.
+    if (expectsSubscription) {
+      await sendSubscriptionConfirmation({
+        configs: await getAllConfigs(),
+        to:
+          existingOrder.userEmail ||
+          existingOrder.paymentEmail ||
+          paymentInfo?.paymentEmail ||
+          '',
+        productId: existingOrder.productId,
+        amountCents: existingOrder.amount,
+        currency: existingOrder.currency,
+        credits: existingOrder.creditsAmount || 0,
+      });
     }
   } else if (
     session.paymentStatus === PaymentStatus.FAILED ||

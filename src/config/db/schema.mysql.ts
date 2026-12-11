@@ -722,3 +722,97 @@ export type NewTicketMessage = typeof ticketMessage.$inferInsert;
 
 // ─── Custom tables ───────────────────────────────────────────────────────────
 // Add your own tables below this line.
+
+// ─── Solver (docs/SOLVER_PLAN.md) ────────────────────────────────────────────
+
+export const solveThread = table(
+  'solve_thread',
+  {
+    id: varchar191('id').primaryKey(),
+    userId: varchar191('user_id').references(() => user.id, {
+      onDelete: 'cascade',
+    }),
+    guestId: varchar191('guest_id'),
+    title: varchar('title', { length: 255 }).notNull().default(''),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+  },
+  (t) => [
+    index('idx_solve_thread_user').on(t.userId, t.updatedAt),
+    index('idx_solve_thread_guest').on(t.guestId, t.updatedAt),
+  ]
+);
+
+export const solveMessage = table(
+  'solve_message',
+  {
+    id: varchar191('id').primaryKey(),
+    threadId: varchar191('thread_id')
+      .notNull()
+      .references(() => solveThread.id, { onDelete: 'cascade' }),
+    userId: varchar191('user_id'),
+    guestId: varchar191('guest_id'),
+    ipHash: varchar('ip_hash', { length: 64 }).notNull().default(''),
+    role: varchar('role', { length: 16 }).notNull(),
+    intent: varchar('intent', { length: 16 }).notNull().default('solve'),
+    content: longtext('content').notNull(),
+    block: longtext('block'),
+    checkStatus: varchar('check_status', { length: 16 }).notNull().default(''),
+    status: varchar('status', { length: 16 }).notNull().default('done'),
+    model: varchar191('model').notNull().default(''),
+    provider: varchar('provider', { length: 50 }).notNull().default(''),
+    providerMillicredits: int('provider_millicredits'),
+    firstTokenMs: int('first_token_ms'),
+    totalMs: int('total_ms'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_solve_message_thread').on(t.threadId, t.createdAt),
+    index('idx_solve_message_user').on(t.userId, t.createdAt),
+    index('idx_solve_message_guest').on(t.guestId, t.createdAt),
+    index('idx_solve_message_ip').on(t.ipHash, t.createdAt),
+  ]
+);
+
+export const funnelEvent = table(
+  'funnel_event',
+  {
+    id: varchar191('id').primaryKey(),
+    name: varchar('name', { length: 64 }).notNull(),
+    userId: varchar191('user_id'),
+    guestId: varchar191('guest_id'),
+    path: varchar('path', { length: 255 }).notNull().default(''),
+    meta: longtext('meta'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('idx_funnel_event_name').on(t.name, t.createdAt)]
+);
+
+// Practice tests (docs/SOLVER_PLAN.md §3, §6 step 2). Questions are stored
+// verified and shuffled; anyone with the id can open a test (share link).
+export const practiceTest = table(
+  'practice_test',
+  {
+    id: varchar191('id').primaryKey(),
+    userId: varchar191('user_id'),
+    guestId: varchar191('guest_id'),
+    threadId: varchar191('thread_id'),
+    title: varchar('title', { length: 255 }).notNull().default(''),
+    topic: varchar('topic', { length: 500 }).notNull().default(''),
+    exam: varchar('exam', { length: 64 }).notNull().default(''),
+    questions: longtext('questions').notNull(),
+    model: varchar('model', { length: 64 }).notNull().default(''),
+    providerMillicredits: int('provider_millicredits'),
+    totalMs: int('total_ms'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [
+    index('idx_practice_test_user').on(t.userId, t.createdAt),
+    index('idx_practice_test_guest').on(t.guestId, t.createdAt),
+  ]
+);
+
+export type SolveThread = typeof solveThread.$inferSelect;
+export type SolveMessage = typeof solveMessage.$inferSelect;
+export type NewSolveMessage = typeof solveMessage.$inferInsert;
+export type PracticeTest = typeof practiceTest.$inferSelect;
