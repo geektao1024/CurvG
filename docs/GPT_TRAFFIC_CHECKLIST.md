@@ -207,6 +207,23 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：分享图、页面描述长度、中文页偶发跳英文（2026-12-11 第四次，负责人授权）
+
+- 负责人原话："改 而且要扩散检查 看下有没有其他问题"、"发现的进行优化调整"，最后"推送推送提交 完成文档相关记录 部署上线"。
+- 改了什么见 PROJECT_BRIEF 同日"第四次"一条。提交 `49465aa`（锁住语言存储，修 /zh 偶发 307）、`2340242`（分享图、描述长度、llms、英文引号），已推送。
+- 和 AI 流量有关的两处：
+  - `llms.txt` 和 `llms-full.txt` 改成共用 `src/lib/llms.ts`，按解题定位写；`llms-full.txt` 去掉了空的"Scene Library"标题，补上实验、奇观和两条产品事实，博客索引归到 Pages。
+  - 全站页面描述控制在 160 宽以内（汉字算 2），避免搜索结果和 AI 摘要里被截在半句。
+- 检测：`pnpm test` 717/718（唯一失败是 `renderer-validator` 需要本机 numpy，和这次无关）；`pnpm build` 通过；本地爬 250 个地址都是 200，描述都在 160 以内；security-scan 两次提交都无发现。
+- 构建：干净工作树，`pnpm cf:build` 两次，`(void 0)(` 都是 0。
+- Worker `e824a550-bd2e-4c17-9f2d-48eda555df34`：先挂 0% 带覆盖头验证，05:01:49 UTC 切 100%。回滚：`CI= npx wrangler rollback 8575fc9b-d0fa-4a44-b1c3-247341d93c27 --name curvg -y`。
+- 验证（0% 带覆盖头）：
+  - 10 个中英文地址各并发 4 次 × 8 轮，320 个请求全部 200，没有 /zh 被 307 到英文（修之前约一成）。切 100% 后不带头再跑 160 个，全部 200。
+  - `og:image`：`/` 是 `curvg-social.png`，`/zh` 是 `curvg-social.zh.png`，`/creator` 是 `curvg-video.png`，`/labs`、`/curves` 是本栏第一张图，`/wonders/lorenz-attractor` 是自己的分享图；4 张新品牌图都是 200 的 PNG。
+  - 描述宽度：抽查首页、`/zh`、`/labs`、`/curves`、实验页都在 160 以内。
+  - `llms-full.txt` 里"Scene Library" 0 处；线上样式表里有 `Latin Quotes`。第一次查样式表没查到，过几秒再查就有了，又是静态文件刚挂上时的延迟。
+- IndexNow：推 `/`、`/zh`，返回 200。
+
 ## 发布记录：修站点图标（2026-12-11 第三次，负责人授权）
 
 - 负责人发 GSC 截图："在 gsc 里面我们站点是黑色的 logo 你排查看看问题进行修复"；看过原因后选"提交推送并部署"。
