@@ -8,6 +8,8 @@ import { plainMath } from '@/lib/plain-math';
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  DESCRIPTION_MAX,
+  fitDescription,
   localizedLinks,
   localizedUrl,
   serializeJsonLd,
@@ -473,8 +475,8 @@ export const Route = createFileRoute('/(app)/curves/$slug')({
     const join = (...parts: string[]) => parts.join(lang === 'zh' ? '' : ' ');
     const description =
       [join(short, fact, tag), join(short, suffix), join(short, tag)].find(
-        (text) => titleWidth(text) <= 320
-      ) ?? short;
+        (text) => titleWidth(text) <= DESCRIPTION_MAX
+      ) ?? fitDescription(short);
     const image = curveOgImage(slug, lang);
     const seoLinks = localizedLinks({ path: `/curves/${slug}`, locale });
     const breadcrumb = breadcrumbJsonLd(

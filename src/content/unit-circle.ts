@@ -9,7 +9,7 @@ export function unitCircleCopy(appName: string) {
   return {
     metaTitle: `Unit Circle Chart with Radians, Coordinates & Tan | ${appName}`,
     metaDescription:
-      'Interactive unit circle chart: all 16 special angles in degrees and radians with exact (cos, sin) coordinates and tan values. Drag the angle, print the chart, and learn the patterns that make it easy to remember.',
+      'Interactive unit circle chart: all 16 special angles in degrees and radians with exact (cos, sin) coordinates and tan values. Drag the angle or print the chart.',
     eyebrow: 'Unit circle',
     h1: 'Unit Circle Chart',
     lead: 'All 16 special angles with their degrees, radians and exact coordinates. Drag the point around the circle, or use the slider, to read cos θ, sin θ and tan θ at any angle.',

@@ -15,7 +15,7 @@ import { SitePage } from '@/blocks/site-page';
 import { PageHero } from '@/components/page-hero';
 import { WonderCard } from '@/components/wonder-card';
 import { localeText } from '@/content/text';
-import { publicWonders, wonderPath } from '@/content/wonders';
+import { publicWonders, wonderOgImage, wonderPath } from '@/content/wonders';
 
 /**
  * /wonders hub. The whole page sits under `.dark` so the section reads as a
@@ -119,7 +119,12 @@ export const Route = createFileRoute('/(app)/wonders/')({
       meta: [
         { title },
         { name: 'description', content: description },
-        ...socialMeta({ title, description, url: seo.canonical }),
+        ...socialMeta({
+          title,
+          description,
+          url: seo.canonical,
+          image: wonderOgImage(publicWonders()[0], lang),
+        }),
       ],
       links: seo.links,
       scripts: [

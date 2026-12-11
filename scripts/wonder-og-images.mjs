@@ -74,13 +74,17 @@ for (const slug of slugs) {
     await page.waitForSelector('.wonder-tick');
     await page.waitForTimeout(1200);
     await page.locator('.wonder-tick').nth(moment.beat).click();
-    // Hide the controls, captions and summary; keep the question as title.
+    // Hide the app sidebar, controls, captions and summary; keep the question
+    // as title. Past the first beat the stage is compact, which shrinks the
+    // title and collapses every <p> in the head, the eyebrow included.
     await page.addStyleTag({
       content: `.wonder-panel,.wonder-bar,.wonder-caption,.wonder-top,
         .wonder-head p:not(.wonder-eyebrow),.wonder-why{display:none!important}
         .wonder-head{top:2.4rem!important;max-width:34rem!important}
-        .wonder-head h1{font-size:2.5rem!important}
-        .tsqd-parent-container{display:none!important}`,
+        .wonder-head h1{font-size:2.5rem!important;margin-top:.8rem!important}
+        .wonder-head .wonder-eyebrow{opacity:1!important;max-height:none!important}
+        .tsqd-parent-container{display:none!important}
+        .curvg-app aside{display:none!important}`,
     });
     await page.evaluate((brand) => {
       const eyebrow = document.querySelector('.wonder-eyebrow');

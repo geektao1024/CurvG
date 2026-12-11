@@ -6,7 +6,19 @@ import {
 } from '@/config/pricing';
 import { baseLocale, locales, localizeUrl } from '@/paraglide/runtime.js';
 
-export const DEFAULT_SOCIAL_IMAGE_PATH = '/og/curvg-social.png';
+/**
+ * Brand share images (`pnpm og:brand`): `social` is the default (the solver),
+ * `video` the video pages'. Chinese pages get the `.zh` copy.
+ */
+export function brandImage(name: 'social' | 'video', locale: string): string {
+  return `/og/curvg-${name}${locale === 'zh' ? '.zh' : ''}.png`;
+}
+
+/** `zh` when a canonical URL sits under /zh, else `en`. */
+function urlLocale(url: string): string {
+  const { pathname } = new URL(url, 'https://curvg.com');
+  return pathname === '/zh' || pathname.startsWith('/zh/') ? 'zh' : 'en';
+}
 
 type SupportedLocale = (typeof locales)[number];
 
@@ -72,7 +84,7 @@ export function socialMeta({
   description,
   url,
   type = 'website',
-  image = DEFAULT_SOCIAL_IMAGE_PATH,
+  image = brandImage('social', urlLocale(url)),
   imageAlt = title,
 }: {
   title: string;
@@ -138,6 +150,62 @@ export function titleWidth(text: string): number {
       : 1;
   }
   return width;
+}
+
+/**
+ * Search results cut a description near 160 units of `titleWidth` (about 160
+ * Latin letters or 80 Chinese characters).
+ */
+export const DESCRIPTION_MAX = 160;
+
+/**
+ * The leading whole sentences of `text` that fit a search result, so the
+ * description stays a quote of the page. When whole sentences would leave
+ * less than 60% of the room (a short hook before a long sentence), the text
+ * is cut at the last clause (or word) that fits instead and ends with "…".
+ */
+export function fitDescription(text: string, max = DESCRIPTION_MAX): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (titleWidth(clean) <= max) return clean;
+  // A Latin sentence ends at . ! ? before a space; a Chinese one at 。！？
+  const sentences = clean.split(/(?<=[.!?]["”’)]?)\s+|(?<=[。！？])/);
+  let fit = '';
+  for (const sentence of sentences) {
+    const next = fit
+      ? `${fit}${/[。！？]$/.test(fit) ? '' : ' '}${sentence}`
+      : sentence;
+    if (titleWidth(next) > max) break;
+    fit = next;
+  }
+  if (titleWidth(fit) >= max * 0.6) return fit;
+
+  let cut = '';
+  for (const ch of clean) {
+    if (titleWidth(cut + ch) > max - 1) break;
+    cut += ch;
+  }
+  // A clause ends at , ; : — (Chinese ，、；：), but not at the comma of a
+  // number list such as "k = 1, 2, 3".
+  let clause = -1;
+  for (const match of cut.matchAll(/[,;:，、；：]|\s—/g)) {
+    const at = match.index;
+    const numberList =
+      /[,，、]/.test(match[0]) &&
+      /\d/.test(cut[at - 1] ?? '') &&
+      /^\s*\d/.test(clean.slice(at + 1));
+    if (!numberList && titleWidth(cut.slice(0, at)) >= max * 0.6) clause = at;
+  }
+  if (clause > 0) {
+    cut = cut.slice(0, clause);
+  } else if (cut.lastIndexOf(' ') > cut.length / 2) {
+    cut = cut.slice(0, cut.lastIndexOf(' '));
+    // Do not end on "…is the…".
+    cut = cut.replace(
+      /(\s+(a|an|the|and|or|of|to|in|on|at|by|for|with|is|are|it|its|that|then|from|into))+$/i,
+      ''
+    );
+  }
+  return `${cut.replace(/[\s,;:，、；：—–-]+$/, '')}…`;
 }
 
 /** The first candidate that fits in a search result, else the shortest. */

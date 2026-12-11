@@ -1,13 +1,14 @@
 /**
  * Brand raster images, rendered in Chrome with the site's own fonts:
  *
- * - public/og/curvg-social.png   default share image, from curvg-social.svg
+ * - public/og/curvg-<name>(.zh).png   brand share images, from the .svg of the
+ *   same name: `social` is the default (solver), `video` the video pages'
  * - public/og/posts/<slug>.<lang>.png   one cover per blog post (title + a
  *   curve picked from the slug), referenced by the post's `meta.image`
  *
  *   node scripts/brand-images.mjs
  *
- * Rerun after editing the SVG or adding / retitling a post. Uses the system
+ * Rerun after editing an SVG or adding / retitling a post. Uses the system
  * Chrome (CHROME_PATH overrides the macOS default). Lab chapter images have
  * their own script: scripts/lab-og-images.mjs.
  */
@@ -114,12 +115,17 @@ const shoot = async (html, out) => {
   console.log('wrote', out.replace(ROOT, ''));
 };
 
-// Default share image.
-const social = await readFile(`${ROOT}public/og/curvg-social.svg`, 'utf8');
-await shoot(
-  `<!doctype html><html><head>${FONTS}<style>body{margin:0}</style></head><body>${social}</body></html>`,
-  `${ROOT}public/og/curvg-social.png`
-);
+// Brand share images: every public/og/curvg-*.svg next to its .png.
+const OG = `${ROOT}public/og/`;
+for (const file of (await readdir(OG)).filter((name) =>
+  /^curvg-.+\.svg$/.test(name)
+)) {
+  const svg = await readFile(OG + file, 'utf8');
+  await shoot(
+    `<!doctype html><html><head>${FONTS}<style>body{margin:0}</style></head><body>${svg}</body></html>`,
+    OG + file.replace(/\.svg$/, '.png')
+  );
+}
 
 // Post covers.
 const POSTS = `${ROOT}src/content/posts/`;

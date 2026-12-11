@@ -19,6 +19,34 @@
   --font-code: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
+/* Noto Serif SC draws ‘ ’ “ ” full-width, as Chinese typesetting wants, so an
+   English heading read "can’ t" and "Newton’ s". English pages take just these
+   four marks from a system serif; Chinese pages keep full-width quotes. If no
+   listed font exists the face is skipped and Noto Serif SC draws them. */
+@font-face {
+  font-family: 'Latin Quotes';
+  src:
+    local('Georgia'), local('Times New Roman'), local('TimesNewRomanPSMT'),
+    local('Noto Serif'), local('NotoSerif'), local('DejaVu Serif'),
+    local('Liberation Serif');
+  font-weight: 100 500;
+  unicode-range: U+2018-2019, U+201C-201D;
+}
+@font-face {
+  font-family: 'Latin Quotes';
+  src:
+    local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'),
+    local('TimesNewRomanPS-BoldMT'), local('Noto Serif Bold'),
+    local('NotoSerif-Bold'), local('DejaVu Serif Bold'),
+    local('Liberation Serif Bold');
+  font-weight: 600 900;
+  unicode-range: U+2018-2019, U+201C-201D;
+}
+:root:lang(en) {
+  --font-heading: 'Latin Quotes', 'Noto Serif SC', 'Songti SC', 'STSong', serif;
+  --font-display: 'Instrument Serif', 'Latin Quotes', 'Noto Serif SC', serif;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

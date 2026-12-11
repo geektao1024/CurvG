@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <radialGradient id="paper" cx="0.5" cy="0.4" r="0.8">
+      <stop stop-color="#fffefb"/><stop offset=".6" stop-color="#f6f3ec"/><stop offset="1" stop-color="#ece7dc"/>
+    </radialGradient>
+    <clipPath id="panel"><rect x="640" y="64" width="490" height="502" rx="14"/></clipPath>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#1d2321" flood-opacity=".14"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#paper)"/>
+  <rect x="662" y="76" width="446" height="502" rx="14" fill="#fbf9f4" stroke="#1d2321" stroke-opacity=".08"/>
+  <rect x="640" y="64" width="490" height="502" rx="14" fill="#fffefb" stroke="#1d2321" stroke-opacity=".12" filter="url(#lift)"/>
+  <defs><clipPath id="frame"><rect x="664" y="156" width="442" height="249" rx="8"/></clipPath></defs>
+  <g clip-path="url(#panel)">
+    <text x="664" y="95" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="14" letter-spacing="2" fill="#9a5f08">验证过的模板</text>
+    <text x="664" y="130" font-family="Noto Serif SC" font-weight="600" font-size="23" fill="#1d2321">导数：切线的斜率</text>
+    <rect x="664" y="156" width="442" height="249" rx="8" fill="#14181c"/>
+    <g clip-path="url(#frame)">
+      <g stroke="#f6f4ef" stroke-opacity=".06"><path d="M711.4 156V405"/><path d="M798.2 156V405"/><path d="M971.8 156V405"/><path d="M1058.6 156V405"/><path d="M664 287.4H1106"/><path d="M664 242.6H1106"/><path d="M664 197.9H1106"/></g>
+      <path d="M664 332.1H1106M885.0 156V405" stroke="#f6f4ef" stroke-opacity=".35" stroke-width="1.2"/>
+      <polyline points="720.0,170.6 722.8,175.9 725.5,181.2 728.3,186.4 731.0,191.4 733.8,196.4 736.5,201.3 739.3,206.1 742.0,210.8 744.8,215.4 747.5,220.0 750.3,224.4 753.0,228.8 755.8,233.0 758.5,237.2 761.3,241.3 764.0,245.3 766.8,249.2 769.5,253.0 772.3,256.7 775.0,260.4 777.8,263.9 780.5,267.4 783.3,270.7 786.0,274.0 788.8,277.2 791.5,280.3 794.3,283.3 797.0,286.2 799.8,289.0 802.5,291.8 805.3,294.4 808.0,297.0 810.8,299.4 813.5,301.8 816.3,304.1 819.0,306.3 821.8,308.4 824.5,310.4 827.3,312.4 830.0,314.2 832.8,316.0 835.5,317.6 838.3,319.2 841.0,320.7 843.8,322.1 846.5,323.4 849.3,324.6 852.0,325.7 854.8,326.7 857.5,327.7 860.3,328.5 863.0,329.3 865.8,330.0 868.5,330.5 871.3,331.0 874.0,331.4 876.8,331.7 879.5,332.0 882.3,332.1 885.0,332.1 887.7,332.1 890.5,332.0 893.2,331.7 896.0,331.4 898.7,331.0 901.5,330.5 904.2,330.0 907.0,329.3 909.7,328.5 912.5,327.7 915.2,326.7 918.0,325.7 920.7,324.6 923.5,323.4 926.2,322.1 929.0,320.7 931.7,319.2 934.5,317.6 937.2,316.0 940.0,314.2 942.7,312.4 945.5,310.4 948.2,308.4 951.0,306.3 953.7,304.1 956.5,301.8 959.2,299.4 962.0,297.0 964.7,294.4 967.5,291.8 970.2,289.0 973.0,286.2 975.7,283.3 978.5,280.3 981.2,277.2 984.0,274.0 986.7,270.7 989.5,267.4 992.2,263.9 995.0,260.4 997.7,256.7 1000.5,253.0 1003.2,249.2 1006.0,245.3 1008.7,241.3 1011.5,237.2 1014.2,233.0 1017.0,228.8 1019.7,224.4 1022.5,220.0 1025.2,215.4 1028.0,210.8 1030.7,206.1 1033.5,201.3 1036.2,196.4 1039.0,191.4 1041.7,186.4 1044.5,181.2 1047.2,175.9 1050.0,170.6" stroke="#eceaf4" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <path d="M928.4 332.1L1063.0 193.4" stroke="#f2a93b" stroke-width="2.6" stroke-linecap="round"/>
+      <circle cx="971.8" cy="287.4" r="11" fill="#f2a93b" fill-opacity=".22"/>
+      <circle cx="971.8" cy="287.4" r="5.5" fill="#14181c" stroke="#f2a93b" stroke-width="2.6"/>
+      <text x="987.8" y="309.4" font-size="17" fill="#eceaf4" fill-opacity=".85"><tspan font-family="Times New Roman" font-style="italic">f</tspan><tspan font-family="Times New Roman">′(1) = 2</tspan></text>
+      <rect x="735.0" y="369" width="300" height="26" rx="4" fill="#000" fill-opacity=".55"/>
+      <text x="885.0" y="387" text-anchor="middle" font-family="Inter, PingFang SC, sans-serif" font-size="15" fill="#f6f4ef">切线的斜率，就是导数</text>
+    </g>
+    <path d="M668 427l11 7-11 7z" fill="#1d2321"/>
+    <rect x="694" y="432" width="292" height="4" rx="2" fill="#1d2321" fill-opacity=".12"/>
+    <rect x="694" y="432" width="122.6" height="4" rx="2" fill="#c9800f"/>
+    <circle cx="816.6" cy="434" r="6" fill="#fffefb" stroke="#c9800f" stroke-width="2.4"/>
+    <text x="1106" y="439" text-anchor="end" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="13" fill="#5f6763">0:12 / 0:30</text>
+    <path d="M640 461H1130" stroke="#1d2321" stroke-opacity=".1"/>
+    <rect x="664" y="472" width="104" height="30" rx="15" fill="#f3efe6" stroke="#1d2321" stroke-opacity=".1"/>
+    <text x="716.2" y="492" text-anchor="middle" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="14" fill="#1d2321">f(x) = x²</text>
+    <rect x="778.4" y="472" width="76" height="30" rx="15" fill="#f3efe6" stroke="#1d2321" stroke-opacity=".1"/>
+    <text x="816.2" y="492" text-anchor="middle" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="14" fill="#1d2321">x₀ = 1</text>
+    <rect x="864.0" y="472" width="56" height="30" rx="15" fill="#f3efe6" stroke="#1d2321" stroke-opacity=".1"/>
+    <text x="892.2" y="492" text-anchor="middle" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="14" fill="#1d2321">16:9</text>
+    <rect x="640" y="520" width="490" height="46" fill="#2f8f4e" fill-opacity=".07"/>
+    <path d="M640 520H1130" stroke="#2f8f4e" stroke-opacity=".22"/>
+    <path d="M672 536v10m-5-5 5 5 5-5M666 551h12" stroke="#2f8f4e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="690" y="548" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="15" fill="#2f8f4e">带字幕的 MP4 · Manim 源码</text>
+  </g>
+  <g transform="translate(72 70)">
+    <rect width="56" height="56" rx="13" fill="#1d2321"/>
+    <g transform="scale(.875)">
+      <path d="M10 33H54M32 10V56" stroke="#f6f4ef" stroke-opacity=".12" stroke-width="1.4"/>
+      <path d="M42.71 21.11A16 16 0 1 0 48 33H36" stroke="#f6f4ef" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="42.71" cy="21.11" r="7.2" fill="#c9800f" fill-opacity=".28"/>
+      <circle cx="42.71" cy="21.11" r="4.1" fill="#1d2321" stroke="#f2a93b" stroke-width="2.6"/>
+    </g>
+    <text x="74" y="38" font-family="Noto Serif SC" font-weight="600" font-size="32" fill="#1d2321">CurvG</text>
+  </g>
+  <text x="72" y="236" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="600" font-size="17" letter-spacing="2" fill="#9a5f08">数学讲解视频 · 验证过的模板</text>
+  <text font-family="Noto Serif SC" font-weight="600" font-size="62" fill="#1d2321" letter-spacing="2">
+    <tspan x="72" y="318">把数学讲成</tspan>
+    <tspan x="72" y="398" fill="#9a5f08">一段视频。</tspan>
+  </text>
+  <text font-family="Inter, PingFang SC, sans-serif" font-size="22" fill="#5f6763" letter-spacing=".5">
+    <tspan x="72" y="462">选一个验证过的 Manim 模板，</tspan>
+    <tspan x="72" y="494">调好参数，渲染成带字幕的 MP4。</tspan>
+  </text>
+  <text x="72" y="566" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="15" fill="#5f6763">curvg.com</text>
+</svg>

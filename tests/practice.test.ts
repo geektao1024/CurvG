@@ -156,13 +156,14 @@ describe('practice exams', () => {
   it('has page copy, a short title and an FAQ for every exam', () => {
     const hub = practiceHubCopy('CurvG');
     assert.ok(titleWidth(hub.metaTitle) <= 62, hub.metaTitle);
+    assert.ok(titleWidth(hub.metaDescription) <= 160, hub.metaDescription);
     assert.ok(hub.faq.length >= 6);
     for (const exam of PRACTICE_EXAMS) {
       const copy = practiceExamCopy(exam.slug, 'CurvG');
       assert.ok(copy, exam.slug);
       assert.equal(copy.h1, `${exam.name} Practice Test`);
       assert.ok(titleWidth(copy.metaTitle) <= 62, copy.metaTitle);
-      assert.ok(copy.metaDescription.length <= 170, exam.slug);
+      assert.ok(titleWidth(copy.metaDescription) <= 160, exam.slug);
       assert.ok(copy.faq.length >= 6, exam.slug);
       assert.equal(new Set(copy.faq.map((f) => f.key)).size, copy.faq.length);
     }

@@ -16,6 +16,7 @@ import { CurveDrawingLoop } from '@/components/curve-preview';
 import { PageHero } from '@/components/page-hero';
 import {
   CURVE_CATEGORY_ORDER,
+  curveOgImage,
   CURVES,
   getCurve,
   getCurvesByCategory,
@@ -108,7 +109,12 @@ export const Route = createFileRoute('/(app)/curves/')({
       meta: [
         { title },
         { name: 'description', content: description },
-        ...socialMeta({ title, description, url: seoLinks.canonical }),
+        ...socialMeta({
+          title,
+          description,
+          url: seoLinks.canonical,
+          image: curveOgImage(CURVES[0].slug, lang),
+        }),
       ],
       links: seoLinks.links,
       scripts: [

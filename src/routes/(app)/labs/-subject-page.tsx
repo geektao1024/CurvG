@@ -17,6 +17,7 @@ import { PageBreadcrumbs } from '@/components/page-breadcrumbs';
 import {
   chapterPath,
   getSubject,
+  labOgImage,
   publicSubjects,
   subjectPath,
   suitesForSubject,
@@ -164,6 +165,9 @@ export function subjectRouteOptions(id: LabSubjectId) {
       const description = localeText(subject.metaDescription, lang);
       const path = subjectPath(id);
       const seoLinks = localizedLinks({ path, locale });
+      const firstChapter = suitesForSubject(id)
+        .flatMap((suite) => suite.chapters)
+        .find((chapter) => chapter.publication === 'public');
       const items = suitesForSubject(id).flatMap((suite) =>
         suite.chapters.map((chapter) => ({
           name: `${localeText(suite.name, lang)} · ${localeText(chapter.chapterTitle, lang)}`,
@@ -202,7 +206,12 @@ export function subjectRouteOptions(id: LabSubjectId) {
         meta: [
           { title },
           { name: 'description', content: description },
-          ...socialMeta({ title, description, url: seoLinks.canonical }),
+          ...socialMeta({
+            title,
+            description,
+            url: seoLinks.canonical,
+            image: firstChapter ? labOgImage(firstChapter, lang) : undefined,
+          }),
         ],
         links: seoLinks.links,
         scripts: [

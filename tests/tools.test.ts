@@ -187,7 +187,7 @@ describe('calculator pages', () => {
     for (const c of CALCULATORS) {
       assert.ok(c.metaTitle.length <= 60, c.slug);
       assert.ok(
-        c.metaDescription.length >= 120 && c.metaDescription.length <= 170,
+        c.metaDescription.length >= 120 && c.metaDescription.length <= 160,
         `${c.slug} description ${c.metaDescription.length}`
       );
       assert.ok(c.faq.length >= 6, c.slug);

@@ -17,7 +17,7 @@
     --lf-sans:
       'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Inter Variable',
       system-ui, sans-serif;
-    --lf-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif;
+    --lf-serif: var(--font-display);
     --lf-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 
     position: relative;

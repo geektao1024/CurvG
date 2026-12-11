@@ -3,6 +3,7 @@ import { getPricingProduct } from '@/config/pricing';
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  fitDescription,
   fitTitle,
   localizedLinks,
   localizedUrl,
@@ -484,10 +485,10 @@ export function workspaceHead(target: WorkspaceTarget, locale: string) {
   return {
     meta: [
       { title },
-      { name: 'description', content: description },
+      { name: 'description', content: fitDescription(description) },
       ...socialMeta({
         title,
-        description,
+        description: fitDescription(description),
         url: seoLinks.canonical,
         image,
         imageAlt: labTitle,

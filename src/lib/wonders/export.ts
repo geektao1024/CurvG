@@ -74,7 +74,25 @@ export type ExportText = {
   cta: string;
 };
 
-const SERIF = '"Noto Serif SC", "Songti SC", serif';
+/**
+ * Noto Serif SC draws ‘ ’ “ ” full-width; English text takes them from the
+ * 'Latin Quotes' face in globals.css, as the page headings do.
+ */
+const SERIF_FAMILIES = '"Noto Serif SC", "Songti SC", serif';
+const english = () =>
+  typeof document !== 'undefined' &&
+  document.documentElement.lang.startsWith('en');
+const serif = () =>
+  english() ? `"Latin Quotes", ${SERIF_FAMILIES}` : SERIF_FAMILIES;
+/** Canvas text skips faces that are not loaded yet. */
+async function loadQuoteFont() {
+  if (!english() || !document.fonts) return;
+  await Promise.all(
+    ['400', '600'].map((weight) =>
+      document.fonts.load(`${weight} 20px "Latin Quotes"`, '’').catch(() => [])
+    )
+  );
+}
 const MONO = '"JetBrains Mono", ui-monospace, monospace';
 const INK = '#eceaf4';
 const BG = '#06070c';
@@ -146,7 +164,7 @@ function drawMark(
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `400 ${size}px ${SERIF}`;
+  ctx.font = `400 ${size}px ${serif()}`;
   const curv = ctx.measureText('Curv').width;
   const g = ctx.measureText('G').width;
   const urlFont = `500 ${Math.round(size * 0.52)}px ${MONO}`;
@@ -156,7 +174,7 @@ function drawMark(
   let left = align === 'left' ? x : x - total;
   ctx.shadowColor = 'rgba(0,0,0,0.65)';
   ctx.shadowBlur = size * 0.4;
-  ctx.font = `400 ${size}px ${SERIF}`;
+  ctx.font = `400 ${size}px ${serif()}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = INK;
   ctx.fillText('Curv', left, y);
@@ -193,6 +211,7 @@ export async function shareCardPng(
   },
   text: ExportText
 ): Promise<Blob> {
+  await loadQuoteFont();
   const { ui, gl, focus } = layers;
   const { width: W, height: H } = CARD_SIZE;
   const out = document.createElement('canvas');
@@ -256,7 +275,7 @@ export async function shareCardPng(
   ctx.font = `600 22px ${MONO}`;
   ctx.fillStyle = '#b2a0ff';
   ctx.fillText(text.eyebrow.toUpperCase(), 72, 110);
-  ctx.font = `600 54px ${SERIF}`;
+  ctx.font = `600 54px ${serif()}`;
   ctx.fillStyle = INK;
   let y = 186;
   for (const line of wrapText(ctx, text.title, W - 144).slice(0, 3)) {
@@ -264,7 +283,7 @@ export async function shareCardPng(
     y += 68;
   }
 
-  ctx.font = `400 30px ${SERIF}`;
+  ctx.font = `400 30px ${serif()}`;
   ctx.fillStyle = 'rgba(236,234,244,0.86)';
   y = 1176;
   for (const line of wrapText(ctx, text.takeaway, W - 144).slice(0, 2)) {
@@ -319,6 +338,7 @@ function pictureLength(engine: WonderEngine, kind: ExportKind): number {
 /** Draw an MP4 of the wonder; resolves with the file. */
 export async function renderWonderVideo(job: VideoJob): Promise<Blob> {
   const { engine, kind, quality, aspect, text, signal } = job;
+  await loadQuoteFont();
   const watermark = quality === 'preview';
   const endCard = watermark || job.endCard;
   const size = EXPORT_SIZE[quality][aspect];
@@ -504,7 +524,7 @@ function drawTitle(
   ctx.fillStyle = '#b2a0ff';
   ctx.fillText(text.eyebrow.toUpperCase(), x, y);
   const size = land ? 28 : 40;
-  ctx.font = `600 ${size}px ${SERIF}`;
+  ctx.font = `600 ${size}px ${serif()}`;
   ctx.fillStyle = INK;
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
   ctx.shadowBlur = 12;
@@ -527,7 +547,7 @@ function drawCaption(
   const size = land ? 24 : 30;
   const max = land ? 920 : design.width - 72;
   ctx.save();
-  ctx.font = `400 ${size}px ${SERIF}`;
+  ctx.font = `400 ${size}px ${serif()}`;
   const lines = wrapText(ctx, caption, max).slice(0, 3);
   const lineH = size * 1.55;
   const bottom = land ? design.height - 52 : design.height - 210;
@@ -559,7 +579,7 @@ function drawEndCard(
   const land = w > h;
   let y = h / 2 - (land ? 70 : 120);
   const brand = land ? 76 : 88;
-  ctx.font = `400 ${brand}px ${SERIF}`;
+  ctx.font = `400 ${brand}px ${serif()}`;
   const curv = ctx.measureText('Curv').width;
   const g = ctx.measureText('G').width;
   ctx.textAlign = 'left';
@@ -570,7 +590,7 @@ function drawEndCard(
   ctx.fillText('G', cx - (curv + g) / 2 + curv, y);
   ctx.textAlign = 'center';
   const body = land ? 24 : 28;
-  ctx.font = `400 ${body}px ${SERIF}`;
+  ctx.font = `400 ${body}px ${serif()}`;
   ctx.fillStyle = 'rgba(236,234,244,0.86)';
   y += body * 2.2;
   for (const line of wrapText(ctx, text.takeaway, w - (land ? 280 : 96)).slice(
@@ -585,7 +605,7 @@ function drawEndCard(
   ctx.fillStyle = '#6ee7ff';
   ctx.fillText(text.url, cx, y);
   y += land ? 38 : 44;
-  ctx.font = `400 ${land ? 17 : 20}px ${SERIF}`;
+  ctx.font = `400 ${land ? 17 : 20}px ${serif()}`;
   ctx.fillStyle = 'rgba(236,234,244,0.62)';
   ctx.fillText(text.cta, cx, y);
   ctx.restore();

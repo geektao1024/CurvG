@@ -48,6 +48,10 @@ for (const path of [...new Set(paths)]) {
     await page.goto(`${BASE}${lang === 'zh' ? '/zh' : ''}${path}`, {
       waitUntil: 'networkidle',
     });
+    // The app sidebar would take 56px off the 1200px stage.
+    await page.addStyleTag({
+      content: '.curvg-app aside{display:none!important}',
+    });
     await page.evaluate(() => document.fonts.ready);
     const slug = await page.evaluate((brand) => {
       document

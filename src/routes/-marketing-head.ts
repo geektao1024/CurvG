@@ -1,8 +1,14 @@
-import { localizedLinks, serializeJsonLd, socialMeta } from '@/lib/seo';
+import {
+  brandImage,
+  localizedLinks,
+  serializeJsonLd,
+  socialMeta,
+} from '@/lib/seo';
 
 /**
- * Shared head() builder for the standalone marketing pages. Emits title,
- * description, canonical + hreflang links, social meta, and FAQPage JSON-LD.
+ * Shared head() builder for the standalone marketing pages (all three are
+ * about videos, so they share the video image). Emits title, description,
+ * canonical + hreflang links, social meta, and FAQPage JSON-LD.
  */
 export function marketingHead({
   path,
@@ -32,7 +38,12 @@ export function marketingHead({
     meta: [
       { title },
       { name: 'description', content: description },
-      ...socialMeta({ title, description, url: seoLinks.canonical }),
+      ...socialMeta({
+        title,
+        description,
+        url: seoLinks.canonical,
+        image: brandImage('video', locale),
+      }),
     ],
     links: seoLinks.links,
     scripts: [

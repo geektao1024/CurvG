@@ -6,6 +6,7 @@ import { plainMath } from '@/lib/plain-math';
 import {
   absoluteUrl,
   breadcrumbJsonLd,
+  fitDescription,
   localizedLinks,
   localizedUrl,
   serializeJsonLd,
@@ -111,12 +112,14 @@ export function wonderHead(wonder: Wonder, locale: string) {
   return {
     meta: [
       { title },
-      { name: 'description', content: description },
+      { name: 'description', content: fitDescription(description) },
       ...socialMeta({
         title,
-        description,
+        description: fitDescription(description),
         url: seo.canonical,
         type: 'article',
+        image,
+        imageAlt: question,
       }),
     ],
     links: seo.links,

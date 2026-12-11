@@ -27,8 +27,9 @@
     --lw-sans:
       'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei',
       system-ui, sans-serif;
-    --lw-serif: 'Noto Serif SC', 'Songti SC', 'STSong', serif;
-    --lw-display: 'Instrument Serif', 'Noto Serif SC', serif;
+    /* The site stacks (globals.css), which fix English curly quotes. */
+    --lw-serif: var(--font-heading);
+    --lw-display: var(--font-display);
     --lw-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
     --lw-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --lw-shadow:

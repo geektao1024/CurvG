@@ -100,6 +100,16 @@ Logo 是一笔画成的 G，起点是琥珀色圆环把手（实验画板上"可
 
 按日期倒序，记录影响定位、页面结构或可维护性的变化（逐条提交见 `git log`）。
 
+### 2026-12-11（第四次）— 分享图换成解题定位、页面描述控制在搜索结果长度内，全站扩散检查（未上线）
+
+- 默认分享图 `public/og/curvg-social.svg` → `.png` 还是实验时期的“Math you can move, then film.”。改成“See your math solved.”，右侧是一道解完的题：题目、函数图和两个根、一步因式分解、答案和验算。另做了中文版和视频页用的一套（`curvg-video`，模板“导数：切线的斜率”的成片画面），都由 `pnpm og:brand` 从同名 SVG 生成。默认图按 canonical 地址自动选中英文；创作器和 3 个视频落地页用视频图；`/labs`、`/labs/{学科}`、`/wonders`、`/curves` 用本栏第一张图。奇观页原来漏传 `image`，22 张奇观分享图只进了结构化数据，`og:image` 一直是默认图，已修。
+- 页面描述：线上 119 个页面超过 160（`titleWidth`，汉字算 2），曲线页的挑选上限写的是 320。新函数 `fitDescription`（`src/lib/seo.ts`）取能放下的整句；整句不到 96 时（短引子 + 长句）改在下一句的子句处截断加“…”，不在数字列表的逗号处断。实验、奇观、曲线、博客页都走它；首页、定价、视频页、计算器、练习题、单位圆、栏目首页等 20 多条手写描述重写到 160 以内。`tests/meta-descriptions.test.ts` 锁住长度，计算器和练习题的上限从 170 收到 160。
+- 中文页偶发跳到英文页：并发请求下约一成 `/zh/...` 返回 307 到英文地址。原因是 Paraglide 中间件第一次用时才懒加载 `AsyncLocalStorage`，在加载期间到达的请求各建一个并互相覆盖，早到的请求读不到语言、退回 `en`，路由按英文改写地址后跳转。`src/core/i18n/locale-storage.ts` 在服务端入口加载时就装好，`tests/locale-storage.test.ts` 复现竞争并锁住修复。
+- 英文标题里的 ’ “ ” 显示成全角（“can’ t”“Newton’ s”）：Noto Serif SC 按中文习惯画这几个符号。英文页面用 `unicode-range` 只把这四个符号换成系统衬线字体（`globals.css` 的 `Latin Quotes`），中文页面不变；实验工作区变量、wonders 视频导出的画布字体同步。重拍了两张受影响的 wonders 英文分享图。
+- `llms-full.txt` 有一个空的“Scene Library”标题，缺实验、奇观和两条产品事实；两个 llms 路由各存一份内容早已分叉。共用内容挪到 `src/lib/llms.ts`，博客索引归到 Pages。
+- 分享图脚本跟上应用框架：wonders 截图带进了左侧图标栏、眉标被电影模式收起；实验舞台被侧栏挤成 1144 宽。两个脚本都先隐藏侧栏。`pnpm seo:check` 结束后不退出（og 图请求没读响应体），已修。
+- 检查过、没问题的：sitemap 250 个地址、页面引用的 372 个资源全部 200；没有页面缺 title、description、canonical、og:image，JSON-LD 都能解析；209 张 og 图尺寸都是 1200×630，没有空白图。
+
 ### 2026-12-11（第三次）— 修站点图标：Google 和 GSC 里是黑方块（2026-12-11 上线）
 
 - 负责人发现 GSC 资源列表里 curvg.com 的图标是黑方块。原因：`public/apple-touch-icon.png` 是一张坏图（深色底加左上角"图片加载失败"的小图标，没有 G），Google 取图标时用了它；首页结构化数据的 Organization logo 也指向它。`/favicon.ico` 不存在（返回 404 页面）。

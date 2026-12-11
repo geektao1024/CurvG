@@ -55,7 +55,7 @@ export const CALCULATORS: Calculator[] = [
     kind: 'solver',
     metaTitle: 'Derivative Calculator with Steps and Graph',
     metaDescription:
-      'Free derivative calculator: every step names the rule it uses (power, product, quotient, chain), the answer is checked by a program, and f and f′ are graphed together.',
+      'Free derivative calculator: each step names its rule (power, product, quotient, chain), the answer is checked by a program, and f and f′ are graphed together.',
     lead: 'Type a function and get its derivative with every step, the rule behind it, and a graph of the function with its derivative. Answers are checked numerically by a program.',
     solver: {
       prefix: 'Find the derivative of ',
@@ -135,7 +135,7 @@ export const CALCULATORS: Calculator[] = [
     kind: 'solver',
     metaTitle: 'Integral Calculator with Steps and Area Graph',
     metaDescription:
-      'Free integral calculator: indefinite and definite integrals step by step (substitution, by parts, partial fractions), checked by a program, with the area shaded.',
+      'Free integral calculator: indefinite and definite integrals step by step (substitution, by parts, partial fractions), checked by a program, area shaded.',
     lead: 'Type an integral and get every step, the method it uses (substitution, integration by parts, partial fractions), and a graph. Antiderivatives are checked by differentiating them back.',
     solver: {
       prefix: 'Find the integral of ',
@@ -215,7 +215,7 @@ export const CALCULATORS: Calculator[] = [
     kind: 'solver',
     metaTitle: 'Limit Calculator with Steps and Graph',
     metaDescription:
-      'Free limit calculator: one-sided limits, limits at infinity and 0/0 forms step by step (factoring, conjugates, L’Hospital’s rule), checked numerically, with a graph.',
+      'Free limit calculator: one-sided limits, limits at infinity and 0/0 forms step by step (factoring, conjugates, L’Hospital’s rule), checked numerically.',
     lead: 'Type a limit and get each step, from the first substitution to the method that resolves it, plus a graph of the function near the point. Answers are checked numerically.',
     solver: {
       prefix: 'Find the limit: ',
@@ -295,7 +295,7 @@ export const CALCULATORS: Calculator[] = [
     kind: 'quadratic',
     metaTitle: 'Quadratic Equation Solver with Steps (Exact Roots)',
     metaDescription:
-      'Free quadratic equation solver: exact roots (radicals or complex), discriminant, factored form, vertex and graph, with every step of the quadratic formula. No limit.',
+      'Free quadratic equation solver: exact roots (radicals or complex), discriminant, factored form, vertex and graph, with every step of the quadratic formula.',
     lead: 'Type any quadratic equation. The roots come out exact, as fractions, simplified radicals or complex numbers, with every step of the quadratic formula, the vertex and a graph.',
     howTitle: 'How to solve a quadratic equation',
     how: [
@@ -443,7 +443,7 @@ export const CALCULATORS: Calculator[] = [
     kind: 'graphing',
     metaTitle: 'Free Online Graphing Calculator',
     metaDescription:
-      'Free online graphing calculator: plot up to four functions at once, pan and zoom, with trig, exponential, logarithmic and absolute-value functions. Nothing to install.',
+      'Free online graphing calculator: plot up to four functions at once, pan and zoom, with trig, exponential, log and absolute-value functions. Nothing to install.',
     lead: 'Type up to four functions of x and see them on one graph. Drag to pan, pinch or Ctrl-scroll to zoom.',
     howTitle: 'How to use the graphing calculator',
     how: [
@@ -518,7 +518,7 @@ export function calculatorsHubCopy() {
   return {
     metaTitle: 'Free Math Calculators with Steps',
     metaDescription:
-      'Free math calculators with steps and graphs: derivative, integral, limit, quadratic, system of equations and graphing calculators, plus an interactive unit circle.',
+      'Free math calculators with steps and graphs: derivative, integral, limit, quadratic, system of equations and graphing, plus an interactive unit circle.',
     eyebrow: 'Calculators',
     h1: 'Math calculators with steps',
     lead: 'Each calculator shows its work and draws a graph. The algebra ones compute every step in your browser, free with no limit; the calculus ones use the AI solver, with answers checked by a program.',

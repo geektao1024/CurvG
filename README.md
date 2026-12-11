@@ -271,11 +271,11 @@ Public pages follow the repo's block / component split (see `AGENTS.md`):
 Raster images are rendered from code with the site's own fonts, so they stay
 in step with the theme. Rerun after changing the source:
 
-| Command                   | Writes                                                            | When                                                                            |
-| ------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `pnpm og:labs`            | `public/og/labs/{slug}.{lang}.png` (needs `pnpm dev` running)     | a board changed or a chapter was added (a test fails if one is missing)         |
-| `pnpm og:brand`           | `public/og/curvg-social.png`, `public/og/posts/{slug}.{lang}.png` | the social SVG changed, or a post was added or retitled                         |
-| `pnpm og:curves [slug …]` | `public/curves/{slug}.svg`, `public/og/curves/{slug}.{lang}.png`  | a curve was added or its default shape changed (a test fails if one is missing) |
+| Command                   | Writes                                                                         | When                                                                            |
+| ------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `pnpm og:labs`            | `public/og/labs/{slug}.{lang}.png` (needs `pnpm dev` running)                  | a board changed or a chapter was added (a test fails if one is missing)         |
+| `pnpm og:brand`           | `public/og/curvg-{social,video}(.zh).png`, `public/og/posts/{slug}.{lang}.png` | a brand SVG changed, or a post was added or retitled                            |
+| `pnpm og:curves [slug …]` | `public/curves/{slug}.svg`, `public/og/curves/{slug}.{lang}.png`               | a curve was added or its default shape changed (a test fails if one is missing) |
 
 The logo is `public/logo.svg` (also `favicon.svg`); `apple-touch-icon.png`
 is a 180px raster of it.

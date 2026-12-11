@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <radialGradient id="paper" cx="0.5" cy="0.4" r="0.8">
+      <stop stop-color="#fffefb"/><stop offset=".6" stop-color="#f6f3ec"/><stop offset="1" stop-color="#ece7dc"/>
+    </radialGradient>
+    <clipPath id="panel"><rect x="640" y="64" width="490" height="502" rx="14"/></clipPath>
+    <filter id="lift" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#1d2321" flood-opacity=".14"/>
+    </filter>
+  </defs>
+  <rect width="1200" height="630" fill="url(#paper)"/>
+  <rect x="662" y="76" width="446" height="502" rx="14" fill="#fbf9f4" stroke="#1d2321" stroke-opacity=".08"/>
+  <rect x="640" y="64" width="490" height="502" rx="14" fill="#fffefb" stroke="#1d2321" stroke-opacity=".12" filter="url(#lift)"/>
+  <defs><clipPath id="graph"><rect x="640" y="212" width="490" height="180"/></clipPath></defs>
+  <g clip-path="url(#panel)">
+    <text x="664" y="95" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="14" letter-spacing="2" fill="#9a5f08">解题示例</text>
+    <rect x="1020" y="77" width="86" height="27" rx="13.5" fill="#2f8f4e" fill-opacity=".1" stroke="#2f8f4e" stroke-opacity=".35"/>
+    <path d="M1034 91l4.5 4.5 8-9" stroke="#2f8f4e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="1053" y="95.5" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="14" fill="#2f8f4e">已验算</text>
+    <rect x="640" y="117" width="490" height="82" fill="#f3efe6" fill-opacity=".7"/>
+    <path d="M640 117H1130M640 199H1130" stroke="#1d2321" stroke-opacity=".1"/>
+    <text x="664" y="144" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="13" letter-spacing="1.5" fill="#5f6763">题目</text>
+    <text x="664" y="181" font-size="28" fill="#1d2321"><tspan font-family="Noto Serif SC" font-weight="600">解方程 </tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman" font-size="18" dy="-11">2</tspan><tspan font-family="Times New Roman" dy="11"> − 5</tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> + 6 = 0</tspan></text>
+    <g stroke="#23272c" stroke-opacity=".07"><path d="M676.0 212V392"/><path d="M759.6 212V392"/><path d="M843.2 212V392"/><path d="M926.8 212V392"/><path d="M1010.4 212V392"/><path d="M1094.0 212V392"/><path d="M640 382.0H1130"/><path d="M640 323.1H1130"/><path d="M640 293.6H1130"/><path d="M640 264.2H1130"/><path d="M640 234.7H1130"/></g>
+    <g clip-path="url(#graph)">
+      <path d="M640 352.5H1130M676.0 212V392" stroke="#4a5058" stroke-opacity=".7" stroke-width="1.3"/>
+      <rect x="843.2" y="352.5" width="83.6" height="16.7" fill="#c9800f" fill-opacity=".08"/>
+      <polyline points="722.0,143.3 724.0,148.8 726.1,154.3 728.1,159.8 730.1,165.1 732.2,170.4 734.2,175.6 736.2,180.8 738.3,185.8 740.3,190.8 742.4,195.8 744.4,200.6 746.4,205.4 748.5,210.2 750.5,214.8 752.5,219.4 754.6,223.9 756.6,228.4 758.7,232.7 760.7,237.0 762.7,241.3 764.8,245.4 766.8,249.5 768.8,253.6 770.9,257.5 772.9,261.4 775.0,265.2 777.0,269.0 779.0,272.6 781.1,276.2 783.1,279.8 785.2,283.2 787.2,286.6 789.2,290.0 791.3,293.2 793.3,296.4 795.3,299.5 797.4,302.6 799.4,305.5 801.5,308.4 803.5,311.3 805.5,314.0 807.6,316.7 809.6,319.4 811.6,321.9 813.7,324.4 815.7,326.8 817.8,329.2 819.8,331.4 821.8,333.6 823.9,335.8 825.9,337.8 827.9,339.8 830.0,341.8 832.0,343.6 834.1,345.4 836.1,347.1 838.1,348.8 840.2,350.3 842.2,351.8 844.2,353.3 846.3,354.6 848.3,355.9 850.4,357.2 852.4,358.3 854.4,359.4 856.5,360.4 858.5,361.4 860.5,362.2 862.6,363.0 864.6,363.8 866.7,364.4 868.7,365.0 870.7,365.6 872.8,366.0 874.8,366.4 876.8,366.7 878.9,367.0 880.9,367.1 883.0,367.2 885.0,367.3 887.0,367.2 889.1,367.1 891.1,367.0 893.2,366.7 895.2,366.4 897.2,366.0 899.3,365.6 901.3,365.0 903.3,364.4 905.4,363.8 907.4,363.0 909.5,362.2 911.5,361.4 913.5,360.4 915.6,359.4 917.6,358.3 919.6,357.2 921.7,355.9 923.7,354.6 925.8,353.3 927.8,351.8 929.8,350.3 931.9,348.8 933.9,347.1 935.9,345.4 938.0,343.6 940.0,341.8 942.1,339.8 944.1,337.8 946.1,335.8 948.2,333.6 950.2,331.4 952.2,329.2 954.3,326.8 956.3,324.4 958.4,321.9 960.4,319.4 962.4,316.7 964.5,314.0 966.5,311.3 968.5,308.4 970.6,305.5 972.6,302.6 974.7,299.5 976.7,296.4 978.7,293.2 980.8,290.0 982.8,286.6 984.8,283.2 986.9,279.8 988.9,276.2 991.0,272.6 993.0,269.0 995.0,265.2 997.1,261.4 999.1,257.5 1001.2,253.6 1003.2,249.5 1005.2,245.4 1007.3,241.3 1009.3,237.0 1011.3,232.7 1013.4,228.4 1015.4,223.9 1017.5,219.4 1019.5,214.8 1021.5,210.2 1023.6,205.4 1025.6,200.6 1027.6,195.8 1029.7,190.8 1031.7,185.8 1033.8,180.8 1035.8,175.6 1037.8,170.4 1039.9,165.1 1041.9,159.8 1043.9,154.3 1046.0,148.8 1048.0,143.3" stroke="#1d2321" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="885.0" y="251.2" text-anchor="middle" font-size="17" fill="#5f6763"><tspan font-family="Times New Roman" font-style="italic">y</tspan><tspan font-family="Times New Roman"> = </tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman" font-size="11" dy="-7">2</tspan><tspan font-family="Times New Roman" dy="7"> − 5</tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> + 6</tspan></text>
+    <circle cx="843.2" cy="352.5" r="12" fill="#c9800f" fill-opacity=".18"/>
+    <circle cx="843.2" cy="352.5" r="6.5" fill="#fffefb" stroke="#c9800f" stroke-width="3"/>
+    <circle cx="926.8" cy="352.5" r="12" fill="#c9800f" fill-opacity=".18"/>
+    <circle cx="926.8" cy="352.5" r="6.5" fill="#fffefb" stroke="#c9800f" stroke-width="3"/>
+    <text x="831.2" y="378.5" text-anchor="end" font-family="Times New Roman" font-size="17" fill="#23272c">(2, 0)</text>
+    <text x="938.8" y="378.5" font-family="Times New Roman" font-size="17" fill="#23272c">(3, 0)</text>
+    <path d="M640 392H1130" stroke="#1d2321" stroke-opacity=".1"/>
+    <circle cx="677" cy="423" r="12" stroke="#1d2321" stroke-opacity=".25" stroke-width="1.4"/>
+    <text x="677" y="428" text-anchor="middle" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="600" font-size="12" fill="#1d2321">1</text>
+    <text x="700" y="429" font-family="Inter, PingFang SC, sans-serif" font-size="16" fill="#5f6763">因式分解</text>
+    <text x="776" y="430" font-size="21" fill="#1d2321"><tspan font-family="Times New Roman">(</tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> − 2)(</tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> − 3) = 0</tspan></text>
+    <rect x="640" y="454" width="490" height="112" fill="#2f8f4e" fill-opacity=".07"/>
+    <path d="M640 454H1130" stroke="#2f8f4e" stroke-opacity=".22"/>
+    <text x="664" y="478" font-family="Inter, PingFang SC, sans-serif" font-weight="600" font-size="13" letter-spacing="1.5" fill="#2f8f4e">答案</text>
+    <text x="664" y="512" font-size="28" fill="#1d2321"><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> = 2  </tspan><tspan font-family="Inter, PingFang SC, sans-serif" font-size="19" fill="#5f6763">或</tspan><tspan font-family="Times New Roman">  </tspan><tspan font-family="Times New Roman" font-style="italic">x</tspan><tspan font-family="Times New Roman"> = 3</tspan></text>
+    <path d="M665 540l4 4 7.5-8.5" stroke="#2f8f4e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="684" y="545" font-family="Inter, PingFang SC, sans-serif" font-size="15" fill="#5f6763">程序验算：两个根代回原方程，结果都是 0</text>
+  </g>
+  <g transform="translate(72 70)">
+    <rect width="56" height="56" rx="13" fill="#1d2321"/>
+    <g transform="scale(.875)">
+      <path d="M10 33H54M32 10V56" stroke="#f6f4ef" stroke-opacity=".12" stroke-width="1.4"/>
+      <path d="M42.71 21.11A16 16 0 1 0 48 33H36" stroke="#f6f4ef" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="42.71" cy="21.11" r="7.2" fill="#c9800f" fill-opacity=".28"/>
+      <circle cx="42.71" cy="21.11" r="4.1" fill="#1d2321" stroke="#f2a93b" stroke-width="2.6"/>
+    </g>
+    <text x="74" y="38" font-family="Noto Serif SC" font-weight="600" font-size="32" fill="#1d2321">CurvG</text>
+  </g>
+  <text x="72" y="236" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="600" font-size="17" letter-spacing="2" fill="#9a5f08">AI 数学解题 · 步骤、图像、验算</text>
+  <text font-family="Noto Serif SC" font-weight="600" font-size="62" fill="#1d2321" letter-spacing="2">
+    <tspan x="72" y="318">把数学题</tspan>
+    <tspan x="72" y="398" fill="#9a5f08">解出来。</tspan>
+  </text>
+  <text font-family="Inter, PingFang SC, sans-serif" font-size="22" fill="#5f6763" letter-spacing=".5">
+    <tspan x="72" y="462">步骤清楚，函数图能拖动，</tspan>
+    <tspan x="72" y="494">最终答案由程序验算。</tspan>
+  </text>
+  <text x="72" y="566" font-family="JetBrains Mono, PingFang SC, sans-serif" font-weight="500" font-size="15" fill="#5f6763">curvg.com</text>
+</svg>

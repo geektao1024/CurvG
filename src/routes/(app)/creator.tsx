@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { envConfigs } from '@/config';
 import {
   absoluteUrl,
+  brandImage,
   breadcrumbJsonLd,
   localizedLinks,
   serializeJsonLd,
@@ -95,6 +96,7 @@ export const Route = createFileRoute('/(app)/creator')({
           title,
           description,
           url: seoLinks.canonical,
+          image: brandImage('video', locale),
         }),
       ],
       links: seoLinks.links,

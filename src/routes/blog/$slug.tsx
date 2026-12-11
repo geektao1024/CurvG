@@ -5,8 +5,9 @@ import { Calendar } from 'lucide-react';
 import { envConfigs } from '@/config';
 import {
   absoluteUrl,
+  brandImage,
   breadcrumbJsonLd,
-  DEFAULT_SOCIAL_IMAGE_PATH,
+  fitDescription,
   localizedLinks,
   serializeJsonLd,
   socialMeta,
@@ -40,7 +41,7 @@ export const Route = createFileRoute('/blog/$slug')({
     });
     const isLocalizedVariant = post.availableLocales.includes(locale);
     const title = `${post.title} | ${envConfigs.app_name}`;
-    const image = post.image || DEFAULT_SOCIAL_IMAGE_PATH;
+    const image = post.image || brandImage('social', locale);
     const structuredData = {
       '@context': 'https://schema.org',
       '@type': 'BlogPosting',
@@ -74,10 +75,10 @@ export const Route = createFileRoute('/blog/$slug')({
     return {
       meta: [
         { title },
-        { name: 'description', content: post.description },
+        { name: 'description', content: fitDescription(post.description) },
         ...socialMeta({
           title,
-          description: post.description,
+          description: fitDescription(post.description),
           url: seoLinks.canonical,
           type: 'article',
           image,

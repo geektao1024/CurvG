@@ -133,6 +133,8 @@ async function checkPage(path) {
     const imagePath = new URL(ogImage, baseUrl).pathname;
     if (!checkedImages.has(imagePath)) {
       const res = await fetch(`${baseUrl}${imagePath}`);
+      // An unread body keeps its connection open and the process never exits.
+      await res.body?.cancel();
       checkedImages.set(imagePath, res.ok);
     }
     if (!checkedImages.get(imagePath))

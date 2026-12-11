@@ -103,7 +103,7 @@ export const LAB_SUBJECTS: readonly LabSubject[] = [
       zh: '数学交互实验 — 函数、导数、圆锥曲线、几何、概率 | CurvG',
     },
     metaDescription: {
-      en: 'Free interactive math labs for high school and college: drag the board to explore graph transformations, derivatives and integrals, conic sections, proofs and probability, each with a guided walk-through and a quiz.',
+      en: 'Free interactive math labs for high school and college: drag the board to explore graph transformations, calculus, conic sections, proofs and probability.',
       zh: '免费的高中与大学数学交互实验：拖动画板看函数图像变换、导数与积分、圆锥曲线、几何证明和概率分布，每章配引导、讲解和随堂检测。',
     },
   },
@@ -124,7 +124,7 @@ export const LAB_SUBJECTS: readonly LabSubject[] = [
       zh: '物理交互实验 — 运动学、受力分析、简谐振动与波 | CurvG',
     },
     metaDescription: {
-      en: 'Free interactive physics labs: set balls, slopes, springs and waves in motion and watch the v–t graph, the forces and the energy change, each with a guided walk-through and a quiz.',
+      en: 'Free interactive physics labs: set balls, slopes, springs and waves in motion and watch the v–t graph, the forces and the energy change, each with a quiz.',
       zh: '免费的物理交互实验：调参数让小球、斜面、弹簧和波动起来，同步看到 v-t 图、受力和能量的变化，每章配引导、讲解和随堂检测。',
     },
   },

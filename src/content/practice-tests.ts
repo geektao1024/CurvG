@@ -77,7 +77,7 @@ export function practiceHubCopy(appName: string): PracticeHubCopy {
   return {
     metaTitle: `Free Math Practice Test Maker, Answers Checked | ${appName}`,
     metaDescription:
-      'Make a math practice test on any topic in under a minute: 5, 10 or 20 multiple-choice questions with worked steps, every answer key checked by a program. AP Calculus AB, BC and Precalculus presets.',
+      'Make a math practice test on any topic in under a minute: 5, 10 or 20 multiple-choice questions with worked steps and answer keys checked by a program.',
     eyebrow: 'Practice tests',
     h1: 'Create a math practice test',
     lead: 'Type a topic, pick how many questions, and take the test right here. Every answer key is checked by a program before you see it, and every question comes with worked steps.',
@@ -140,7 +140,7 @@ export function practiceExamCopy(
     slug,
     name: exam.name,
     metaTitle: `${exam.name} Practice Test, Free with Steps | ${appName}`,
-    metaDescription: `Free ${exam.name} practice test: multiple-choice questions by unit or mixed, worked steps for every answer, and answer keys checked by a program. ${units.length} units covered.`,
+    metaDescription: `Free ${exam.name} practice test: multiple-choice questions by unit or mixed, worked steps for every answer and answer keys checked by a program. ${units.length} units.`,
     h1: `${exam.name} Practice Test`,
     lead: `Free multiple-choice practice for ${exam.name}. Pick a unit or take a mixed test; every answer key is checked by a program before you see it, and every question has worked steps.`,
     unitsTitle: 'Practice one unit',

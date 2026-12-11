@@ -16,6 +16,7 @@ import { LabSearch } from '@/components/lab-search';
 import { PageHero } from '@/components/page-hero';
 import {
   chapterPath,
+  labOgImage,
   labSearchEntries,
   publicLabs,
   publicSubjects,
@@ -149,7 +150,13 @@ export const Route = createFileRoute('/(app)/labs/')({
       meta: [
         { title },
         { name: 'description', content: description },
-        ...socialMeta({ title, description, url: seoLinks.canonical }),
+        ...socialMeta({
+          title,
+          description,
+          url: seoLinks.canonical,
+          // The hub shows the first chapter's board, not the solver image.
+          image: labOgImage(publicLabs()[0], lang),
+        }),
       ],
       links: seoLinks.links,
       scripts: [
