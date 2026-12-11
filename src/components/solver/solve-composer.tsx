@@ -198,10 +198,17 @@ export function Composer({
             className="bg-primary text-primary-foreground group inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-5 text-sm font-medium transition-[opacity,box-shadow] hover:shadow-[0_6px_18px_-8px_var(--primary)] disabled:opacity-40"
           >
             {submitText}
+            {/* Phones get the arrow; a keyboard gets the key that sends. */}
             <ArrowRight
-              className="size-4 transition-transform group-hover:translate-x-0.5"
+              className="size-4 transition-transform group-hover:translate-x-0.5 sm:hidden"
               aria-hidden
             />
+            <kbd
+              aria-hidden
+              className="border-primary-foreground/30 bg-primary-foreground/10 -mr-1 hidden h-5 min-w-5 items-center justify-center rounded-[5px] border px-1 font-mono text-[11px] leading-none sm:inline-flex"
+            >
+              ↵
+            </kbd>
           </button>
         ) : (
           <button

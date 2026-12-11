@@ -130,6 +130,7 @@ export function SolveGraph({
           size={size ?? initialSize}
           viewport={viewport}
           interaction={boardInteraction}
+          adaptive
         />
       </div>
       {hint && !moved ? (

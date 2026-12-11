@@ -102,6 +102,7 @@ export function HomeHero() {
   return (
     <HomeSolveHero
       copy={{
+        eyebrow: m['home.solve.eyebrow'](),
         titlePrefix: m['home.solve.title_prefix'](),
         titleWords: words,
         lead: m['home.solve.lead'](),
@@ -110,9 +111,11 @@ export function HomeHero() {
         sendLabel: m['solve.send'](),
         freeNote: m['home.solve.free_note'](),
         tryLabel: m['home.solve.try_label'](),
+        stats: m['home.solve.stats']().split('|'),
         photo: solvePhotoCopy(),
         preview: {
-          label: m['home.solve.preview_label'](),
+          label: m['home.solve.example_question_label'](),
+          tabs: m['home.solve.preview_tabs'](),
           checked: m['home.solve.preview_checked'](),
           graphAria: m['home.solve.preview_graph_aria'](),
           graphReset: m['solve.graph_reset'](),
@@ -181,41 +184,49 @@ export function HomeSolveTopics() {
   const topics: HomeTopic[] = [
     {
       glyph: 'roots',
+      symbol: 'a = b, a < b',
       name: m['home.topics.t1.name'](),
       problems: [m['home.topics.t1.q1'](), m['home.topics.t1.q2']()],
     },
     {
       glyph: 'exp',
+      symbol: 'y = f(x)',
       name: m['home.topics.t2.name'](),
       problems: [m['home.topics.t2.q1'](), m['home.topics.t2.q2']()],
     },
     {
       glyph: 'tangent',
+      symbol: 'f′(x)',
       name: m['home.topics.t3.name'](),
       problems: [m['home.topics.t3.q1'](), m['home.topics.t3.q2']()],
     },
     {
       glyph: 'area',
+      symbol: '∫ f(x) dx',
       name: m['home.topics.t4.name'](),
       problems: [m['home.topics.t4.q1'](), m['home.topics.t4.q2']()],
     },
     {
       glyph: 'limit',
+      symbol: 'lim x→a',
       name: m['home.topics.t5.name'](),
       problems: [m['home.topics.t5.q1'](), m['home.topics.t5.q2']()],
     },
     {
       glyph: 'sine',
+      symbol: 'sin θ',
       name: m['home.topics.t6.name'](),
       problems: [m['home.topics.t6.q1'](), m['home.topics.t6.q2']()],
     },
     {
       glyph: 'sequence',
+      symbol: 'aₙ, Sₙ',
       name: m['home.topics.t7.name'](),
       problems: [m['home.topics.t7.q1'](), m['home.topics.t7.q2']()],
     },
     {
       glyph: 'bell',
+      symbol: 'P(A), μ, σ',
       name: m['home.topics.t8.name'](),
       problems: [m['home.topics.t8.q1'](), m['home.topics.t8.q2']()],
     },

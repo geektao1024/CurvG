@@ -43,6 +43,9 @@
   - 首页（本次）：副标题改为"Free interactive math and physics labs for students and teachers, from middle school to
     first-year university … no sign-in needed. When it clicks, turn it into a narrated lesson video."（中文同步），
     加上原有的眉标"Free interactive labs · AI lesson videos"和"31 labs · Mathematics & Physics · Free, no sign-in"。
+  - 首页（2026-12-10 起解题首屏，12-11 补细节）：H1"An AI math solver with clear steps, a graph you can drag, and a final
+    answer checked by code."；眉标"AI math solver · steps, graph, check"；输入框下"3 free problems a day · no sign-up"；
+    一行小字"Middle school → college · Typed or photo · 8 topic areas"（中文同步）。改免费题数时这句和 FAQ 要一起改。
   - 实验页（本次）：问题和简介下面加一行"Free · no sign-in · runs in your browser"（`labs.ws.free_note`），
     年级标签原来就在。
 - [~] FAQ ≥ 10 条、答案第一句给结论：

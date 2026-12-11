@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { SectionHeading } from '@/components/section-heading';
 
@@ -15,6 +15,8 @@ export type TopicGlyph =
 
 export type HomeTopic = {
   glyph: TopicGlyph;
+  /** The area's notation, set in mono above its name ("f′(x)"). */
+  symbol: string;
   name: string;
   /** Example problems; each one is a button that solves it. */
   problems: string[];
@@ -64,22 +66,31 @@ export function HomeTopics({
                   {String(i + 1).padStart(2, '0')}
                 </span>
               </div>
-              <h3 className="px-3 pt-4 text-[15px] font-semibold">
+              <p
+                aria-hidden
+                className="text-primary px-3 pt-4 font-mono text-[11px] tracking-[0.04em]"
+              >
+                {topic.symbol}
+              </p>
+              <h3 className="px-3 pt-1 text-[15px] font-semibold">
                 {topic.name}
               </h3>
-              <ul className="mt-2 flex flex-1 flex-col gap-0.5 px-1 pb-1">
+              <ul className="mx-3 mt-3 mb-1 flex flex-1 flex-col border-t">
                 {topic.problems.map((problem) => (
-                  <li key={problem}>
+                  <li
+                    key={problem}
+                    className="border-b border-dashed last:border-b-0"
+                  >
                     <button
                       type="button"
                       onClick={() => onPick(problem)}
-                      className="group text-muted-foreground hover:bg-muted/70 hover:text-foreground flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13.5px] leading-snug transition-colors"
+                      className="group text-foreground/75 hover:text-primary focus-visible:text-primary flex w-full items-start gap-2 py-2.5 text-left text-[13.5px] leading-snug text-pretty transition-colors outline-none"
                     >
                       <span className="min-w-0 flex-1">
                         <ProblemText text={problem} />
                       </span>
-                      <ArrowUpRight
-                        className="text-primary mt-0.5 size-3.5 shrink-0 opacity-50 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 sm:opacity-0"
+                      <ArrowRight
+                        className="mt-0.5 size-3.5 shrink-0 opacity-40 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 group-focus-visible:opacity-100"
                         aria-hidden
                       />
                     </button>
@@ -98,7 +109,10 @@ export function HomeTopics({
  * A problem as typed ("2^(x+1)", "(1 + 1/x)^x", "∫₀^π") with each power
  * set as a superscript. The button still sends the typed text.
  */
-function ProblemText({ text }: { text: string }) {
+function ProblemText({ text: source }: { text: string }) {
+  // Keep "d = 4" and "x + 1" on one line: a break never lands beside an
+  // operator, only between words.
+  const text = source.replace(/ ([=<>≤≥+−]) /g, '\u00a0$1\u00a0');
   const parts: ReactNode[] = [];
   const pattern = /\^(\([^()]*\)|[^\s()]+)/g;
   let last = 0;

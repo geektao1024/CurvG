@@ -77,6 +77,24 @@ export const BOARD_PALETTES: Record<BoardTheme, Palette> = {
   },
 };
 
+/**
+ * Paper that follows the page theme, for boards drawn straight on a card
+ * (the solver's graphs): the neutrals read CSS variables that only
+ * `.dark` sets (globals.css), so light mode is the paper palette exactly.
+ * SVG only: canvas code keeps reading BOARD_PALETTES.paper.
+ */
+const ADAPTIVE_PAPER: Palette = {
+  ...BOARD_PALETTES.paper,
+  ink: 'var(--board-ink, #23272c)',
+  muted: 'var(--board-muted, #5d6670)',
+  grid: 'var(--board-grid, rgba(35,39,44,.12))',
+  gridMinor: 'var(--board-grid-minor, rgba(35,39,44,.05))',
+  axis: 'var(--board-axis, #4a5058)',
+  label: 'var(--board-label, #23272c)',
+  halo: 'var(--board-halo, rgba(255,254,251,.92))',
+  pointFill: 'var(--board-point-fill, #fffefb)',
+};
+
 const MONO = "'JetBrains Mono', ui-monospace, Menlo, monospace";
 const MATH_SERIF = "'Times New Roman', 'Noto Serif SC', serif";
 const SANS = "'PingFang SC', 'Noto Sans SC', system-ui, sans-serif";
@@ -231,6 +249,7 @@ export function BoardCanvas({
   size,
   viewport,
   theme = 'paper',
+  adaptive = false,
   showGrid = true,
   showLabels = true,
   avoid,
@@ -245,6 +264,8 @@ export function BoardCanvas({
   /** Math rectangle to show; defaults to the spec's view, fitted. */
   viewport?: BoardViewport;
   theme?: BoardTheme;
+  /** Paper only: neutrals follow the page's dark mode (see ADAPTIVE_PAPER). */
+  adaptive?: boolean;
   showGrid?: boolean;
   /** Object labels and text; axes keep their numbers. */
   showLabels?: boolean;
@@ -270,7 +291,8 @@ export function BoardCanvas({
   const sy = H / (y1 - y0);
   const X = (x: number) => (x - x0) * sx;
   const Y = (y: number) => H - (y - y0) * sy;
-  const C = BOARD_PALETTES[theme];
+  const C =
+    adaptive && theme === 'paper' ? ADAPTIVE_PAPER : BOARD_PALETTES[theme];
   const color = (name: BoardColor) => C[name];
 
   // Grid: majors about every 90px, minors at half steps.

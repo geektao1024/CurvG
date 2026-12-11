@@ -39,6 +39,8 @@ export type GraphLegendItem = {
 
 type Section = { title: string; body: string };
 
+const pad = (n: number) => String(n).padStart(2, '0');
+
 function sections(source: string): Section[] {
   return source
     .split(/^###\s+/m)
@@ -126,6 +128,16 @@ export function HomeWorkedExample({
                 source={copy.question}
                 className="min-w-0 flex-1 text-[15px] leading-7 font-medium"
               />
+              <span
+                className="text-muted-foreground hidden shrink-0 font-mono text-xs tabular-nums sm:inline"
+                aria-hidden
+              >
+                <span className="text-primary font-semibold">
+                  {pad(stepsShown)}
+                </span>
+                {' / '}
+                {pad(steps.length)}
+              </span>
               <button
                 type="button"
                 onClick={play}
@@ -139,37 +151,59 @@ export function HomeWorkedExample({
             <div className="grid lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
               <div className="flex flex-col px-5 py-6 sm:px-6 sm:py-7">
                 <ol className="relative">
-                  {steps.map((step, i) => (
-                    <li
-                      key={step.title}
-                      className={cn(
-                        'relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3.5 pb-6 transition-[opacity,transform] duration-500 ease-out last:pb-0',
-                        i < stepsShown
-                          ? 'translate-y-0 opacity-100'
-                          : 'translate-y-2 opacity-0'
-                      )}
-                    >
-                      {/* The rail between step numbers. */}
-                      {i < steps.length - 1 ? (
+                  {steps.map((step, i) => {
+                    const shown = i < stepsShown;
+                    return (
+                      <li
+                        key={step.title}
+                        className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3.5 pb-6 last:pb-0"
+                      >
+                        {/* The rail between step numbers; it fills as the
+                            next step arrives. */}
+                        {i < steps.length - 1 ? (
+                          <span
+                            aria-hidden
+                            className="bg-border absolute top-8 bottom-1 left-[0.8125rem] w-px overflow-hidden"
+                          >
+                            <span
+                              className={cn(
+                                'bg-primary/45 absolute inset-0 origin-top transition-transform duration-500 ease-out',
+                                i + 1 < stepsShown ? 'scale-y-100' : 'scale-y-0'
+                              )}
+                            />
+                          </span>
+                        ) : null}
                         <span
-                          aria-hidden
-                          className="bg-border absolute top-8 bottom-1 left-[0.8125rem] w-px"
-                        />
-                      ) : null}
-                      <span className="border-primary/30 text-primary bg-card relative flex size-7 items-center justify-center rounded-full border font-mono text-xs font-semibold">
-                        {i + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="pt-0.5 text-[15px] font-semibold">
-                          {step.title}
-                        </p>
-                        <SolverMarkdown
-                          source={step.body}
-                          className="text-[14.5px] [&_.solver-math-display]:my-2 [&_p]:my-1"
-                        />
-                      </div>
-                    </li>
-                  ))}
+                          className={cn(
+                            'bg-card relative flex size-7 items-center justify-center rounded-full border font-mono text-xs font-semibold transition-colors duration-300',
+                            shown
+                              ? 'border-primary/30 text-primary'
+                              : 'text-muted-foreground/60 border-dashed'
+                          )}
+                        >
+                          {i + 1}
+                        </span>
+                        {/* Steps still to come wait blurred in place, so the
+                            column keeps its shape while the graph draws. */}
+                        <div
+                          className={cn(
+                            'min-w-0 transition-[opacity,filter,transform] duration-500 ease-out',
+                            shown
+                              ? 'blur-0 translate-y-0 opacity-100'
+                              : 'translate-y-1 opacity-30 blur-[3px] select-none'
+                          )}
+                        >
+                          <p className="pt-0.5 text-[15px] font-semibold">
+                            {step.title}
+                          </p>
+                          <SolverMarkdown
+                            source={step.body}
+                            className="text-[14.5px] [&_.katex]:whitespace-nowrap [&_.solver-math-display]:my-2 [&_p]:my-1"
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
                 {legend?.length ? (
                   <ul className="text-muted-foreground mt-8 grid gap-x-6 gap-y-2 border-t border-dashed pt-4 text-xs sm:grid-cols-2 lg:mt-auto">
@@ -204,16 +238,28 @@ export function HomeWorkedExample({
             {answer ? (
               <div
                 className={cn(
-                  'flex flex-wrap items-center gap-x-4 gap-y-3 border-t bg-emerald-500/[0.07] px-5 py-4 transition-[opacity,transform] duration-500 ease-out sm:px-6',
-                  answerShown
-                    ? 'translate-y-0 opacity-100'
-                    : 'translate-y-1 opacity-0'
+                  'flex flex-wrap items-center gap-x-4 gap-y-3 border-t px-5 py-4 transition-colors duration-500 sm:px-6',
+                  answerShown ? 'bg-emerald-500/[0.07]' : 'bg-muted/30'
                 )}
               >
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                <span
+                  className={cn(
+                    'flex size-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-300',
+                    answerShown
+                      ? 'border-emerald-600 bg-emerald-600 text-white'
+                      : 'text-muted-foreground/50 border-dashed'
+                  )}
+                >
                   <Check className="size-4" aria-hidden />
                 </span>
-                <div className="min-w-0">
+                <div
+                  className={cn(
+                    'min-w-0 transition-[opacity,filter] duration-500 ease-out',
+                    answerShown
+                      ? 'blur-0 opacity-100'
+                      : 'opacity-30 blur-[3px] select-none'
+                  )}
+                >
                   <SolverMarkdown
                     source={answer.body}
                     className="text-base font-semibold [&_.katex]:text-[1.1em] [&_p]:my-0"

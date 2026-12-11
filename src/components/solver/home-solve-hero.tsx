@@ -21,6 +21,8 @@ export type HomeSolveHeroDemo = SolutionPreviewItem & {
 };
 
 export type HomeSolveHeroCopy = {
+  /** Small pill above the title. */
+  eyebrow: string;
   /** Big title: the prefix on one line, then words that take turns. */
   titlePrefix: string;
   titleWords: string[];
@@ -32,6 +34,8 @@ export type HomeSolveHeroCopy = {
   freeNote: string;
   /** Label before the example buttons ("Try"). */
   tryLabel: string;
+  /** Short facts in the mono row under the buttons. */
+  stats: string[];
   preview: SolutionPreviewCopy;
   photo: SolvePhotoCopy;
 };
@@ -74,6 +78,10 @@ export function HomeSolveHero({
 
   const shown = picked ?? typing;
   const lit = picked ?? (boxIdle ? typing : null);
+  const pick = (i: number) => {
+    setPicked(i);
+    setValue(promptText(demos[i]?.question ?? ''));
+  };
 
   return (
     <section className="relative isolate overflow-hidden">
@@ -90,14 +98,21 @@ export function HomeSolveHero({
         />
         <div className="grid grid-cols-1 gap-12 px-5 pt-10 pb-16 sm:px-10 sm:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)] lg:items-center lg:gap-14 lg:pt-20 lg:pb-24 xl:gap-20">
           <div className="min-w-0">
+            <p className="curvg-pill text-muted-foreground inline-flex max-w-full items-center gap-2 px-3.5 py-1.5 font-mono text-xs">
+              <span
+                className="bg-primary size-1.5 shrink-0 rounded-full"
+                aria-hidden
+              />
+              <span className="truncate">{copy.eyebrow}</span>
+            </p>
             <p
               aria-hidden
-              className="curvg-heading text-[clamp(2.7rem,5.2vw,4.9rem)] leading-[1.06] tracking-[-0.015em]"
+              className="curvg-heading mt-6 text-[clamp(2.5rem,4.4vw,3.75rem)] leading-[1.06] tracking-[-0.012em]"
             >
               <span className="block">{copy.titlePrefix}</span>
               <RotatingWord words={copy.titleWords} />
             </p>
-            <h1 className="text-muted-foreground mt-6 max-w-[34rem] font-sans text-base leading-relaxed font-normal text-pretty sm:text-lg">
+            <h1 className="text-muted-foreground mt-5 max-w-[34rem] font-sans text-base leading-relaxed font-normal text-pretty sm:text-lg">
               {copy.lead}
             </h1>
             <div className="mt-8">
@@ -126,7 +141,7 @@ export function HomeSolveHero({
                 placeholder={copy.placeholder}
                 sendLabel={copy.sendLabel}
                 submitText={copy.submit}
-                footer={copy.freeNote}
+                footer={<FreeNote text={copy.freeNote} />}
                 overlay={(active) => (
                   <PromptTypewriter
                     prompts={demos.map((demo) => demo.question)}
@@ -150,10 +165,7 @@ export function HomeSolveHero({
                     key={demo.tag}
                     type="button"
                     aria-pressed={picked === i}
-                    onClick={() => {
-                      setPicked(i);
-                      setValue(promptText(demo.question));
-                    }}
+                    onClick={() => pick(i)}
                     className={cn(
                       'relative inline-flex h-8 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border px-3 text-[13px] transition-[color,background-color,border-color,box-shadow] duration-200',
                       active
@@ -187,13 +199,21 @@ export function HomeSolveHero({
                 );
               })}
             </div>
+            <ul className="text-muted-foreground mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs tracking-[0.04em]">
+              {copy.stats.map((stat) => (
+                <li key={stat} className="inline-flex items-center gap-2">
+                  <span className="bg-brand size-1 rounded-full" aria-hidden />
+                  {stat}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <SolutionPreview
             items={demos}
             index={shown}
             copy={copy.preview}
-            className="lg:-mr-2"
+            onPick={pick}
           />
         </div>
       </div>
@@ -286,5 +306,21 @@ function RotatingWord({ words }: { words: string[] }) {
         />
       </svg>
     </span>
+  );
+}
+
+/**
+ * "3 free problems a day · no sign-up": one line from sm up; on a phone
+ * the two halves stack instead of breaking mid-phrase beside the button.
+ */
+function FreeNote({ text }: { text: string }) {
+  const [first, ...rest] = text.split(' · ');
+  if (!rest.length) return <>{text}</>;
+  return (
+    <>
+      <span className="block sm:inline">{first}</span>
+      <span className="hidden sm:inline"> · </span>
+      <span className="block sm:inline">{rest.join(' · ')}</span>
+    </>
   );
 }

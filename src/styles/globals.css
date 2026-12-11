@@ -116,6 +116,15 @@
   .dark {
     --background: #0e1116;
     --foreground: #eef2f6;
+    /* Solver graphs (BoardCanvas adaptive): paper neutrals on a dark card. */
+    --board-ink: #eef2f6;
+    --board-muted: #9aa4ad;
+    --board-grid: rgba(238, 242, 246, 0.1);
+    --board-grid-minor: rgba(238, 242, 246, 0.04);
+    --board-axis: #8f99a3;
+    --board-label: #eef2f6;
+    --board-halo: rgba(21, 26, 33, 0.92);
+    --board-point-fill: #151a21;
     --card: #151a21;
     --card-foreground: #eef2f6;
     --popover: #151a21;

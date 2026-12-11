@@ -107,7 +107,6 @@ function areaDemo(): HomeDemo {
           color: 'blue',
           width: 2.4,
           domain: drawn(-0.8, 2.8),
-          label: 'y = 2x',
         },
         {
           type: 'function',
@@ -115,7 +114,6 @@ function areaDemo(): HomeDemo {
           color: 'amber',
           width: 2.4,
           domain: drawn(-0.8, 2.8),
-          label: 'y = x²',
         },
         {
           type: 'point',
@@ -123,7 +121,6 @@ function areaDemo(): HomeDemo {
           color: 'ink',
           size: 4.5,
           visible: 'pts',
-          label: '(0, 0)',
         },
         {
           type: 'point',
@@ -131,7 +128,41 @@ function areaDemo(): HomeDemo {
           color: 'ink',
           size: 4.5,
           visible: 'pts',
-          label: '(2, 4)',
+        },
+        // Labels sit where no curve runs: (0, 0) below the axis on the
+        // right, (2, 4) above the line on the left, each curve's name
+        // beside it.
+        {
+          type: 'text',
+          at: [0.08, -0.55],
+          text: '(0, 0)',
+          anchor: 'start',
+          color: 'ink',
+          visible: 'pts',
+        },
+        {
+          type: 'text',
+          at: [1.93, 4.42],
+          text: '(2, 4)',
+          anchor: 'end',
+          color: 'ink',
+          visible: 'pts',
+        },
+        {
+          type: 'text',
+          at: [2.7, 4.1],
+          text: 'y = 2x',
+          anchor: 'end',
+          color: 'blue',
+          visible: 'pts',
+        },
+        {
+          type: 'text',
+          at: [-0.7, 1.0],
+          text: 'y = x²',
+          anchor: 'start',
+          color: 'amber',
+          visible: 'pts',
         },
       ],
     }),
@@ -162,7 +193,6 @@ function equationDemo(): HomeDemo {
           color: 'blue',
           width: 2.4,
           domain: drawn(-0.3, 5.3),
-          label: 'y = x² − 5x + 6',
         },
         {
           type: 'point',
@@ -170,7 +200,6 @@ function equationDemo(): HomeDemo {
           color: 'primary',
           size: 5,
           visible: 'pts',
-          label: 'x = 2',
         },
         {
           type: 'point',
@@ -178,7 +207,23 @@ function equationDemo(): HomeDemo {
           color: 'primary',
           size: 5,
           visible: 'pts',
-          label: 'x = 3',
+        },
+        // Centred above each root: beside them the parabola climbs.
+        {
+          type: 'text',
+          at: [2, 0.62],
+          text: 'x = 2',
+          anchor: 'middle',
+          color: 'ink',
+          visible: 'pts',
+        },
+        {
+          type: 'text',
+          at: [3, 0.62],
+          text: 'x = 3',
+          anchor: 'middle',
+          color: 'ink',
+          visible: 'pts',
         },
       ],
     }),
@@ -212,7 +257,6 @@ function derivativeDemo(): HomeDemo {
           color: 'blue',
           width: 2.4,
           domain: drawn(-2.3, 2.3),
-          label: 'f(x)',
         },
         {
           type: 'function',
@@ -221,12 +265,11 @@ function derivativeDemo(): HomeDemo {
           width: 2.2,
           dashed: true,
           domain: drawn(-2.3, 2.3, 'deriv'),
-          label: 'f′(x)',
         },
         {
           type: 'segment',
-          from: [0.1, 'f(1) - 0.9*d(1)'],
-          to: [1.9, 'f(1) + 0.9*d(1)'],
+          from: [0.62, 'f(1) - 0.38*d(1)'],
+          to: [1.62, 'f(1) + 0.62*d(1)'],
           color: 'primary',
           width: 1.6,
           visible: 'pts',
@@ -237,7 +280,24 @@ function derivativeDemo(): HomeDemo {
           color: 'primary',
           size: 4.5,
           visible: 'pts',
-          label: 'x = 1',
+        },
+        // Each curve named where the other is far away; the point's x = 1
+        // is in the check line, and a label there would sit on three lines.
+        {
+          type: 'text',
+          at: [-1.62, 3.2],
+          text: 'f(x)',
+          anchor: 'end',
+          color: 'blue',
+          visible: 'pts',
+        },
+        {
+          type: 'text',
+          at: [1.45, 8.6],
+          text: 'f′(x)',
+          anchor: 'end',
+          color: 'amber',
+          visible: 'pts',
         },
       ],
     }),
@@ -277,7 +337,6 @@ function inequalityDemo(): HomeDemo {
           color: 'blue',
           width: 2.4,
           domain: drawn(-2.4, 4.4),
-          label: 'y = x² − 2x − 3',
         },
         {
           type: 'segment',
@@ -303,7 +362,15 @@ function inequalityDemo(): HomeDemo {
           size: 5,
           hollow: true,
           visible: 'pts',
-          label: '3',
+        },
+        // Up-left of the root, inside the parabola: up-right is on the curve.
+        {
+          type: 'text',
+          at: [2.82, 0.62],
+          text: '3',
+          anchor: 'end',
+          color: 'ink',
+          visible: 'pts',
         },
       ],
     }),
@@ -336,7 +403,6 @@ function limitDemo(): HomeDemo {
           width: 2.4,
           samples: 401,
           domain: drawn(-3.6, 3.6),
-          label: 'y = sin 3x / x',
         },
         {
           type: 'segment',
@@ -433,7 +499,6 @@ export function homeWorkedExample(): HomeDemo {
           width: 2,
           dashed: true,
           domain: drawn(-2.5, 2.5, 'deriv'),
-          label: 'f′(x) = 3x² − 3',
         },
         {
           type: 'function',
@@ -441,7 +506,6 @@ export function homeWorkedExample(): HomeDemo {
           color: 'blue',
           width: 2.6,
           domain: drawn(-2.5, 2.5),
-          label: 'f(x) = x³ − 3x',
         },
         {
           type: 'segment',
@@ -505,7 +569,15 @@ export function homeWorkedExample(): HomeDemo {
           color: 'ink',
           size: 5,
           visible: 'pts',
-          label: '(1, −2)',
+        },
+        // Below and right of the minimum: up-right is on the rising curve.
+        {
+          type: 'text',
+          at: [1.07, -2.42],
+          text: '(1, −2)',
+          anchor: 'start',
+          color: 'ink',
+          visible: 'pts',
         },
       ],
     }),
