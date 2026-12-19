@@ -207,6 +207,16 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：解题全线换 DeepSeek flash、等待交互重做（2026-12-19，负责人授权）
+
+- 负责人原话："那就全部换成DeepSeek flash 而且优化用户体验……特别是在等待的时候的一些交互。改完以后今天就发版。"
+- 改了什么见 PROJECT_BRIEF 同日一条。提交 `a011870`。
+- 和 AI 流量有关：从 ChatGPT 进来的访客落在 `/solve`。12-11 到 12-19 这里大多答不出题，现在 DeepSeek 2 秒左右开始出字。
+- 检测：`pnpm test` 728/729（唯一失败是 `renderer-validator`，干净工作树上同样失败，和这次无关）；改动文件 `tsc` 0 条；`pnpm build`、`pnpm cf:build` 通过，`(void 0)(` 为 0；security-scan 无发现。
+- 生产配置：`/admin/settings` 接口只写入新的 `deepseek_api_key`（加密存储，KIE key 没动）；删掉 `solver_model=gemini-3.1-pro` 这一行。改之前的 D1 书签 `00008d73-00000000-00005146-8baa8709130aaa5e7d1ee24c04dcf84f`。
+- Worker `2d96d314-e0b3-4c3c-9d66-07fdfc861f60`：先挂 0% 带覆盖头验证，08:11:30 UTC 切 100%。回滚：`CI= npx wrangler rollback e824a550-bd2e-4c17-9f2d-48eda555df34 --name curvg -y`（回滚后解题又会落到 KIE，目前 KIE 的 Gemini 还是坏的）。
+- 验证（0% 带覆盖头，写接口只发给新版本）：14 个中英文地址 200（`/curves` 第一次连接失败，重试 3 次都是 200，和旧版本一样约 4 秒）；解题 5.8 秒，先流式返回思考过程；拍照读题 1.6 到 6 秒（之前 7 到 38 秒），渠道记为 deepseek；5 题练习卷 26 秒，5/5 通过验算；模板匹配 1.8 秒，选中 `derivative-tangent`。`funnel_event` 里没有 `solve_error`、`photo_read_error`、`practice_batch_error`。切 100% 后，不带头访问 10 个地址 × 2 轮，全部 200；用浏览器在 `/zh/solve` 上解了一道例题，秒表、验算、函数图、追问按钮都正常，没有报错。冒烟时写入的 2 个游客对话已删掉。
+
 ## 发布记录：分享图、页面描述长度、中文页偶发跳英文（2026-12-11 第四次，负责人授权）
 
 - 负责人原话："改 而且要扩散检查 看下有没有其他问题"、"发现的进行优化调整"，最后"推送推送提交 完成文档相关记录 部署上线"。
