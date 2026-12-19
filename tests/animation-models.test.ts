@@ -21,21 +21,22 @@ import {
   parseModelChoice,
 } from '../src/routes/api/animations/-shared';
 
-test('the default model is KIE GPT-6 Luna', () => {
+test('the default model is KIE GPT-6.1 Sol (Luna retired 2026-12-11)', () => {
   const policy = getAnimationModelPolicy('kie', DEFAULT_ANIMATION_MODEL);
 
   assert.ok(policy);
-  assert.equal(policy.model, 'gpt-6-luna');
+  assert.equal(policy.model, 'gpt-6-1-sol');
   assert.equal(policy.presetKey, 'curvgPro');
   assert.equal(policy.requiredTier, 'free');
   assert.equal(policy.publicCatalog, true);
   assert.equal(canUseAnimationModel('free', policy), true);
+  assert.equal(getAnimationReasoningEffort('gpt-6-1-sol'), 'xhigh');
+  assert.equal(getAnimationCompositionReasoningEffort('gpt-6-1-sol'), 'high');
+  // Luna stays allowlisted (hidden) with its tuning for old rows.
   assert.equal(getAnimationReasoningEffort('gpt-6-luna'), 'high');
   assert.equal(getAnimationCompositionReasoningEffort('gpt-6-luna'), 'medium');
   // Haiku 5.5 plans and audits at high; OpenCode runs scenes at low.
   assert.equal(getAnimationReasoningEffort('claude-haiku-5-5'), 'high');
-  // GPT-6.1 Sol stays allowlisted (hidden) with its tuning for old rows.
-  assert.equal(getAnimationReasoningEffort('gpt-6-1-sol'), 'xhigh');
 });
 
 test('planning effort: Luna max, DeepSeek high, retired routes unchanged', () => {
@@ -98,12 +99,12 @@ test('Auto resolves to Claude Haiku 5.5; retired entries stay allowlisted', () =
   );
 });
 
-test('GPT-6 Luna is the only public catalog entry', () => {
+test('GPT-6.1 Sol is the only public catalog entry', () => {
   assert.deepEqual(
     animationModelPolicies
       .filter((policy) => policy.publicCatalog)
       .map((policy) => `${policy.provider}:${policy.model}`),
-    ['kie:gpt-6-luna']
+    ['kie:gpt-6-1-sol']
   );
 });
 

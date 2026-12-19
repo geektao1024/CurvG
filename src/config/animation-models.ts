@@ -6,7 +6,13 @@
  * endpoint. Unknown models fail closed instead of silently inheriting access
  * when an upstream platform adds new aliases.
  *
- * Single public model (2026-10-16): KIE GPT-6 Luna. KIE's Claude Haiku 5.5
+ * Single public model (2026-12-19): KIE GPT-6.1 Sol. Kie retired GPT-6 Luna
+ * (HTTP 410 from 2026-12-11); Sol answered the 2026-12-19 solver and
+ * template-match evals 100/100 and 28/28. Template matching itself moved to
+ * DeepSeek flash (src/core/ai/solver-models.ts); this policy now only covers
+ * the beta generator, which needs strict json_schema output.
+ *
+ * Before that (2026-10-16): KIE GPT-6 Luna. KIE's Claude Haiku 5.5
  * route returned HTTP 429 "Internal error" on every probe (0/10 on
  * 2026-10-15, any request shape) while Luna passed 30/30 with strict
  * json_schema output at ~0.01-0.04 Kie credits per call
@@ -24,7 +30,7 @@ export const animationModelPolicies = [
     model: 'gpt-6-luna',
     presetKey: 'curvgPro',
     requiredTier: 'free',
-    publicCatalog: true,
+    publicCatalog: false,
   },
   {
     provider: 'kie',
@@ -38,7 +44,7 @@ export const animationModelPolicies = [
     model: 'gpt-6-1-sol',
     presetKey: 'curvgPro',
     requiredTier: 'free',
-    publicCatalog: false,
+    publicCatalog: true,
   },
   {
     provider: 'deepseek',
@@ -73,7 +79,7 @@ export const animationModelPolicies = [
 export type AnimationModelPolicy = (typeof animationModelPolicies)[number];
 export type AnimationAccessTier = 'free' | 'starter' | 'pro';
 
-export const DEFAULT_ANIMATION_MODEL = 'gpt-6-luna';
+export const DEFAULT_ANIMATION_MODEL = 'gpt-6-1-sol';
 export const DEFAULT_ANIMATION_PROVIDER = 'kie';
 
 /**
@@ -117,11 +123,11 @@ export function getAnimationCompositionReasoningEffort(
 // Auto candidates in preference order; resolveChatProvider picks the first
 // with a configured credential. One target while KIE is the only vendor.
 export const FREE_AUTO_MODEL_TARGETS = [
-  { provider: 'kie', model: 'gpt-6-luna' },
+  { provider: 'kie', model: 'gpt-6-1-sol' },
 ] as const;
 
 export const PRO_AUTO_MODEL_TARGETS = [
-  { provider: 'kie', model: 'gpt-6-luna' },
+  { provider: 'kie', model: 'gpt-6-1-sol' },
 ] as const;
 
 export function getAnimationModelPolicy(

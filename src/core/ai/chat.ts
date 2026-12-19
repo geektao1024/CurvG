@@ -31,6 +31,12 @@ export interface ChatCompletionInput {
    * without support ignore it.
    */
   hedgeAfterMs?: number;
+  /**
+   * Streamed chain-of-thought, for routes that expose it (DeepSeek Chat
+   * Completions `reasoning_content`). The solver shows it while the user
+   * waits; it is never part of `content`. Providers without it ignore this.
+   */
+  onReasoning?: (delta: string) => void;
   signal?: AbortSignal;
   /**
    * Per-target attempt telemetry. ProviderFailoverChatProvider reports every

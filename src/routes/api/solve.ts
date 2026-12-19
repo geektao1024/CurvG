@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { KieChatProvider } from '@/core/ai/kie-chat';
+import { SolverFallbackProvider, solverTargets } from '@/core/ai/solver-models';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   getSolveQuota,
@@ -26,8 +26,9 @@ import { resolveSolveViewer, withCookie } from './solve/-viewer';
 
 /**
  * POST /api/solve — one question in, a streamed and checked answer out
- * (docs/SOLVER_PLAN.md §1, §3). Server-sent events: start → delta* → done,
- * or error. Quota refusals come back before the stream as JSON
+ * (docs/SOLVER_PLAN.md §1, §3). Server-sent events: start → thinking* →
+ * delta* → done, or error. DeepSeek answers, Kie is the automatic backup
+ * (src/core/ai/solver-models.ts). Quota refusals come back before the stream as JSON
  * `{ code: -1, message, data: { reason, quota } }`.
  */
 
@@ -87,33 +88,26 @@ async function POST({ request }: { request: Request }) {
   }
 
   const configs = await getAllConfigs();
-  if (!configs.kie_api_key) {
+  const targets = solverTargets(configs, 'solve', {
+    requestTimeoutMs: 90_000,
+    overallTimeoutMs: 120_000,
+  });
+  if (targets.length === 0) {
     return withCookie(
       respErr('Solver is not configured', { status: 503 }),
       setCookie
     );
   }
-  const provider = new KieChatProvider({
-    apiKey: configs.kie_api_key,
-    baseUrl: configs.kie_base_url || 'https://api.kie.ai',
-    maxAttempts: 2,
-    requestTimeoutMs: 90_000,
-    overallTimeoutMs: 120_000,
-  });
-  const effort = configs.solver_reasoning_effort;
+  const provider = new SolverFallbackProvider(targets, ({ from, to }) =>
+    console.warn(`[solve] ${from} failed, falling back to ${to}`)
+  );
 
   return eventStreamResponse<SolveEvent>(
     (send, signal) =>
       runSolve({
         viewer,
         provider,
-        model: configs.solver_model || undefined,
-        // Low by default: in the 100-problem eval (2026-12-10) it kept 100%
-        // accuracy and cut first-token time 7.8 s → 5.6 s and cost by 30%.
-        reasoningEffort:
-          effort === 'low' || effort === 'medium' || effort === 'high'
-            ? effort
-            : 'low',
+        model: targets[0].model,
         threadId,
         question:
           question ||

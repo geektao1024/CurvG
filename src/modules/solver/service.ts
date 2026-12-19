@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
 
 import type { ChatProvider } from '@/core/ai/chat';
+import { failureCode } from '@/core/ai/solver-models';
 import { db } from '@/core/db';
 import { envConfigs } from '@/config';
 import {
@@ -42,8 +43,12 @@ import {
 /** Guests behind one IP (a school, a library) share this daily ceiling. */
 const GUEST_IP_DAILY_LIMIT = 30;
 
-export const SOLVER_MODEL = 'gemini-3.6-flash';
+/** Default when no target is named (src/core/ai/solver-models.ts picks). */
+export const SOLVER_MODEL = 'deepseek-flash';
+/** Kie backup only: race a twin request if no token has come by then. */
 export const SOLVER_HEDGE_AFTER_MS = 7_000;
+/** Reasoning is sent to the page in chunks at most this often. */
+const THINKING_FLUSH_MS = 150;
 
 export type SolveViewer = {
   userId?: string;
@@ -377,18 +382,35 @@ export async function runSolve(run: SolveRun) {
   let firstTokenMs: number | undefined;
   let accumulated = '';
   let sent = 0;
+  // The model's reasoning, shown while the user waits (it is not stored).
+  let thinking = '';
+  let thinkingFlushed = 0;
+  const flushThinking = () => {
+    if (!thinking) return;
+    send({ type: 'thinking', text: thinking });
+    thinking = '';
+    thinkingFlushed = Date.now();
+  };
   try {
     const input = {
       model,
       messages: solverMessages(turns, intentPrompt(run.intent, run.question)),
       ...(run.reasoningEffort ? { reasoningEffort: run.reasoningEffort } : {}),
-      // No token after 7 s: race a twin request (first-token time is
-      // heavy-tailed on Kie, 4–27 s for the same prompt).
+      // Kie backup only: no token after 7 s, race a twin request (first-token
+      // time is heavy-tailed on Kie, 4–27 s for the same prompt).
       hedgeAfterMs: SOLVER_HEDGE_AFTER_MS,
+      onReasoning: (delta: string) => {
+        if (firstTokenMs !== undefined) return;
+        thinking += delta;
+        if (Date.now() - thinkingFlushed >= THINKING_FLUSH_MS) flushThinking();
+      },
       signal: run.signal,
     };
     const onDelta = (delta: string) => {
-      firstTokenMs ??= Date.now() - started;
+      if (firstTokenMs === undefined) {
+        flushThinking();
+        firstTokenMs = Date.now() - started;
+      }
       accumulated += delta;
       const { display } = splitSolverText(accumulated);
       if (display.length > sent) {
@@ -450,6 +472,21 @@ export async function runSolve(run: SolveRun) {
       .update(solveMessage)
       .set({ status: 'error' })
       .where(eq(solveMessage.id, userRow.id));
+    // Failures used to be silent (2026-12-16 to 12-18 every answer failed and
+    // nobody knew); one row per failure makes them countable.
+    await logFunnelEvent({
+      name: 'solve_error',
+      userId: viewer.userId,
+      guestId: viewer.guestId,
+      path: '/solve',
+      meta: {
+        code: failureCode(error),
+        provider: run.provider.name,
+        intent: run.intent,
+        ms: Date.now() - started,
+        shown: firstTokenMs !== undefined,
+      },
+    }).catch(() => undefined);
     throw error;
   }
 }

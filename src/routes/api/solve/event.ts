@@ -23,6 +23,8 @@ const EVENTS = new Set([
   'chip_video',
   'chip_practice',
   'practice_mistakes',
+  'warmup_answer',
+  'solve_retry',
 ]);
 
 async function POST({ request }: { request: Request }) {

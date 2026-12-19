@@ -77,6 +77,12 @@ function practiceCopy(): SolvePracticeCopy {
     panelTitle: m['solve.practice.panel_title'](),
     error: m['solve.practice.error'](),
     player: practicePlayerCopy(),
+    warmUp: {
+      title: m['solve.practice.warmup_title'](),
+      next: m['solve.practice.warmup_next'](),
+      right: m['solve.practice.warmup_right'](),
+      wrong: (letter) => m['solve.practice.warmup_wrong']({ letter }),
+    },
   };
 }
 
@@ -116,6 +122,15 @@ function copy(): SolveAppCopy {
     closePanel: m['solve.close_panel'](),
     showGraph: m['solve.show_graph'](),
     errorGeneric: m['solve.error'](),
+    errorNotCounted: m['solve.error_not_counted'](),
+    wait: {
+      elapsed: (seconds) =>
+        m['solve.wait.elapsed']({ seconds: String(seconds) }),
+      thinking: m['solve.wait.thinking'](),
+      thoughtFor: (seconds) =>
+        m['solve.wait.thought_for']({ seconds: String(seconds) }),
+      slow: m['solve.wait.slow'](),
+    },
     photo: solvePhotoCopy(),
     practice: practiceCopy(),
   };

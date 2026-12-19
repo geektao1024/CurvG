@@ -76,6 +76,8 @@ export type SolveEvent =
       userMessage: SolveMessageView;
       quota: SolveQuota;
     }
+  /** The model's reasoning before the answer starts; shown, never stored. */
+  | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
   | {
       type: 'done';

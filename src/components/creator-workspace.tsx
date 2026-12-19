@@ -180,7 +180,7 @@ const CURATED_MODEL_PRESETS: CreatorCuratedModelPreset[] = [
     key: 'curvgPro',
     provider: 'kie',
     // Earlier single-model rows keep the same label.
-    models: ['gpt-6-luna', 'claude-haiku-5-5', 'gpt-6-1-sol', 'gpt-5-6-luna'],
+    models: ['gpt-6-1-sol', 'gpt-6-luna', 'claude-haiku-5-5', 'gpt-5-6-luna'],
     tier: 'free',
   },
   // Retired public entries: kept so historical conversations that recorded
@@ -208,7 +208,7 @@ const CURATED_MODEL_PRESETS: CreatorCuratedModelPreset[] = [
   },
 ];
 
-const DEFAULT_CREATOR_MODEL_VALUE = animationModelValue('kie', 'gpt-6-luna');
+const DEFAULT_CREATOR_MODEL_VALUE = animationModelValue('kie', 'gpt-6-1-sol');
 
 interface CreatorSuggestionGroup {
   value: string;

@@ -34,8 +34,153 @@ const input = {
   ],
 };
 
-test('the DeepSeek allowlist holds exactly the reviewed Responses model', () => {
-  assert.deepEqual(deepseekChatModels, ['deepseek-v4-flash']);
+test('the DeepSeek allowlist holds the solver model and the legacy one', () => {
+  assert.deepEqual(deepseekChatModels, ['deepseek-flash', 'deepseek-v4-flash']);
+});
+
+function sseResponse(events: unknown[]) {
+  const body = events
+    .map((e) => `data: ${typeof e === 'string' ? e : JSON.stringify(e)}\n\n`)
+    .join('');
+  return new Response(body, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+
+const chunk = (delta: Record<string, unknown>, extra = {}) => ({
+  model: 'deepseek-flash',
+  choices: [{ index: 0, delta, ...extra }],
+});
+
+test('deepseek-flash streams over /chat/completions: reasoning and answer split', async () => {
+  let requestUrl = '';
+  let body: Record<string, unknown> = {};
+  const provider = providerWith((async (url, init) => {
+    requestUrl = String(url);
+    body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return sseResponse([
+      chunk({ reasoning_content: 'Factor ' }),
+      chunk({ reasoning_content: 'first.' }),
+      chunk({ content: 'x = ' }),
+      chunk({ content: '2' }, { finish_reason: 'stop' }),
+      {
+        choices: [],
+        usage: {
+          prompt_tokens: 1000,
+          prompt_cache_hit_tokens: 0,
+          prompt_cache_miss_tokens: 1000,
+          completion_tokens: 500,
+        },
+      },
+      '[DONE]',
+    ]);
+  }) as typeof globalThis.fetch);
+
+  const reasoning: string[] = [];
+  const deltas: string[] = [];
+  const result = await provider.stream(
+    {
+      model: 'deepseek-flash',
+      messages: [{ role: 'user', content: 'Solve x^2 = 4' }],
+      reasoningEffort: 'low',
+      maxTokens: 4000,
+      onReasoning: (d) => reasoning.push(d),
+    },
+    (d) => deltas.push(d)
+  );
+
+  assert.equal(requestUrl, 'https://api.deepseek.com/chat/completions');
+  assert.equal(body.model, 'deepseek-flash');
+  assert.equal(body.stream, true);
+  assert.equal(body.reasoning_effort, 'low');
+  assert.equal(body.max_tokens, 4000);
+  assert.deepEqual(reasoning, ['Factor ', 'first.']);
+  assert.deepEqual(deltas, ['x = ', '2']);
+  assert.equal(result.content, 'x = 2');
+  // 1000 miss tokens at $0.3/M + 500 output at $1.2/M = $0.0009 = 0.18 credits.
+  assert.ok(Math.abs((result.usage?.providerCredits ?? 0) - 0.18) < 1e-9);
+});
+
+test('medium and high map to DeepSeek high; xhigh and max map to max', async () => {
+  const efforts: unknown[] = [];
+  const provider = providerWith((async (_url, init) => {
+    efforts.push(
+      (JSON.parse(String(init?.body)) as Record<string, unknown>)
+        .reasoning_effort
+    );
+    return sseResponse([chunk({ content: 'ok' }, { finish_reason: 'stop' })]);
+  }) as typeof globalThis.fetch);
+  for (const reasoningEffort of ['medium', 'high', 'xhigh', 'max'] as const) {
+    await provider.complete({
+      model: 'deepseek-flash',
+      messages: [{ role: 'user', content: 'hi' }],
+      reasoningEffort,
+    });
+  }
+  assert.deepEqual(efforts, ['high', 'high', 'max', 'max']);
+});
+
+test('finish_reason length on chat completions is output_truncated', async () => {
+  const provider = providerWith((async () =>
+    sseResponse([
+      chunk({ content: 'partial' }, { finish_reason: 'length' }),
+    ])) as typeof globalThis.fetch);
+  await assert.rejects(
+    provider.complete({
+      model: 'deepseek-flash',
+      messages: [{ role: 'user', content: 'hi' }],
+    }),
+    (error: unknown) =>
+      error instanceof ChatProviderError && error.code === 'output_truncated'
+  );
+});
+
+test('a stream that dies before any answer text is retried', async () => {
+  let calls = 0;
+  const provider = providerWith(
+    (async () => {
+      calls += 1;
+      if (calls === 1) {
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.error(new Error('socket hang up'));
+          },
+        });
+        return new Response(stream, { status: 200 });
+      }
+      return sseResponse([chunk({ content: 'ok' }, { finish_reason: 'stop' })]);
+    }) as typeof globalThis.fetch,
+    { maxAttempts: 2 }
+  );
+  const result = await provider.stream(
+    { model: 'deepseek-flash', messages: [{ role: 'user', content: 'hi' }] },
+    () => undefined
+  );
+  assert.equal(calls, 2);
+  assert.equal(result.content, 'ok');
+});
+
+test('photos go to deepseek-flash as an image_url content part', async () => {
+  let body: Record<string, unknown> = {};
+  const provider = providerWith((async (_url, init) => {
+    body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return sseResponse([
+      chunk({ content: '1. x+1=2' }, { finish_reason: 'stop' }),
+    ]);
+  }) as typeof globalThis.fetch);
+  const result = await provider.completeWithImage({
+    prompt: 'Read the problems.',
+    imageUrl: 'data:image/png;base64,AAAA',
+    reasoningEffort: 'low',
+  });
+  assert.equal(result.content, '1. x+1=2');
+  assert.equal(body.model, 'deepseek-flash');
+  const messages = body.messages as { content: unknown }[];
+  assert.deepEqual(messages[0].content, [
+    { type: 'text', text: 'Read the problems.' },
+    { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } },
+  ]);
 });
 
 test('requests hit /responses with the documented body shape', async () => {

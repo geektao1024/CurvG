@@ -1,6 +1,7 @@
 import { and, count, desc, eq, gte, isNull } from 'drizzle-orm';
 
 import type { ChatProvider } from '@/core/ai/chat';
+import { failureCode } from '@/core/ai/solver-models';
 import { db } from '@/core/db';
 import { practiceTest, solveMessage, solveThread } from '@/config/db/schema';
 import { getUuid } from '@/lib/hash';
@@ -25,7 +26,12 @@ import {
 import { practiceTestView } from '@/lib/practice/view';
 import type { SolveBlockReason } from '@/lib/solver/types';
 
-import { findThread, messageView, type SolveViewer } from './service';
+import {
+  findThread,
+  logFunnelEvent,
+  messageView,
+  type SolveViewer,
+} from './service';
 
 /**
  * Practice tests (docs/SOLVER_PLAN.md §3, §6 step 2). A test is a pair of
@@ -35,7 +41,7 @@ import { findThread, messageView, type SolveViewer } from './service';
  * that pass `verifyPracticeQuestion` are kept.
  */
 
-export const PRACTICE_MODEL = 'gemini-3.6-flash';
+export const PRACTICE_MODEL = 'deepseek-flash';
 const BATCH_SIZE = 5;
 
 function startOfUtcDay(now = new Date()): Date {
@@ -157,12 +163,13 @@ async function generateBatch(
             }),
           },
         ],
-        // Medium: at low, ~20% of generated answer keys were wrong (caught by
-        // the gate, but tests came back short); medium passes ~83%
-        // (scripts/solver-eval/run-practice-eval.ts, 2026-12-10).
+        // The effort is set per target by SolverFallbackProvider (DeepSeek
+        // low: 36/36 through the gate; Kie backup medium), see
+        // src/core/ai/solver-models.ts. This is the fallback for a bare
+        // provider: on Gemini flash, low wrote ~20% wrong answer keys.
         reasoningEffort: 'medium',
         maxTokens: 10000,
-        // Medium thinks before its first token: hedge late.
+        // Kie backup only: medium thinks before its first token, hedge late.
         hedgeAfterMs: 30_000,
         signal: run.signal,
       },
@@ -182,6 +189,13 @@ async function generateBatch(
   } catch (error) {
     if (run.signal?.aborted) throw error;
     console.error('[practice] batch failed', error);
+    await logFunnelEvent({
+      name: 'practice_batch_error',
+      userId: run.viewer.userId,
+      guestId: run.viewer.guestId,
+      path: '/practice',
+      meta: { code: failureCode(error), provider: run.provider.name },
+    }).catch(() => undefined);
     return { questions: [], credits: 0 };
   }
 }

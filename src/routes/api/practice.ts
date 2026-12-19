@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { KieChatProvider } from '@/core/ai/kie-chat';
+import { SolverFallbackProvider, solverTargets } from '@/core/ai/solver-models';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   countPracticeToday,
@@ -94,28 +94,27 @@ async function POST({ request }: { request: Request }) {
   }
 
   const configs = await getAllConfigs();
-  if (!configs.kie_api_key) {
+  const targets = solverTargets(configs, 'practice', {
+    requestTimeoutMs: 100_000,
+    overallTimeoutMs: 150_000,
+  });
+  if (targets.length === 0) {
     return withCookie(
       respErr('Practice tests are not configured', { status: 503 }),
       setCookie
     );
   }
-  const provider = new KieChatProvider({
-    apiKey: configs.kie_api_key,
-    baseUrl: configs.kie_base_url || 'https://api.kie.ai',
-    maxAttempts: 2,
-    requestTimeoutMs: 100_000,
-    overallTimeoutMs: 150_000,
-  });
+  const provider = new SolverFallbackProvider(targets, ({ from, to }) =>
+    console.warn(`[practice] ${from} failed, falling back to ${to}`)
+  );
 
   return eventStreamResponse<PracticeEvent>(
     (send, signal) =>
       runPractice({
         viewer,
         provider,
-        // Same outage switch as /api/solve: one config row moves all three
-        // solver paths off a failing model.
-        model: configs.solver_model || undefined,
+        // Same targets as /api/solve: DeepSeek first, Kie as the backup.
+        model: targets[0].model,
         threadId,
         topic,
         fromThread,

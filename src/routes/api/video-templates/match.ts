@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
+import { SolverFallbackProvider, solverTargets } from '@/core/ai/solver-models';
 import { getAuth } from '@/core/auth';
 import { matchVideoTemplate } from '@/modules/animations/template-match';
 import { getAllConfigs } from '@/modules/config/service';
@@ -15,7 +16,6 @@ import { getLocale } from '@/paraglide/runtime.js';
 import {
   animationErrorInit,
   animationErrorResponse,
-  resolveChatProvider,
 } from '../animations/-shared';
 
 /**
@@ -43,15 +43,23 @@ async function POST({ request }: { request: Request }) {
     if (prompt.length > 2000)
       return respErr('Prompt is too long', { status: 400 });
     const configs = await getAllConfigs();
-    const { provider, model } = await resolveChatProvider(
-      configs,
-      session.user.id,
-      'auto'
+    // Same targets as the solver: DeepSeek flash first (28/28 on the
+    // matcher eval, 2026-12-19), Kie GPT-6.1 Sol as the backup.
+    const targets = solverTargets(configs, 'match', {
+      requestTimeoutMs: 30_000,
+      overallTimeoutMs: 45_000,
+    });
+    if (targets.length === 0)
+      return respErr('Template matching is not configured', { status: 503 });
+    const provider = new SolverFallbackProvider(targets, ({ from, to }) =>
+      console.warn(
+        `[video-templates/match] ${from} failed, falling back to ${to}`
+      )
     );
     return respData(
       await matchVideoTemplate({
         provider,
-        model,
+        model: targets[0].model,
         prompt,
         locale: typeof body.locale === 'string' ? body.locale : getLocale(),
         signal: request.signal,

@@ -1,6 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { KieChatProvider } from '@/core/ai/kie-chat';
+import type { ChatCompletionResult } from '@/core/ai/chat';
+import {
+  deepseekProvider,
+  failureCode,
+  kieProvider,
+  SOLVER_PRIMARY_MODEL,
+} from '@/core/ai/solver-models';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   countPhotoReadsToday,
@@ -86,36 +92,46 @@ async function POST({ request }: { request: Request }) {
   }
 
   const configs = await getAllConfigs();
-  if (!configs.kie_api_key) {
+  const timeouts = { requestTimeoutMs: 45_000, overallTimeoutMs: 60_000 };
+  // DeepSeek reads first (208/210 photos on the 2026-12-19 eval, ~5 s);
+  // Kie's Gemini flash is the backup when DeepSeek is down or unset.
+  const deepseek = deepseekProvider(configs, timeouts);
+  const kie = kieProvider(configs, timeouts);
+  if (!deepseek && !kie) {
     return withCookie(
       respErr('Photo reading is not configured', { status: 503 }),
       setCookie
     );
   }
-  const provider = new KieChatProvider({
-    apiKey: configs.kie_api_key,
-    baseUrl: configs.kie_base_url || 'https://api.kie.ai',
-    maxAttempts: 2,
-    requestTimeoutMs: 45_000,
-    overallTimeoutMs: 60_000,
-  });
 
   const started = Date.now();
+  let usedProvider = deepseek ? 'deepseek' : 'kie';
   try {
-    const result = await provider.completeWithImage({
-      // Follows the solver_model outage switch, but only Gemini reads
-      // images here, so anything else stays on flash.
-      model:
-        configs.solver_model === 'gemini-3.1-pro'
-          ? 'gemini-3.1-pro'
-          : 'gemini-3.6-flash',
-      prompt: PHOTO_READ_PROMPT,
-      imageUrl: image,
-      reasoningEffort: 'low',
-      // Same heavy tail as solving: race a twin after 8 s.
-      hedgeAfterMs: 8_000,
-      signal: request.signal,
-    });
+    let result: ChatCompletionResult;
+    try {
+      if (!deepseek) throw new Error('deepseek_unset');
+      result = await deepseek.completeWithImage({
+        model: SOLVER_PRIMARY_MODEL,
+        prompt: PHOTO_READ_PROMPT,
+        imageUrl: image,
+        reasoningEffort: 'low',
+        signal: request.signal,
+      });
+    } catch (error) {
+      if (!kie || request.signal.aborted) throw error;
+      if (deepseek)
+        console.warn('[solve/read] deepseek failed, trying kie', error);
+      usedProvider = 'kie';
+      result = await kie.completeWithImage({
+        model: 'gemini-3.6-flash',
+        prompt: PHOTO_READ_PROMPT,
+        imageUrl: image,
+        reasoningEffort: 'low',
+        // Kie has a heavy tail: race a twin after 8 s.
+        hedgeAfterMs: 8_000,
+        signal: request.signal,
+      });
+    }
     const problems = parsePhotoRead(result.content);
     await logFunnelEvent({
       name: 'photo_read',
@@ -126,12 +142,24 @@ async function POST({ request }: { request: Request }) {
         found: problems.length,
         ms: Date.now() - started,
         credits: result.usage?.providerCredits,
+        provider: usedProvider,
       },
     }).catch(() => undefined);
     const data: PhotoReadResult = { problems };
     return withCookie(respData(data), setCookie);
   } catch (error) {
     console.error('[solve/read] failed', error);
+    await logFunnelEvent({
+      name: 'photo_read_error',
+      userId: viewer.userId,
+      guestId: viewer.guestId,
+      path: '/solve',
+      meta: {
+        code: failureCode(error),
+        provider: usedProvider,
+        ms: Date.now() - started,
+      },
+    }).catch(() => undefined);
     return withCookie(
       respErr('CurvG could not read this photo. Please try again.', {
         status: 502,

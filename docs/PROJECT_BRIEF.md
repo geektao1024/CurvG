@@ -100,6 +100,15 @@ Logo 是一笔画成的 G，起点是琥珀色圆环把手（实验画板上"可
 
 按日期倒序，记录影响定位、页面结构或可维护性的变化（逐条提交见 `git log`）。
 
+### 2026-12-19 — 解题全线换到 DeepSeek flash，等待交互重做
+
+- 12-11 起 KIE 的 Gemini flash 和 pro 都返回 500，解题、练习卷、拍照读题基本不可用；视频模板匹配用的 GPT-6 Luna 被 KIE 下线（410）。失败没有记录，所以一直没人发现。改版后 0 付费订单。
+- 解题、练习卷、拍照读题、视频模板匹配都改成 DeepSeek 官方 API 的 `deepseek-flash` 优先，KIE 做自动备用（`src/core/ai/solver-models.ts`）：解题和匹配用 GPT-6.1 Sol，练习卷用 GPT-5.2，拍照用 Gemini flash。还没出字就失败才切备用，出了字再失败直接报错。`solver_model` 仍是开关：填一个 KIE 模型名，KIE 就排到前面。
+- 2026-12-19 实测：解题 100/100、约 2 秒出字；练习卷 36/36；拍照 208/210；模板匹配 28/28。本地冒烟：解题 4.3 秒，拍照 4.5 秒（原来 9 到 14 秒），5 题练习卷 23 秒。
+- 失败写进 `funnel_event`：`solve_error`、`practice_batch_error`、`photo_read_error`，带错误码和渠道。
+- 等待交互：秒表；DeepSeek 的思考过程实时滚动显示（固定高度，页面不跳），答完显示“思考了 N 秒”；超过 20 秒提示“还在算”；出卷时下面放一道例卷题可以先做（`src/lib/practice/warm-up.ts`）；失败卡片写明不扣免费次数，重试按钮放在错误旁边。新埋点 `warmup_answer`、`solve_retry`。
+- 测试版生成器的默认模型从下线的 GPT-6 Luna 换成 GPT-6.1 Sol（它要严格 json_schema 输出，暂不换 DeepSeek）。
+
 ### 2026-12-11（第四次）— 分享图换成解题定位、页面描述控制在搜索结果长度内，全站扩散检查（2026-12-11 上线）
 
 - 默认分享图 `public/og/curvg-social.svg` → `.png` 还是实验时期的“Math you can move, then film.”。改成“See your math solved.”，右侧是一道解完的题：题目、函数图和两个根、一步因式分解、答案和验算。另做了中文版和视频页用的一套（`curvg-video`，模板“导数：切线的斜率”的成片画面），都由 `pnpm og:brand` 从同名 SVG 生成。默认图按 canonical 地址自动选中英文；创作器和 3 个视频落地页用视频图；`/labs`、`/labs/{学科}`、`/wonders`、`/curves` 用本栏第一张图。奇观页原来漏传 `image`，22 张奇观分享图只进了结构化数据，`og:image` 一直是默认图，已修。

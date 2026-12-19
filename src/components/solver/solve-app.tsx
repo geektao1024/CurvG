@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowRight,
+  Brain,
   Check,
   Clapperboard,
   ClipboardList,
@@ -20,6 +22,7 @@ import type {
   PracticeRequest,
   PracticeTestView,
 } from '@/lib/practice/types';
+import { warmUpQuestions } from '@/lib/practice/warm-up';
 import type {
   SolveBlockReason,
   SolveEvent,
@@ -61,6 +64,13 @@ export type SolvePracticeCopy = {
   panelTitle: string;
   error: string;
   player: PracticePlayerCopy;
+  /** The warm-up question shown while a test is being written. */
+  warmUp: {
+    title: string;
+    next: string;
+    right: string;
+    wrong: (letter: string) => string;
+  };
 };
 
 /** A practice test asked for from a /practice-tests page (`?practice=`). */
@@ -107,6 +117,15 @@ export type SolveAppCopy = {
   closePanel: string;
   showGraph: string;
   errorGeneric: string;
+  /** Under a failed answer: failures never use a free problem. */
+  errorNotCounted: string;
+  /** While an answer is on its way. */
+  wait: {
+    elapsed: (seconds: number) => string;
+    thinking: string;
+    thoughtFor: (seconds: number) => string;
+    slow: string;
+  };
   photo: SolvePhotoCopy;
   practice: SolvePracticeCopy;
 };
@@ -120,7 +139,16 @@ type Streaming = {
   practice?: { ready: number; total: number };
   /** The practice request, for Retry. */
   request?: PracticeRequest;
+  /** The model's reasoning, streamed before the answer. */
+  thinking?: string;
+  /** When the request went out (elapsed counter). */
+  startedAt: number;
+  /** When the first answer text arrived ("thought for 4 s"). */
+  answeredAt?: number;
 };
+
+/** Reasoning kept for the ticker; older text has scrolled away anyway. */
+const THINKING_KEEP = 4000;
 
 const PENDING_KEY = 'curvg.solve.pending';
 
@@ -244,7 +272,7 @@ export function SolveApp({
       const mine = generation.current;
       const stale = () => mine !== generation.current;
       stickToBottom.current = true;
-      setStreaming({ intent, question: text, text: '' });
+      setStreaming({ intent, question: text, text: '', startedAt: Date.now() });
       setDraft('');
       let current = threadId;
       try {
@@ -271,9 +299,26 @@ export function SolveApp({
                 ['solve-threads'],
                 (old) => (old ? { ...old, quota: event.quota } : old)
               );
+            } else if (event.type === 'thinking') {
+              setStreaming((s) =>
+                s
+                  ? {
+                      ...s,
+                      thinking: ((s.thinking ?? '') + event.text).slice(
+                        -THINKING_KEEP
+                      ),
+                    }
+                  : s
+              );
             } else if (event.type === 'delta') {
               setStreaming((s) =>
-                s ? { ...s, text: s.text + event.text } : s
+                s
+                  ? {
+                      ...s,
+                      text: s.text + event.text,
+                      answeredAt: s.answeredAt ?? Date.now(),
+                    }
+                  : s
               );
             } else if (event.type === 'done') {
               setMessages((prev) => [...prev, event.message]);
@@ -321,6 +366,7 @@ export function SolveApp({
             intent,
             question: text,
             text: '',
+            startedAt: Date.now(),
             error:
               error instanceof ApiError && error.status === 429
                 ? error.message
@@ -345,6 +391,7 @@ export function SolveApp({
         text: '',
         practice: { ready: 0, total: request.count ?? 10 },
         request,
+        startedAt: Date.now(),
       });
       let current = request.threadId ?? threadId;
       try {
@@ -417,6 +464,7 @@ export function SolveApp({
             question: request.label ?? '',
             text: '',
             request,
+            startedAt: Date.now(),
             error:
               error instanceof ApiError && error.status === 429
                 ? error.message
@@ -556,11 +604,13 @@ export function SolveApp({
                 <StreamingAnswer
                   streaming={streaming}
                   copy={copy}
-                  onRetry={() =>
-                    streaming.request
-                      ? void askPractice(streaming.request)
-                      : void ask(streaming.question, streaming.intent)
-                  }
+                  onRetry={() => {
+                    track('solve_retry', {
+                      intent: streaming.intent,
+                    });
+                    if (streaming.request) void askPractice(streaming.request);
+                    else void ask(streaming.question, streaming.intent);
+                  }}
                 />
               ) : null}
             </div>
@@ -944,6 +994,21 @@ function IconButton({
   );
 }
 
+/** Whole seconds since `since`, ticking while `running`. */
+function useElapsed(since: number, running: boolean) {
+  const [now, setNow] = useState(since);
+  useEffect(() => {
+    setNow(Date.now());
+    if (!running) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [running, since]);
+  return Math.max(0, Math.floor((now - since) / 1000));
+}
+
+/** Seconds after which the wait gets an honest "still working" line. */
+const SLOW_AFTER_S = 20;
+
 function StreamingAnswer({
   streaming,
   copy,
@@ -953,75 +1018,272 @@ function StreamingAnswer({
   copy: SolveAppCopy;
   onRetry: () => void;
 }) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (streaming.text || streaming.error) return;
-    const id = window.setInterval(() => setTick((t) => t + 1), 2200);
-    return () => window.clearInterval(id);
-  }, [streaming.text, streaming.error]);
-  const status = useMemo(
-    () => copy.thinking[Math.min(tick, copy.thinking.length - 1)],
-    [copy.thinking, tick]
-  );
+  const waiting = !streaming.text && !streaming.error;
+  const elapsed = useElapsed(streaming.startedAt, waiting);
+  // Status lines follow the clock: reading, then solving, then checking.
+  const status =
+    copy.thinking[Math.min(Math.floor(elapsed / 3), copy.thinking.length - 1)];
 
   if (streaming.practice && !streaming.error) {
     const { ready, total } = streaming.practice;
     return (
-      <div className="bg-card mt-5 rounded-xl border p-4" aria-live="polite">
-        <p className="flex items-center gap-2 text-sm font-medium">
-          <ClipboardList className="text-primary size-4" />
-          {copy.practice.writing}
-        </p>
-        <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full">
-          <div
-            className={cn(
-              'bg-primary h-full rounded-full transition-[width] duration-500',
-              ready === 0 && 'w-1/12 animate-pulse'
-            )}
-            style={ready ? { width: `${(100 * ready) / total}%` } : undefined}
-          />
+      <div className="mt-5 space-y-3" aria-live="polite">
+        <div className="bg-card rounded-xl border p-4">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <ClipboardList className="text-primary size-4" />
+            <span className="flex-1">{copy.practice.writing}</span>
+            <span className="text-muted-foreground text-xs font-normal tabular-nums">
+              {copy.wait.elapsed(elapsed)}
+            </span>
+          </p>
+          <div className="bg-muted mt-3 h-1.5 overflow-hidden rounded-full">
+            <div
+              className={cn(
+                'bg-primary h-full rounded-full transition-[width] duration-500',
+                ready === 0 && 'w-1/12 animate-pulse'
+              )}
+              style={ready ? { width: `${(100 * ready) / total}%` } : undefined}
+            />
+          </div>
+          <p className="text-muted-foreground mt-2 text-xs tabular-nums">
+            {copy.practice.progress(ready, total)}
+          </p>
         </div>
-        <p className="text-muted-foreground mt-2 text-xs tabular-nums">
-          {copy.practice.progress(ready, total)}
-        </p>
+        <WarmUp exam={streaming.request?.exam} copy={copy.practice.warmUp} />
       </div>
     );
   }
+
+  const failure = streaming.error ? (
+    <div
+      role="alert"
+      className="border-primary/40 bg-primary/[0.04] mt-5 flex items-start gap-3 rounded-xl border px-4 py-3"
+    >
+      <TriangleAlert className="text-primary mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium">{streaming.error}</p>
+        {streaming.request ? null : (
+          <p className="text-muted-foreground mt-0.5 text-xs">
+            {copy.errorNotCounted}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors"
+      >
+        <RefreshCw className="size-3.5" />
+        {copy.retry}
+      </button>
+    </div>
+  ) : null;
+
   if (streaming.error) {
-    return (
-      <div className="mt-5 flex items-center gap-3 rounded-xl border border-dashed px-4 py-3 text-sm">
-        <TriangleAlert className="text-primary size-4 shrink-0" />
-        <span className="flex-1">{streaming.error}</span>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-primary text-sm font-medium"
-        >
-          {copy.retry}
-        </button>
-      </div>
+    // Whatever arrived before the failure stays readable above the error.
+    return streaming.text ? (
+      <>
+        <article className="mt-5">
+          <SolverMarkdown source={streaming.text} />
+        </article>
+        {failure}
+      </>
+    ) : (
+      failure
     );
   }
+
   if (!streaming.text) {
     return (
-      <div className="mt-5" aria-live="polite">
+      <div className="mt-5" aria-live="polite" aria-busy>
         <p className="text-muted-foreground flex items-center gap-2 text-sm">
-          <span className="bg-primary size-2 animate-pulse rounded-full" />
-          {status}
+          <span className="relative flex size-2">
+            <span className="bg-primary/60 absolute inline-flex size-full animate-ping rounded-full" />
+            <span className="bg-primary relative inline-flex size-2 rounded-full" />
+          </span>
+          <span className="flex-1">{status}</span>
+          <span className="text-xs tabular-nums">
+            {copy.wait.elapsed(elapsed)}
+          </span>
         </p>
-        <div className="mt-4 space-y-2.5">
-          <div className="bg-muted h-3.5 w-3/4 animate-pulse rounded" />
-          <div className="bg-muted h-3.5 w-1/2 animate-pulse rounded" />
-          <div className="bg-muted h-3.5 w-2/3 animate-pulse rounded" />
-        </div>
+        {streaming.thinking ? (
+          <ThinkingTicker
+            text={streaming.thinking}
+            label={copy.wait.thinking}
+          />
+        ) : (
+          <div className="mt-3 h-[76px] space-y-2.5 pt-1">
+            <div className="bg-muted h-3.5 w-3/4 animate-pulse rounded" />
+            <div className="bg-muted h-3.5 w-1/2 animate-pulse rounded" />
+            <div className="bg-muted h-3.5 w-2/3 animate-pulse rounded" />
+          </div>
+        )}
+        {elapsed >= SLOW_AFTER_S ? (
+          <p className="text-muted-foreground mt-2 text-xs">{copy.wait.slow}</p>
+        ) : null}
       </div>
     );
   }
+
+  const thought =
+    streaming.thinking && streaming.answeredAt
+      ? Math.max(
+          1,
+          Math.round((streaming.answeredAt - streaming.startedAt) / 1000)
+        )
+      : undefined;
   return (
     <article className="mt-5" aria-live="polite" aria-busy>
       <SolverMarkdown source={streaming.text} />
-      <span className="bg-primary mt-1 inline-block h-4 w-1.5 animate-pulse rounded-sm" />
+      <p className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
+        <span className="bg-primary inline-block h-4 w-1.5 animate-pulse rounded-sm" />
+        {thought ? (
+          <span className="inline-flex items-center gap-1">
+            <Brain className="size-3.5" />
+            {copy.wait.thoughtFor(thought)}
+          </span>
+        ) : null}
+      </p>
     </article>
+  );
+}
+
+/**
+ * The model's reasoning as it streams: a fixed-height window on its latest
+ * lines, so the wait shows work happening without pushing the page around.
+ */
+function ThinkingTicker({ text, label }: { text: string; label: string }) {
+  const tail = text.replace(/\s+/g, ' ').trim().slice(-420);
+  return (
+    <div className="bg-muted/40 relative mt-3 h-[76px] overflow-hidden rounded-lg border px-3 py-2">
+      <p className="text-muted-foreground/80 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase">
+        <Brain className="size-3" />
+        {label}
+      </p>
+      <div className="absolute inset-x-3 top-6 bottom-2 flex flex-col justify-end overflow-hidden [mask-image:linear-gradient(to_bottom,transparent,black_45%)]">
+        <p className="text-muted-foreground text-[13px] leading-5 break-words">
+          {tail}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const WARM_UP_LETTERS = ['A', 'B', 'C', 'D'];
+
+/**
+ * One checked sample question to try while the test is written: the wait
+ * becomes practice instead of a progress bar to stare at.
+ */
+function WarmUp({
+  exam,
+  copy,
+}: {
+  exam?: string;
+  copy: SolvePracticeCopy['warmUp'];
+}) {
+  const pool = useMemo(() => warmUpQuestions(exam), [exam]);
+  const [index, setIndex] = useState(() =>
+    Math.floor(Math.random() * pool.length)
+  );
+  const [pick, setPick] = useState<number>();
+  if (pool.length === 0) return null;
+  const question = pool[index % pool.length];
+  const answered = pick !== undefined;
+  const right = pick === question.correct;
+
+  return (
+    <div className="bg-card rounded-xl border p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <Lightbulb className="text-primary size-4" />
+        <p className="flex-1 text-sm font-medium">{copy.title}</p>
+        {question.unit ? (
+          <span className="bg-muted text-muted-foreground hidden rounded-full px-2.5 py-0.5 text-[11px] font-medium sm:inline">
+            {question.unit}
+          </span>
+        ) : null}
+      </div>
+      <SolverMarkdown source={question.q} className="text-sm [&_p]:my-1" />
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup">
+        {question.choices.map((choice, i) => {
+          const chosen = pick === i;
+          const isRight = i === question.correct;
+          return (
+            <li key={`${question.id}-${i}`}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={chosen}
+                disabled={answered}
+                onClick={() => {
+                  setPick(i);
+                  track('warmup_answer', { right: i === question.correct });
+                }}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors',
+                  !answered && 'hover:border-primary/50 hover:bg-accent/60',
+                  answered &&
+                    isRight &&
+                    'border-[#2f8f4e]/50 bg-[rgba(47,143,78,0.08)]',
+                  answered &&
+                    chosen &&
+                    !isRight &&
+                    'border-[#c9800f]/60 bg-[rgba(201,128,15,0.1)]'
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-flex size-5 shrink-0 items-center justify-center rounded-full border font-mono text-[11px]',
+                    answered && isRight && 'border-[#2f8f4e] text-[#2f8f4e]'
+                  )}
+                >
+                  {answered && isRight ? (
+                    <Check className="size-3" />
+                  ) : answered && chosen ? (
+                    <X className="size-3" />
+                  ) : (
+                    WARM_UP_LETTERS[i]
+                  )}
+                </span>
+                <SolverMarkdown
+                  source={choice}
+                  className="min-w-0 flex-1 [&_p]:my-0"
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3 flex min-h-7 items-center gap-3">
+        {answered ? (
+          <p
+            className={cn(
+              'flex-1 text-sm font-medium',
+              right
+                ? 'text-[#2f8f4e] dark:text-[#5fe08f]'
+                : 'text-[#7a4a05] dark:text-[#ffcf85]'
+            )}
+          >
+            {right
+              ? copy.right
+              : copy.wrong(WARM_UP_LETTERS[question.correct] ?? '')}
+          </p>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setPick(undefined);
+            setIndex((n) => n + 1);
+          }}
+          className="text-primary inline-flex items-center gap-1 text-sm font-medium"
+        >
+          {copy.next}
+          <ArrowRight className="size-3.5" />
+        </button>
+      </div>
+    </div>
   );
 }
 
