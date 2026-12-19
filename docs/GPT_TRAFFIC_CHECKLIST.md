@@ -207,6 +207,19 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：一个应用一个侧边栏、全站文案自明化、法律页重写（2026-12-19 第二次，负责人授权）
+
+- 负责人原话："这个得换，怎么可以有两个侧边栏呢？还有其他你觉得需要优化的，都要进行优化。隐私政策：不要点名 DeepSeek，就说我们用 AI 提供就好了。文案优化：所有的文案都要按照自明性去优化和调整，不要有防御性的描述。"之后："提交推送，做好文档更新，发版上线。"
+- 改了什么见 PROJECT_BRIEF 同日"第二次"一条。提交 `7a22004`。
+- 和 AI 流量有关：`llms.txt` / `llms-full.txt` 去掉防御性说法，写明答案由程序验算、视频按参数调整、可下载 Manim 源码；`/about` 补上解题、练习卷和计算器；隐私政策不点名 AI 厂商。
+- 检测：`pnpm test` 728/729（唯一失败仍是 `renderer-validator` 缺 numpy）；改动文件 `tsc` 0 条；`pnpm build`、`pnpm cf:build` 通过，`(void 0)(` 为 0；security-scan 无发现。
+- Worker `8752958e-a1f7-4e2c-9f9f-7286a822ceb5`：先挂 0% 带覆盖头验证，11:47:12 UTC 切 100%。回滚：`CI= npx wrangler rollback 2d96d314-e0b3-4c3c-9d66-07fdfc861f60 --name curvg -y`。
+- 验证（0% 带覆盖头）：20 个中英文地址 200，页面里没有 DeepSeek、KIE、Gemini、GPT 字样；新版本的隐私政策有新内容，旧版本没有。浏览器（负责人账号）：`/zh/solve` 解一道例题，步骤、验算、函数图、追问按钮正常，解完把这道题删了；`/creator` 只有一个侧栏，显示"新建视频"和"最近的视频"，失败的红点；手机 390px 抽屉里同样；从侧栏点开一个测试版视频，地址带 `mode=beta`，标题、积分、"…"菜单都在。
+- 切 100% 后不带头访问 10 个地址 × 2 轮，20/20 都是 200；线上隐私政策是新文本，中文版没有 DeepSeek。
+- IndexNow：`/privacy-policy`、`/terms-of-service`、`/about` 和两篇博客（各中英文，10 个），返回 200。
+- 验证时发现（不是这次引入）：中文解题页上只有公式的题（例如 `x^2 - 5x + 6 = 0`），答案整段是英文。提示词只写了"用学生的语言回答"，没有传页面语言（`src/lib/solver/prompt.ts`）。
+- 浏览器验证的坑：`Network.setExtraHTTPHeaders` 只在本轮的 CDP 连接里有效，下一轮要重新设，否则打到的是旧版本。
+
 ## 发布记录：解题全线换 DeepSeek flash、等待交互重做（2026-12-19，负责人授权）
 
 - 负责人原话："那就全部换成DeepSeek flash 而且优化用户体验……特别是在等待的时候的一些交互。改完以后今天就发版。"
