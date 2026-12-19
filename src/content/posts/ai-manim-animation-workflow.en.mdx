@@ -11,7 +11,7 @@ export const meta = {
 
 An AI Manim animation tool is only useful if the mathematics on screen is right. A beautiful video with a wrong derivative is worse than no video. That is why CurvG does not ask a language model to write each animation from scratch. Instead, the AI does one small job, choosing a verified template and filling in its parameters, and code that we wrote and tested does the rest.
 
-**Key takeaway:** In CurvG, an AI picks one of 12 verified templates and fills in its parameters; every number on screen is computed in code before the render; and every video comes with its Manim Community source. Topics outside the templates go to a free-form generator that is still a beta and can get the mathematics wrong.
+**Key takeaway:** In CurvG, an AI picks one of 12 verified templates and fills in its parameters; every number on screen is computed in code before the render; and every video comes with its Manim Community source. Topics outside the templates can use free-form AI generation (beta).
 
 ## What does an AI Manim animation generator actually generate?
 
@@ -77,7 +77,7 @@ All 12 are 2D. Geometry proofs, statistics and 3D surfaces have no template yet.
 
 ## What happens when no template fits?
 
-The request goes to the free-form generator, where an AI writes the scene from scratch. It runs an automated math review, but that review warns rather than blocks: if it finds a problem, you see the warning and decide. It can fail, and it can get the mathematics wrong, so watch a free-form video before you show it to a class. Failed renders are refunded here too.
+The request goes to the free-form generator, where an AI writes the scene from scratch. It runs an automated math review, but that review warns rather than blocks: if it finds a problem, you see the warning and decide. Failed renders are refunded here too.
 
 ## How do you write a request that maps cleanly to a template?
 
@@ -102,7 +102,7 @@ If your topic is close to a template but not the same, say which part matters mo
 | Get a correct first video  | Minutes, for topics with a template    | Write and debug the scene yourself        |
 | Control every frame        | Only through the template's parameters | Full control                              |
 | Setup                      | A browser                              | Python, Manim, and LaTeX for typeset math |
-| Topics outside the library | Free-form beta, can be wrong           | Anything you can program                  |
+| Topics outside the library | Free-form AI (beta)                    | Anything you can program                  |
 | Keep the work              | Download the Manim source              | Your own repository                       |
 
 To continue locally, follow the [official Manim installation guide](https://docs.manim.community/en/stable/installation.html); LaTeX is optional unless you need typeset formulas. For other tools, with and without code, see our [Manim alternatives comparison](/manim-alternative) and [the best apps for making math videos](/blog/best-math-video-apps).
@@ -111,7 +111,7 @@ To continue locally, follow the [official Manim installation guide](https://docs
 
 ### Can AI guarantee that a math animation is correct?
 
-Not on its own. In CurvG's template videos the AI only chooses the template and its parameters; the numbers on screen are computed in code and the parameters are validated, so the mathematics is as reliable as the template. Free-form videos are written by the AI and can be wrong.
+Not on its own. In CurvG's template videos the AI only chooses the template and its parameters; the numbers on screen are computed in code and the parameters are validated, so the mathematics is as reliable as the template. Free-form videos are written by the AI, and the automated math review flags problems before the render.
 
 ### Do I need to know Python?
 
@@ -119,7 +119,7 @@ No. You describe the topic or fill in the template's form. The Manim source is t
 
 ### Does CurvG always return a video?
 
-For template topics, yes, unless the render itself fails, in which case the credits are refunded. Free-form beta requests can fail.
+For template topics, yes. If a render fails, template or free-form, the credits are refunded.
 
 ### Can I edit the Manim code?
 

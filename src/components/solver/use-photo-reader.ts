@@ -27,6 +27,10 @@ export type PhotoReaderCopy = {
   unsupported: string;
   /** Out of problems today, where no wall can open (the home page). */
   limit: string;
+  /** Today's photo reads are used up. */
+  dailyLimit: string;
+  /** Sent again within a few seconds. */
+  tooFast: string;
 };
 
 async function loadImage(file: File): Promise<ImageBitmap | HTMLImageElement> {
@@ -129,12 +133,18 @@ export function usePhotoReader({
           }
           return;
         }
+        // Server text is English only; show our own words for each case.
+        const photoLimit =
+          error instanceof ApiError &&
+          (error.data as { limit?: string } | undefined)?.limit === 'photo';
         setState({
           status: 'error',
           preview,
           message:
             error instanceof ApiError && error.status === 429
-              ? error.message
+              ? photoLimit
+                ? copy.dailyLimit
+                : copy.tooFast
               : copy.failed,
         });
       }

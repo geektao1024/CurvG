@@ -220,15 +220,6 @@ export interface CreatorWorkspaceCopy {
   title: string;
   subtitle: string;
   newAnimation: string;
-  curves: string;
-  workflow: string;
-  history: string;
-  historyEmpty: string;
-  openHistory: string;
-  closeSidebar: string;
-  collapseSidebar: string;
-  expandSidebar: string;
-  userCenter: string;
   credits: string;
   guestNavigation: string;
   viewPricing: string;
@@ -263,9 +254,6 @@ export interface CreatorWorkspaceCopy {
   tips: string[];
   processing: string;
   suggestionGroups: CreatorSuggestionGroup[];
-  workspaceLabel: string;
-  sectionLabel: string;
-  conversationEyebrow: string;
   userLabel: string;
   assistantLabel: string;
   conversation: string;
@@ -312,6 +300,14 @@ export interface CreatorWorkspaceCopy {
   noVideo: string;
   codeReadyTitle: string;
   codeReadyDescription: string;
+  fieldTitle: string;
+  fieldText: string;
+  layoutSingle: string;
+  layoutSideBySide: string;
+  layoutStacked: string;
+  easeLinear: string;
+  easeSmooth: string;
+  easeThereAndBack: string;
   renderQueued: string;
   codeReadyMessage: string;
   renderCompletedMessage: string;
@@ -618,72 +614,6 @@ function preferredArtifactTab(detail?: AnimationDetail): ArtifactTab {
   }
 }
 
-function WorkspaceNavigation({
-  copy,
-  collapsed = false,
-  onCreate,
-}: {
-  copy: CreatorWorkspaceCopy;
-  collapsed?: boolean;
-  onCreate: () => void;
-}) {
-  const linkClassName = cn(
-    'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-primary/40 flex h-11 items-center rounded-md text-sm transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none lg:h-9',
-    collapsed ? 'w-10 justify-center px-0' : 'w-full gap-2.5 px-2.5'
-  );
-
-  return (
-    <div className={cn('border-b p-2.5', collapsed && 'px-3')}>
-      {!collapsed && (
-        <p className="text-muted-foreground mb-2 px-2 font-mono text-[9px] tracking-[0.12em] uppercase">
-          {copy.workspaceLabel}
-        </p>
-      )}
-      <div
-        className={cn('space-y-1', collapsed && 'flex flex-col items-center')}
-      >
-        <Button
-          className={cn(
-            'curvg-btn-primary bg-foreground text-background h-11 lg:h-9',
-            collapsed
-              ? 'w-10 justify-center px-0'
-              : 'w-full justify-start px-2.5'
-          )}
-          onClick={onCreate}
-          aria-label={copy.newAnimation}
-          title={collapsed ? copy.newAnimation : undefined}
-        >
-          <Plus />
-          {!collapsed && copy.newAnimation}
-        </Button>
-        <nav
-          aria-label={copy.workspaceLabel}
-          className={cn('space-y-1', collapsed && 'flex flex-col items-center')}
-        >
-          <Link
-            href="/curves"
-            className={linkClassName}
-            aria-label={copy.curves}
-            title={collapsed ? copy.curves : undefined}
-          >
-            <LayoutGrid className="size-4 shrink-0" />
-            {!collapsed && <span>{copy.curves}</span>}
-          </Link>
-          <Link
-            href="/#workflow"
-            className={linkClassName}
-            aria-label={copy.workflow}
-            title={collapsed ? copy.workflow : undefined}
-          >
-            <ListTree className="size-4 shrink-0" />
-            {!collapsed && <span>{copy.workflow}</span>}
-          </Link>
-        </nav>
-      </div>
-    </div>
-  );
-}
-
 function GuestWorkspaceHeader({ copy }: { copy: CreatorWorkspaceCopy }) {
   return (
     <header className="bg-background relative z-40 shrink-0 border-b">
@@ -723,56 +653,29 @@ function GuestWorkspaceHeader({ copy }: { copy: CreatorWorkspaceCopy }) {
   );
 }
 
-function HistoryList({
-  items,
-  selectedId,
+/**
+ * Rename and delete for the open video, in the workspace header. The list of
+ * videos lives in the app sidebar: one sidebar for the whole app
+ * (docs/NAVIGATION.md §3), so this page draws no panel of its own.
+ */
+function AnimationActions({
   copy,
-  locale,
-  onSelect,
+  animation,
   onRename,
   onDelete,
-  collapsed = false,
 }: {
-  items: AnimationSummary[];
-  selectedId?: string;
   copy: CreatorWorkspaceCopy;
-  locale: string;
-  onSelect: (id: string) => void;
+  animation: { id: string; title: string };
   onRename: (id: string, title: string) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
-  collapsed?: boolean;
 }) {
-  const [editingId, setEditingId] = useState<string>();
+  const [renameOpen, setRenameOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [renameError, setRenameError] = useState<string>();
-  const [renamingId, setRenamingId] = useState<string>();
-  const [deleteTarget, setDeleteTarget] = useState<AnimationSummary>();
-  const [deleting, setDeleting] = useState(false);
-  const renameInputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!editingId) return;
-    const frame = requestAnimationFrame(() => {
-      renameInputRef.current?.focus();
-      renameInputRef.current?.select();
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [editingId]);
-
-  function beginRename(item: AnimationSummary) {
-    setEditingId(item.id);
-    setDraftTitle(item.title);
-    setRenameError(undefined);
-  }
-
-  function cancelRename() {
-    if (renamingId) return;
-    setEditingId(undefined);
-    setDraftTitle('');
-    setRenameError(undefined);
-  }
-
-  async function submitRename(item: AnimationSummary) {
+  async function submitRename() {
     const title = draftTitle.replace(/\s+/g, ' ').trim();
     if (!title) {
       setRenameError(copy.renameEmpty);
@@ -782,278 +685,161 @@ function HistoryList({
       setRenameError(copy.renameTooLong);
       return;
     }
-    if (title === item.title) {
-      cancelRename();
+    if (title === animation.title) {
+      setRenameOpen(false);
       return;
     }
-
-    setRenamingId(item.id);
-    setRenameError(undefined);
+    setBusy(true);
     try {
-      await onRename(item.id, title);
-      setEditingId(undefined);
-      setDraftTitle('');
+      await onRename(animation.id, title);
+      setRenameOpen(false);
     } catch {
-      // The mutation surfaces the localized error toast and keeps the input open.
+      // The mutation shows the error toast and keeps the dialog open.
     } finally {
-      setRenamingId(undefined);
+      setBusy(false);
     }
   }
 
   async function confirmDelete() {
-    if (!deleteTarget || deleting) return;
-    setDeleting(true);
+    setBusy(true);
     try {
-      await onDelete(deleteTarget.id);
-      setDeleteTarget(undefined);
+      await onDelete(animation.id);
+      setDeleteOpen(false);
     } catch {
-      // The mutation surfaces the localized error toast and keeps the dialog open.
+      // The mutation shows the error toast and keeps the dialog open.
     } finally {
-      setDeleting(false);
+      setBusy(false);
     }
-  }
-
-  if (collapsed) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col items-center">
-        <div className="border-b py-3">
-          <span className="text-muted-foreground flex size-9 items-center justify-center rounded-xl">
-            <History className="size-4" />
-          </span>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 py-3">
-          {items.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelect(item.id)}
-              aria-label={item.title}
-              aria-current={selectedId === item.id ? 'page' : undefined}
-              title={item.title}
-              className={cn(
-                'text-muted-foreground focus-visible:ring-primary/40 relative flex size-10 shrink-0 items-center justify-center rounded-xl border border-transparent font-mono text-[10px] transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none',
-                selectedId === item.id
-                  ? 'border-primary/25 bg-primary/8 text-primary'
-                  : 'hover:bg-accent hover:text-foreground'
-              )}
-            >
-              {String(index + 1).padStart(2, '0')}
-              <span
-                className={cn(
-                  'absolute top-1.5 right-1.5 size-1.5 rounded-full',
-                  item.status === 'completed'
-                    ? 'bg-emerald-500'
-                    : isAnimationBusy(item.status)
-                      ? 'bg-primary animate-pulse motion-reduce:animate-none'
-                      : item.status === 'failed'
-                        ? 'bg-destructive'
-                        : 'bg-muted-foreground/40'
-                )}
-              />
-            </button>
-          ))}
-        </div>
-      </div>
-    );
   }
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="border-b px-4 py-4">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <span className="text-primary border-primary/20 bg-primary/5 flex size-7 items-center justify-center rounded-full border">
-              <History className="size-3.5" />
-            </span>
-            <span>{copy.history}</span>
-          </div>
-          <p className="text-muted-foreground mt-2 pl-9 font-mono text-[10px] tracking-[0.08em] uppercase">
-            {items.length.toString().padStart(2, '0')} / {copy.workspaceLabel}
-          </p>
-        </div>
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
-          {items.length === 0 ? (
-            <p className="text-muted-foreground px-2 py-10 text-center text-sm leading-6">
-              {copy.historyEmpty}
-            </p>
-          ) : (
-            items.map((item) => (
-              <div
-                key={item.id}
-                className={cn(
-                  'group hover:border-primary/15 hover:bg-accent flex w-full items-start gap-1 rounded-md border border-transparent px-2.5 py-2.5 text-left transition-colors motion-reduce:transition-none lg:py-3',
-                  selectedId === item.id &&
-                    'border-primary/25 bg-primary/5 hover:border-primary/25 hover:bg-primary/5',
-                  editingId === item.id &&
-                    'border-primary/30 bg-background hover:bg-background'
-                )}
-              >
-                {editingId === item.id ? (
-                  <form
-                    className="min-w-0 flex-1"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      void submitRename(item);
-                    }}
-                  >
-                    <div className="flex items-center gap-1">
-                      <label className="sr-only" htmlFor={`rename-${item.id}`}>
-                        {copy.renameAnimation}
-                      </label>
-                      <Input
-                        ref={renameInputRef}
-                        id={`rename-${item.id}`}
-                        value={draftTitle}
-                        maxLength={160}
-                        disabled={renamingId === item.id}
-                        aria-invalid={!!renameError}
-                        placeholder={copy.renamePlaceholder}
-                        className="h-8 rounded-md px-2 text-sm"
-                        onChange={(event) => {
-                          setDraftTitle(event.target.value);
-                          if (renameError) setRenameError(undefined);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Escape') {
-                            event.preventDefault();
-                            cancelRename();
-                          }
-                        }}
-                      />
-                      <Button
-                        type="submit"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="text-primary size-8"
-                        disabled={renamingId === item.id}
-                        aria-label={copy.renameSave}
-                        title={copy.renameSave}
-                      >
-                        {renamingId === item.id ? (
-                          <LoaderCircle className="animate-spin motion-reduce:animate-none" />
-                        ) : (
-                          <Check />
-                        )}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        className="text-muted-foreground size-8"
-                        disabled={renamingId === item.id}
-                        onClick={cancelRename}
-                        aria-label={copy.renameCancel}
-                        title={copy.renameCancel}
-                      >
-                        <X />
-                      </Button>
-                    </div>
-                    {renameError && (
-                      <p
-                        role="alert"
-                        className="text-destructive mt-1 px-2 text-[11px]"
-                      >
-                        {renameError}
-                      </p>
-                    )}
-                  </form>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onSelect(item.id)}
-                      aria-current={selectedId === item.id ? 'page' : undefined}
-                      className="focus-visible:ring-primary/40 min-h-11 min-w-0 flex-1 rounded-sm px-0.5 text-left focus-visible:ring-2 focus-visible:outline-none lg:min-h-0"
-                    >
-                      <div className="truncate text-sm font-medium">
-                        {item.title}
-                      </div>
-                      <div className="text-muted-foreground mt-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">
-                        <span
-                          className="truncate"
-                          title={copy.statuses[item.status]}
-                        >
-                          {copy.statuses[item.status]}
-                        </span>
-                        <span className="shrink-0">
-                          {new Intl.DateTimeFormat(locale, {
-                            month: 'short',
-                            day: 'numeric',
-                          }).format(new Date(item.updatedAt))}
-                        </span>
-                      </div>
-                    </button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-xs"
-                            className="text-muted-foreground hover:text-foreground size-11 shrink-0 opacity-70 transition-opacity group-focus-within:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 motion-reduce:transition-none lg:size-8 lg:opacity-0 lg:group-hover:opacity-100"
-                            aria-label={`${copy.moreActions}: ${item.title}`}
-                          >
-                            <Ellipsis />
-                          </Button>
-                        }
-                      />
-                      <DropdownMenuContent
-                        side="right"
-                        align="start"
-                        sideOffset={6}
-                        className="min-w-36"
-                      >
-                        <DropdownMenuItem onClick={() => beginRename(item)}>
-                          <PencilLine />
-                          {copy.renameAnimation}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => setDeleteTarget(item)}
-                        >
-                          <Trash2 />
-                          {copy.deleteAnimation}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-foreground size-9 shrink-0"
+              aria-label={copy.moreActions}
+              title={copy.moreActions}
+            >
+              <Ellipsis />
+            </Button>
+          }
+        />
+        <DropdownMenuContent align="end" sideOffset={6} className="min-w-40">
+          <DropdownMenuItem
+            onClick={() => {
+              setDraftTitle(animation.title);
+              setRenameError(undefined);
+              setRenameOpen(true);
+            }}
+          >
+            <PencilLine />
+            {copy.renameAnimation}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 />
+            {copy.deleteAnimation}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
       <Dialog
-        open={!!deleteTarget}
+        open={renameOpen}
         onOpenChange={(open) => {
-          if (!open && !deleting) setDeleteTarget(undefined);
+          if (!busy) setRenameOpen(open);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitRename();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{copy.renameAnimation}</DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-1.5">
+              <label className="sr-only" htmlFor={`rename-${animation.id}`}>
+                {copy.renameAnimation}
+              </label>
+              <Input
+                id={`rename-${animation.id}`}
+                value={draftTitle}
+                maxLength={160}
+                disabled={busy}
+                autoFocus
+                aria-invalid={!!renameError}
+                placeholder={copy.renamePlaceholder}
+                onChange={(event) => {
+                  setDraftTitle(event.target.value);
+                  if (renameError) setRenameError(undefined);
+                }}
+              />
+              {renameError && (
+                <p role="alert" className="text-destructive text-xs">
+                  {renameError}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => setRenameOpen(false)}
+              >
+                {copy.renameCancel}
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {busy && (
+                  <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+                )}
+                {copy.renameSave}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteOpen}
+        onOpenChange={(open) => {
+          if (!busy) setDeleteOpen(open);
         }}
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>{copy.deleteAnimation}</DialogTitle>
             <DialogDescription>
-              {copy.deleteConfirm(deleteTarget?.title || '')}
+              {copy.deleteConfirm(animation.title)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
-              disabled={deleting}
-              onClick={() => setDeleteTarget(undefined)}
+              disabled={busy}
+              onClick={() => setDeleteOpen(false)}
             >
               {copy.renameCancel}
             </Button>
             <Button
               type="button"
               variant="destructive"
-              disabled={deleting}
+              disabled={busy}
               onClick={() => void confirmDelete()}
             >
-              {deleting && (
+              {busy && (
                 <LoaderCircle className="animate-spin motion-reduce:animate-none" />
               )}
               {copy.deleteAnimation}
@@ -1065,246 +851,28 @@ function HistoryList({
   );
 }
 
-interface WorkspaceUser {
-  name?: string | null;
-  email: string;
-  image?: string | null;
-}
-
-function WorkspaceUserCenter({
+/** The balance, linked to the credits page. */
+function CreditsChip({
   copy,
-  user,
-  credits,
-  creditsLoading,
   locale,
-  collapsed = false,
+  credits,
 }: {
   copy: CreatorWorkspaceCopy;
-  user: WorkspaceUser;
-  credits?: number;
-  creditsLoading: boolean;
   locale: string;
-  collapsed?: boolean;
-}) {
-  const displayName =
-    user.name?.trim() || user.email.split('@')[0] || copy.userCenter;
-  const fallback = Array.from(displayName)[0]?.toUpperCase() || '?';
-  const creditsText =
-    creditsLoading || credits === undefined
-      ? '—'
-      : new Intl.NumberFormat(locale).format(credits);
-  const accessibleLabel = `${copy.userCenter} · ${displayName} · ${creditsText} ${copy.credits}`;
-
-  if (collapsed) {
-    return (
-      <div className="shrink-0 border-t p-2">
-        <Link
-          href="/settings"
-          aria-label={accessibleLabel}
-          title={accessibleLabel}
-          className="hover:bg-accent focus-visible:ring-primary/40 flex min-h-14 flex-col items-center justify-center gap-1 rounded-md transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
-        >
-          <Avatar className="size-7 rounded-lg after:rounded-lg">
-            <AvatarImage src={user.image || undefined} alt={displayName} />
-            <AvatarFallback className="rounded-lg text-[10px]">
-              {fallback}
-            </AvatarFallback>
-          </Avatar>
-          <span
-            className={cn(
-              'text-muted-foreground flex max-w-10 items-center gap-1 font-mono text-[9px] leading-none tabular-nums',
-              creditsLoading && 'animate-pulse motion-reduce:animate-none'
-            )}
-          >
-            <Coins className="size-2.5 shrink-0" />
-            <span className="truncate">{creditsText}</span>
-          </span>
-        </Link>
-      </div>
-    );
-  }
-
-  return (
-    <div className="shrink-0 border-t p-2.5">
-      <Link
-        href="/settings"
-        aria-label={accessibleLabel}
-        className="hover:bg-accent focus-visible:ring-primary/40 group grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-md px-2.5 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none"
-      >
-        <Avatar className="size-8 rounded-lg after:rounded-lg">
-          <AvatarImage src={user.image || undefined} alt={displayName} />
-          <AvatarFallback className="rounded-lg text-xs">
-            {fallback}
-          </AvatarFallback>
-        </Avatar>
-        <span className="min-w-0">
-          <span className="block truncate text-sm font-medium">
-            {displayName}
-          </span>
-          <span className="text-muted-foreground mt-0.5 block truncate font-mono text-[9px] tracking-[0.1em] uppercase">
-            {copy.userCenter}
-          </span>
-        </span>
-        <span
-          className={cn(
-            'border-border/70 bg-background text-muted-foreground group-hover:text-foreground flex max-w-20 items-center gap-1 rounded-sm border px-1.5 py-1 font-mono text-[10px] leading-none tabular-nums transition-colors',
-            creditsLoading && 'animate-pulse motion-reduce:animate-none'
-          )}
-          title={`${creditsText} ${copy.credits}`}
-        >
-          <Coins className="text-primary size-3 shrink-0" />
-          <span className="truncate">{creditsText}</span>
-        </span>
-      </Link>
-    </div>
-  );
-}
-
-function WorkspaceSidebarChrome({
-  copy,
-  history,
-  selectedId,
-  locale,
-  user,
-  credits,
-  creditsLoading,
-  collapsed,
-  historyOpen,
-  onToggleCollapsed,
-  onHistoryOpenChange,
-  onCreate,
-  onSelect,
-  onRename,
-  onDelete,
-}: {
-  copy: CreatorWorkspaceCopy;
-  history: AnimationSummary[];
-  selectedId?: string;
-  locale: string;
-  user: WorkspaceUser;
   credits?: number;
-  creditsLoading: boolean;
-  collapsed: boolean;
-  historyOpen: boolean;
-  onToggleCollapsed: () => void;
-  onHistoryOpenChange: (open: boolean) => void;
-  onCreate: () => void;
-  onSelect: (id: string) => void;
-  onRename: (id: string, title: string) => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
 }) {
+  if (credits === undefined) return null;
+  const text = new Intl.NumberFormat(locale).format(credits);
   return (
-    <>
-      <aside
-        aria-label={copy.workspaceLabel}
-        className={cn(
-          'bg-muted/20 hidden shrink-0 flex-col border-r transition-[width] duration-200 motion-reduce:transition-none lg:flex',
-          collapsed ? 'w-16' : 'w-[clamp(240px,15.5vw,272px)]'
-        )}
-      >
-        <div
-          className={cn(
-            'flex h-14 shrink-0 items-center border-b px-3',
-            collapsed ? 'justify-center' : 'gap-2'
-          )}
-        >
-          {!collapsed && (
-            <Link
-              href="/"
-              className="group flex min-w-0 flex-1 items-center gap-1.5"
-            >
-              <img
-                src={envConfigs.app_logo}
-                alt=""
-                className="size-8 shrink-0 rounded-lg"
-              />
-              <span className="font-heading truncate text-xl font-semibold tracking-[0.01em]">
-                {envConfigs.app_name}
-              </span>
-            </Link>
-          )}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={onToggleCollapsed}
-            aria-label={collapsed ? copy.expandSidebar : copy.collapseSidebar}
-            title={collapsed ? copy.expandSidebar : copy.collapseSidebar}
-          >
-            {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-          </Button>
-        </div>
-
-        <WorkspaceNavigation
-          copy={copy}
-          collapsed={collapsed}
-          onCreate={onCreate}
-        />
-        <HistoryList
-          items={history}
-          selectedId={selectedId}
-          copy={copy}
-          locale={locale}
-          onSelect={onSelect}
-          onRename={onRename}
-          onDelete={onDelete}
-          collapsed={collapsed}
-        />
-        <WorkspaceUserCenter
-          copy={copy}
-          user={user}
-          credits={credits}
-          creditsLoading={creditsLoading}
-          locale={locale}
-          collapsed={collapsed}
-        />
-      </aside>
-
-      <Sheet open={historyOpen} onOpenChange={onHistoryOpenChange}>
-        <SheetContent
-          side="left"
-          showCloseButton={false}
-          className="bg-background p-0 data-[side=left]:w-[min(88vw,360px)]! motion-reduce:transition-none"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{copy.history}</SheetTitle>
-            <SheetDescription>{copy.history}</SheetDescription>
-          </SheetHeader>
-          <SheetClose
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="absolute top-1.5 right-1.5 z-10 size-11"
-                aria-label={copy.closeSidebar}
-              />
-            }
-          >
-            <X className="size-4" />
-          </SheetClose>
-          <div className="pt-14">
-            <WorkspaceNavigation copy={copy} onCreate={onCreate} />
-          </div>
-          <HistoryList
-            items={history}
-            selectedId={selectedId}
-            copy={copy}
-            locale={locale}
-            onSelect={onSelect}
-            onRename={onRename}
-            onDelete={onDelete}
-          />
-          <WorkspaceUserCenter
-            copy={copy}
-            user={user}
-            credits={credits}
-            creditsLoading={creditsLoading}
-            locale={locale}
-          />
-        </SheetContent>
-      </Sheet>
-    </>
+    <Link
+      href="/settings/credits"
+      title={`${text} ${copy.credits}`}
+      className="border-border/70 bg-background text-muted-foreground hover:text-foreground inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 font-mono text-[11px] tabular-nums transition-colors"
+    >
+      <Coins className="text-primary size-3.5" />
+      {text}
+      <span className="sr-only"> {copy.credits}</span>
+    </Link>
   );
 }
 
@@ -2506,7 +2074,7 @@ function PlanningFailureRecord({
   return (
     <div className="mt-5 border-t pt-5 text-left">
       <p className="text-muted-foreground font-mono text-[9px] tracking-[0.14em] uppercase">
-        {copy.pipelineLabel} · {copy.pipelineProcess}
+        {copy.pipelineLabel}
       </p>
       <ol className="mt-3 grid gap-2 sm:grid-cols-2">
         {pipeline.stages.map((stage) => {
@@ -2644,7 +2212,7 @@ function StatusPanel({
       queryClient.invalidateQueries({ queryKey: ['animations'] });
       toast.success(copy.canceledRender);
     },
-    onError: (error: Error) => toast.error(error.message || copy.actionFailed),
+    onError: (error: Error) => toast.error(requestFailureMessage(copy, error)),
   });
   if (
     !isAnimationBusy(detail.status) &&
@@ -3189,7 +2757,7 @@ function V2SpecificationEditor({
       accept(next);
       toast.success(copy.specSaved);
     },
-    onError: (error: Error) => toast.error(error.message || copy.actionFailed),
+    onError: (error: Error) => toast.error(requestFailureMessage(copy, error)),
   });
   const restoreMutation = useMutation({
     mutationFn: () =>
@@ -3202,7 +2770,7 @@ function V2SpecificationEditor({
       setSelectedVersion('');
       toast.success(copy.restoreSucceeded);
     },
-    onError: (error: Error) => toast.error(error.message || copy.actionFailed),
+    onError: (error: Error) => toast.error(requestFailureMessage(copy, error)),
   });
 
   function updateObject(
@@ -3285,7 +2853,7 @@ function V2SpecificationEditor({
       <section className="bg-card rounded-xl border p-4 sm:p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2 text-xs font-semibold uppercase">
-            {copy.title}
+            {copy.fieldTitle}
             <input
               value={draft.title}
               maxLength={160}
@@ -3325,9 +2893,11 @@ function V2SpecificationEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="single">single</SelectItem>
-                <SelectItem value="left|right">left | right</SelectItem>
-                <SelectItem value="top|bottom">top | bottom</SelectItem>
+                <SelectItem value="single">{copy.layoutSingle}</SelectItem>
+                <SelectItem value="left|right">
+                  {copy.layoutSideBySide}
+                </SelectItem>
+                <SelectItem value="top|bottom">{copy.layoutStacked}</SelectItem>
               </SelectContent>
             </Select>
           </label>
@@ -3352,16 +2922,8 @@ function V2SpecificationEditor({
         <section className="bg-card rounded-xl border p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm font-semibold">{copy.directorIntent}</h3>
-            <div className="flex flex-wrap gap-2">
-              <Badge variant="secondary">{draft.direction.preset}</Badge>
-              <Badge variant="outline">{draft.direction.frame}</Badge>
-              <Badge variant="outline">{draft.direction.pacing}</Badge>
-              {isAnimationSpecV4(draft) && (
-                <Badge variant="outline">
-                  {copy.cinematography}: {draft.cinematography.scene}
-                </Badge>
-              )}
-            </div>
+            {/* Internal preset and pacing ids are not shown; the frame is. */}
+            <Badge variant="outline">{draft.direction.frame}</Badge>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             {[
@@ -3450,7 +3012,7 @@ function V2SpecificationEditor({
                 </p>
               </div>
               <label className="grid gap-1.5 text-xs font-medium">
-                {object.kind === 'text' ? copy.title : copy.formulas}
+                {object.kind === 'text' ? copy.fieldText : copy.formulas}
                 <input
                   value={
                     object.kind === 'text'
@@ -3627,9 +3189,11 @@ function V2SpecificationEditor({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="linear">linear</SelectItem>
-                    <SelectItem value="smooth">smooth</SelectItem>
-                    <SelectItem value="there_and_back">there & back</SelectItem>
+                    <SelectItem value="linear">{copy.easeLinear}</SelectItem>
+                    <SelectItem value="smooth">{copy.easeSmooth}</SelectItem>
+                    <SelectItem value="there_and_back">
+                      {copy.easeThereAndBack}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </label>
@@ -3728,7 +3292,7 @@ function AnimationPreview({
       queryClient.invalidateQueries({ queryKey: ['animations'] });
       toast.success(copy.publishedGallery);
     },
-    onError: (error: Error) => toast.error(error.message || copy.actionFailed),
+    onError: (error: Error) => toast.error(requestFailureMessage(copy, error)),
   });
   useEffect(() => {
     if (fallbackObjectUrlRef.current) {
@@ -3857,7 +3421,7 @@ function AnimationPreview({
         <div className="from-primary/10 pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b to-transparent" />
 
         {detail && (
-          <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
+          <div className="absolute top-16 right-3 z-20 flex items-center gap-2 sm:top-3">
             <span
               className={cn(
                 'rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] uppercase backdrop-blur-sm',
@@ -4306,8 +3870,6 @@ export function CreatorWorkspace({
   const [mathTypeOverridden, setMathTypeOverridden] = useState(false);
   const [subject, setSubject] = useState<AnimationSubject>('general');
   const [modelValue, setModelValue] = useState(DEFAULT_CREATOR_MODEL_VALUE);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [guestDraftReady, setGuestDraftReady] = useState(false);
   const [streamingAnimationId, setStreamingAnimationId] = useState<string>();
@@ -4328,12 +3890,6 @@ export function CreatorWorkspace({
   const animationsQueryKey = ['animations', user?.id] as const;
   const modelsQueryKey = ['animation-models', user?.id] as const;
   const detailQueryKey = ['animation', user?.id, selectedId] as const;
-
-  const listQuery = useQuery({
-    queryKey: animationsQueryKey,
-    queryFn: () => apiGet<AnimationSummary[]>('/api/animations'),
-    enabled: !!user,
-  });
 
   const modelsQuery = useQuery({
     queryKey: modelsQueryKey,
@@ -4564,7 +4120,8 @@ export function CreatorWorkspace({
       ? copy.modelDeterministicFallback
       : detailModelPresetKey
         ? copy.curatedModels[detailModelPresetKey].label
-        : detail?.model;
+        : // Raw vendor model ids are never shown; product names only.
+          undefined;
 
   useEffect(() => {
     setHydrated(true);
@@ -4689,20 +4246,6 @@ export function CreatorWorkspace({
     if (!streamingAnimationId) return;
     messageEndRef.current?.scrollIntoView({ block: 'nearest' });
   }, [streamingAnimationId, streamingText]);
-
-  useEffect(() => {
-    setSidebarCollapsed(
-      window.localStorage.getItem('creator-sidebar-collapsed') === 'true'
-    );
-  }, []);
-
-  function toggleSidebar() {
-    setSidebarCollapsed((current) => {
-      const next = !current;
-      window.localStorage.setItem('creator-sidebar-collapsed', String(next));
-      return next;
-    });
-  }
 
   function persistSplitRatio(value: number) {
     window.localStorage.setItem(SPLIT_RATIO_STORAGE_KEY, String(value));
@@ -5145,11 +4688,10 @@ export function CreatorWorkspace({
     setStreamingText('');
     setPlanningPhase('understanding');
     generationStartedRef.current = false;
-    setHistoryOpen(false);
     router.replace('/creator');
   }
 
-  function selectAnimation(id: string) {
+  function showAnimation(id: string) {
     streamAbortRef.current?.abort();
     activeAnimationIdRef.current = undefined;
     setPendingAnimation(undefined);
@@ -5159,9 +4701,19 @@ export function CreatorWorkspace({
     setStreamingText('');
     setPlanningPhase('understanding');
     generationStartedRef.current = false;
-    setHistoryOpen(false);
-    router.replace(`/creator?animationId=${encodeURIComponent(id)}`);
   }
+
+  // The app sidebar opens videos by URL. Between beta videos this page stays
+  // mounted, so follow the URL when it changes underneath; the workspace's
+  // own URL updates already match `selectedId` and are skipped.
+  const urlAnimationIdRef = useRef(initialAnimationId);
+  useEffect(() => {
+    if (urlAnimationIdRef.current === initialAnimationId) return;
+    urlAnimationIdRef.current = initialAnimationId;
+    if (!initialAnimationId || initialAnimationId === selectedId) return;
+    showAnimation(initialAnimationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAnimationId]);
 
   async function rename(id: string, title: string) {
     await renameMutation.mutateAsync({ id, title });
@@ -5249,7 +4801,6 @@ export function CreatorWorkspace({
     }
   }
 
-  const history = listQuery.data ?? [];
   const workspaceStatus = detail
     ? copy.statuses[detail.status]
     : detailLoading
@@ -5327,42 +4878,8 @@ export function CreatorWorkspace({
 
   if (!selectedId) {
     return (
-      <div className="bg-background flex h-[calc(100svh-var(--app-bar-h,0px))] min-h-0 w-full overflow-hidden">
-        <WorkspaceSidebarChrome
-          copy={copy}
-          history={history}
-          selectedId={selectedId}
-          locale={locale}
-          user={user}
-          credits={creditsQuery.data?.balance}
-          creditsLoading={creditsQuery.isPending}
-          collapsed={sidebarCollapsed}
-          historyOpen={historyOpen}
-          onToggleCollapsed={toggleSidebar}
-          onHistoryOpenChange={setHistoryOpen}
-          onCreate={startNew}
-          onSelect={selectAnimation}
-          onRename={rename}
-          onDelete={remove}
-        />
+      <div className="bg-background flex min-h-[calc(100svh-var(--app-bar-h,0px))] w-full min-w-0 flex-col">
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="bg-background/95 z-30 flex h-14 shrink-0 items-center gap-3 border-b px-3 lg:hidden">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-11"
-              onClick={() => setHistoryOpen(true)}
-              aria-label={copy.openHistory}
-            >
-              <Menu />
-            </Button>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{copy.title}</div>
-              <div className="text-muted-foreground mt-0.5 truncate font-mono text-[9px] tracking-[0.12em] uppercase">
-                {copy.workspaceLabel}
-              </div>
-            </div>
-          </div>
           <Welcome
             copy={copy}
             locale={locale}
@@ -5409,64 +4926,34 @@ export function CreatorWorkspace({
 
   return (
     <div className="bg-background flex h-[calc(100svh-var(--app-bar-h,0px))] min-h-0 w-full overflow-hidden">
-      <WorkspaceSidebarChrome
-        copy={copy}
-        history={history}
-        selectedId={selectedId}
-        locale={locale}
-        user={user}
-        credits={creditsQuery.data?.balance}
-        creditsLoading={creditsQuery.isPending}
-        collapsed={sidebarCollapsed}
-        historyOpen={historyOpen}
-        onToggleCollapsed={toggleSidebar}
-        onHistoryOpenChange={setHistoryOpen}
-        onCreate={startNew}
-        onSelect={selectAnimation}
-        onRename={rename}
-        onDelete={remove}
-      />
-
       <section className="flex min-w-0 flex-1 flex-col">
-        <div className="bg-background/95 z-30 flex h-14 shrink-0 items-center gap-3 border-b px-3 md:px-5">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-11 lg:hidden"
-            onClick={() => setHistoryOpen(true)}
-            aria-label={copy.openHistory}
-          >
-            <Menu />
-          </Button>
+        <div className="bg-background/95 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 md:px-5">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="text-primary font-mono text-[9px] tracking-[0.12em] uppercase">
-                {copy.sectionLabel}
-              </span>
-              <span className="text-muted-foreground">·</span>
-              <div className="truncate text-sm font-semibold">
-                {detail?.title || copy.title}
-              </div>
-            </div>
+            <h1 className="truncate text-sm font-semibold">
+              {detail?.title || copy.title}
+            </h1>
             <div className="text-muted-foreground mt-0.5 truncate text-xs">
               {workspaceStatus}
             </div>
           </div>
-          {detail && (
+          {detail && displayedDetailModel && (
             <Badge variant="outline" className="hidden sm:inline-flex">
               {displayedDetailModel}
             </Badge>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-11 lg:hidden"
-            onClick={startNew}
-            aria-label={copy.newAnimation}
-          >
-            <Plus />{' '}
-            <span className="hidden sm:inline">{copy.newAnimation}</span>
-          </Button>
+          <CreditsChip
+            copy={copy}
+            locale={locale}
+            credits={creditsQuery.data?.balance}
+          />
+          {detail && (
+            <AnimationActions
+              copy={copy}
+              animation={{ id: detail.id, title: detail.title }}
+              onRename={rename}
+              onDelete={remove}
+            />
+          )}
         </div>
 
         <div
@@ -5490,19 +4977,6 @@ export function CreatorWorkspace({
                 </div>
               ) : (
                 <div className="w-full space-y-4 px-4 py-5 sm:px-6">
-                  <div className="flex items-center gap-3 border-b pb-4">
-                    <span className="text-primary border-primary/20 bg-primary/5 flex size-8 items-center justify-center rounded-full border">
-                      <MessageSquareText className="size-4" />
-                    </span>
-                    <div>
-                      <p className="text-muted-foreground font-mono text-[9px] tracking-[0.12em] uppercase">
-                        {copy.conversationEyebrow}
-                      </p>
-                      <h1 className="mt-0.5 text-sm font-semibold">
-                        {copy.conversation}
-                      </h1>
-                    </div>
-                  </div>
                   <div
                     className="space-y-6"
                     aria-live="polite"
@@ -5633,11 +5107,11 @@ export function CreatorWorkspace({
                     <p className="text-sm font-semibold">
                       {legacyArchive ? copy.legacyArchive : copy.entryTemplate}
                     </p>
-                    <p className="text-muted-foreground mt-1 text-xs leading-5">
-                      {legacyArchive
-                        ? copy.legacyArchive
-                        : copy.templateDescription}
-                    </p>
+                    {!legacyArchive && (
+                      <p className="text-muted-foreground mt-1 text-xs leading-5">
+                        {copy.templateDescription}
+                      </p>
+                    )}
                   </div>
                   <Button
                     type="button"

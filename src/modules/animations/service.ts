@@ -1086,6 +1086,7 @@ function toSummary(row: Chat): AnimationSummary {
   return {
     id: row.id,
     title: row.title || parts.spec?.title || parts.prompt.slice(0, 80),
+    beta: !parts.template,
     status: row.status as AnimationStatus,
     model: row.model,
     provider: row.provider,

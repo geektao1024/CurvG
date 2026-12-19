@@ -15,12 +15,14 @@ import { cn } from '@/lib/utils';
 import { isCurrent } from '@/components/site-header';
 
 /**
- * The app frame's left sidebar (docs/NAVIGATION.md §3): new problem, the
- * tools, the learning sections with the open section's pages under it,
- * recent problems, then plan, account, language and theme. Every link stays
- * inside the frame, so the content changes on the right and the sidebar
- * stays. `railed` shows only icons (56px); the drawer on phones is the full
- * sidebar with a close button.
+ * The app frame's left sidebar (docs/NAVIGATION.md §3): the page's "new"
+ * action, the tools, the learning sections with the open section's pages
+ * under it, the recent items of the current tool (problems, or videos on
+ * /creator), then plan, account, language and theme. It is the only sidebar:
+ * pages put their history here instead of drawing a second panel. Every link
+ * stays inside the frame, so the content changes on the right and the
+ * sidebar stays. `railed` shows only icons (56px); the drawer on phones is
+ * the full sidebar with a close button.
  */
 
 export type AppNavTone = 'amber' | 'blue' | 'green' | 'purple' | 'red';
@@ -40,12 +42,8 @@ export type AppNavItem = {
 
 export type AppSidebarCopy = {
   home: string;
-  newProblem: string;
   tools: string;
   learn: string;
-  recent: string;
-  recentEmpty: string;
-  deleteThread: string;
   collapse: string;
   expand: string;
   closeMenu: string;
@@ -58,7 +56,27 @@ export type AppSidebarCopy = {
   upgradeCardBody: string;
 };
 
-export type AppSidebarThread = { id: string; title: string };
+/** The top button: a new problem, or a new video on /creator. */
+export type AppSidebarPrimary = { href: string; label: string };
+
+export type AppSidebarRecentItem = {
+  id: string;
+  title: string;
+  href: string;
+  active: boolean;
+  /** A dot after the title while it is being made, or when it stopped. */
+  state?: 'busy' | 'failed';
+  stateLabel?: string;
+};
+
+export type AppSidebarRecent = {
+  heading: string;
+  empty: string;
+  items: readonly AppSidebarRecentItem[];
+  /** Set to offer a delete button on each row. */
+  onDelete?: (id: string) => void;
+  deleteLabel?: string;
+};
 
 export type AppSidebarQuota = {
   plan: string;
@@ -113,8 +131,8 @@ export function AppSidebar({
   tools,
   learn,
   pathname,
-  threads,
-  activeThreadId,
+  primary,
+  recent,
   quota,
   signedIn,
   account,
@@ -125,15 +143,14 @@ export function AppSidebar({
   onToggleRail,
   onClose,
   onUpgrade,
-  onDeleteThread,
 }: {
   copy: AppSidebarCopy;
   logo: { src: string; name: string };
   tools: readonly AppNavItem[];
   learn: readonly AppNavItem[];
   pathname: string;
-  threads: readonly AppSidebarThread[];
-  activeThreadId?: string;
+  primary: AppSidebarPrimary;
+  recent: AppSidebarRecent;
   quota?: AppSidebarQuota;
   signedIn: boolean;
   /** The user menu, or nothing for guests (they get the sign-in link). */
@@ -146,7 +163,6 @@ export function AppSidebar({
   onToggleRail: () => void;
   onClose: () => void;
   onUpgrade: () => void;
-  onDeleteThread: (id: string) => void;
 }) {
   const [manual, setManual] = useState<Record<string, boolean>>({});
   const paid = quota?.plan === 'paid';
@@ -166,10 +182,10 @@ export function AppSidebar({
           <PanelLeftOpen className="size-4" />
         </button>
         <Link
-          href="/solve"
+          href={primary.href}
           className={iconButton}
-          aria-label={copy.newProblem}
-          title={copy.newProblem}
+          aria-label={primary.label}
+          title={primary.label}
         >
           <Plus className="size-4" />
         </Link>
@@ -351,12 +367,12 @@ export function AppSidebar({
 
       <div className="shrink-0 px-2">
         <Link
-          href="/solve"
+          href={primary.href}
           onClick={onClose}
           className={cn(row, 'bg-muted/70 hover:bg-muted font-medium')}
         >
           <Plus className="size-4" />
-          {copy.newProblem}
+          {primary.label}
         </Link>
       </div>
 
@@ -372,42 +388,54 @@ export function AppSidebar({
         <ul>{learn.map(renderItem)}</ul>
 
         <p className="text-muted-foreground px-2.5 pt-3 pb-1 text-[11px] font-medium tracking-wider uppercase">
-          {copy.recent}
+          {recent.heading}
         </p>
-        {threads.length === 0 ? (
+        {recent.items.length === 0 ? (
           <p className="text-muted-foreground px-2.5 py-1 text-xs">
-            {copy.recentEmpty}
+            {recent.empty}
           </p>
         ) : (
           <ul>
-            {threads.map((thread) => {
-              const active =
-                pathname === '/solve' && thread.id === activeThreadId;
-              return (
-                <li key={thread.id} className="group relative">
-                  <Link
-                    href={`/solve?t=${thread.id}`}
-                    onClick={onClose}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'block h-9 w-full truncate rounded-lg pr-8 pl-2.5 text-left text-sm leading-9 transition-colors',
-                      active ? 'bg-muted font-medium' : 'hover:bg-muted/70'
-                    )}
-                    title={thread.title}
-                  >
-                    {thread.title}
-                  </Link>
+            {recent.items.map((item) => (
+              <li key={item.id} className="group relative">
+                <Link
+                  href={item.href}
+                  onClick={onClose}
+                  aria-current={item.active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-9 w-full min-w-0 items-center gap-2 rounded-lg pl-2.5 text-left text-sm transition-colors',
+                    recent.onDelete ? 'pr-8' : 'pr-2.5',
+                    item.active ? 'bg-muted font-medium' : 'hover:bg-muted/70'
+                  )}
+                  title={item.title}
+                >
+                  <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                  {item.state ? (
+                    <span
+                      className={cn(
+                        'size-1.5 shrink-0 rounded-full',
+                        item.state === 'busy'
+                          ? 'bg-primary animate-pulse motion-reduce:animate-none'
+                          : 'bg-destructive/70'
+                      )}
+                      title={item.stateLabel}
+                      aria-label={item.stateLabel}
+                      role="img"
+                    />
+                  ) : null}
+                </Link>
+                {recent.onDelete ? (
                   <button
                     type="button"
-                    onClick={() => onDeleteThread(thread.id)}
+                    onClick={() => recent.onDelete?.(item.id)}
                     className="text-muted-foreground hover:text-destructive absolute top-1/2 right-1.5 hidden size-6 -translate-y-1/2 items-center justify-center rounded group-hover:inline-flex focus-visible:inline-flex"
-                    aria-label={copy.deleteThread}
+                    aria-label={recent.deleteLabel}
                   >
                     <Trash2 className="size-3.5" />
                   </button>
-                </li>
-              );
-            })}
+                ) : null}
+              </li>
+            ))}
           </ul>
         )}
       </div>

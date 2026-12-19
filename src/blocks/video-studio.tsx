@@ -4,7 +4,6 @@ import { useSession } from '@/core/auth/client';
 import type { AnimationDetail, AnimationStatus } from '@/lib/animation';
 import { apiGet } from '@/lib/api-client';
 import { m } from '@/paraglide/messages.js';
-import { useSidebarRail } from '@/components/app-shell/app-shell-context';
 import {
   VideoStudio,
   type VideoStudioCopy,
@@ -40,9 +39,6 @@ export function CreatorPage({
   });
   const beta =
     mode === 'beta' || (!!detail.data && !detail.data.parts.template);
-  // Signed in, the beta workspace brings its own project list beside the
-  // app frame's sidebar, which steps back to its icon rail.
-  useSidebarRail(beta && !!userId);
   if (beta) {
     return (
       <CreatorWorkspace
@@ -166,6 +162,9 @@ export function CreatorPage({
     deleteVideo: m['studio.delete_video'](),
     deleteConfirm: m['studio.delete_confirm'](),
     requestFailed: m['studio.request_failed'](),
+    errorNoCredits: m['studio.error_no_credits'](),
+    errorBusy: m['studio.error_busy'](),
+    errorUnavailable: m['studio.error_unavailable'](),
     loading: m['studio.loading'](),
     statusLabels: statuses,
   };

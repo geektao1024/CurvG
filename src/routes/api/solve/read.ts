@@ -81,11 +81,12 @@ async function POST({ request }: { request: Request }) {
   const reads = await countPhotoReadsToday(viewer);
   if (reads >= PHOTO_DAILY_LIMITS[viewer.plan]) {
     return withCookie(
-      respErr(
-        'You have read enough photos for today. Type the problem instead.',
-        {
-          status: 429,
-        }
+      // `limit` lets the client show its own localized line.
+      respJson(
+        -1,
+        "You've used today's photo reads. Type the problem instead.",
+        { limit: 'photo' },
+        { status: 429 }
       ),
       setCookie
     );

@@ -26,6 +26,8 @@ export function solvePhotoCopy(): SolvePhotoCopy {
     failed: m['solve.photo_failed'](),
     unsupported: m['solve.photo_unsupported'](),
     limit: m['solve.photo_limit'](),
+    dailyLimit: m['solve.photo_daily_limit'](),
+    tooFast: m['solve.too_fast'](),
   };
 }
 
@@ -122,6 +124,7 @@ function copy(): SolveAppCopy {
     closePanel: m['solve.close_panel'](),
     showGraph: m['solve.show_graph'](),
     errorGeneric: m['solve.error'](),
+    tooFast: m['solve.too_fast'](),
     errorNotCounted: m['solve.error_not_counted'](),
     wait: {
       elapsed: (seconds) =>

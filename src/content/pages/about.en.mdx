@@ -1,3 +1,4 @@
+import { SOLVE_DAILY_LIMITS } from '@/lib/solver/types';
 import { CURVES } from '@/content/curves';
 import { publicLabs } from '@/content/labs';
 import { publicWonders } from '@/content/wonders';
@@ -6,32 +7,38 @@ export const meta = {
   title: 'About CurvG | CurvG',
   description:
     'What CurvG is, how we check the mathematics on the site, how to report a mistake, and how to reach us.',
-  updated_at: '2026-11-12',
+  updated_at: '2026-12-19',
 };
 
 ## What CurvG is
 
-CurvG is a math website for students, teachers and people who make math videos. It has four parts:
+CurvG is an AI math solver for students and teachers: it shows the steps, draws the graph and checks the answer. The site also has free tools for learning and teaching math:
+
+- **[AI math solver](/solve)**: type or photograph a problem from algebra, functions or calculus. You get clear steps, a graph you can drag, and a final answer checked by code. {SOLVE_DAILY_LIMITS.guest} problems a day free without an account, {SOLVE_DAILY_LIMITS.free} with a free account.
+- **[Practice tests](/practice-tests)**: multiple-choice practice for AP Calculus AB, AP Calculus BC and AP Precalculus, by unit or mixed, with worked steps for every answer.
+- **[Calculators](/calculators)**: derivative, integral, limit, quadratic equation, system of equations and graphing calculators, plus an interactive [unit circle](/unit-circle).
 
 - **[Interactive labs](/labs)**: {publicLabs().length} chapters of math and physics, from middle school to first-year university. You drag the board, follow the guided steps and check yourself with a short quiz. Free, and no account needed.
 - **[Math wonders](/wonders)**: {publicWonders().length} animated stories, such as [Fourier series drawn by spinning circles](/wonders/fourier-epicycles) and the [Mandelbrot set](/wonders/mandelbrot-set). Free.
 - **[Curve encyclopedia](/curves)**: {CURVES.length} curves with their equations and key values, each exportable as SVG, PNG or CSV. Free.
-- **[Video creator](/creator)**: turns a topic into a narrated video rendered with Manim Community, using one of 12 verified templates. Every account with a verified email gets 3 free preview videos (720p, watermarked); clean 1080p videos need a paid plan ([pricing](/pricing)). Every video comes with its Manim source.
+- **[Video creator](/creator)**: turns a topic into a captioned math video rendered with Manim Community, using one of 12 verified templates. Every account with a verified email gets 3 free preview videos (720p, watermarked); clean 1080p videos come with CurvG Unlimited ([pricing](/pricing)). Every video comes with its Manim source.
 
 CurvG is an independent product. Manim is an open-source project maintained by the Manim Community; CurvG is not affiliated with the Manim Community or 3Blue1Brown.
 
 ## How we check the mathematics
 
+- **AI math solver.** For most problems, code works out the final answer a second time, by substituting it back or computing it numerically. Answers that pass show "Checked"; answers that don't match ask you to double-check. Graphs are plotted by code from the formulas.
+- **Practice tests.** Every answer key is checked by a program before you see it.
 - **Labs.** The board computes every value from the formula while you drag; nothing on it is a drawing of the answer. Automated tests compile every formula and draw every board in both languages, check that quiz questions are well-formed, and check that every link on a chapter leads somewhere real.
 - **Curves.** Equations, arc lengths, areas and the other key values come from the same definition that draws the curve, and a test checks that the stated values match the curve on screen.
 - **Wonders.** Numbers in the story text, such as an error, a period or a count, are recomputed by a test, so the words cannot drift away from the animation.
-- **Template videos.** Each template is code we wrote and tested. Every number on screen (a derivative, a sum, a root, a determinant) is computed before the render. Parameters that can't be computed exactly, such as a point where the function has no derivative, are rejected with a reason before anything is spent, and the same parameters always give the same video.
-- **Free-form videos (beta).** Topics outside the templates go to an AI that writes the scene from scratch. It is checked automatically, but it can still get the mathematics wrong, and when the check finds a problem we show you the warning instead of hiding it. Watch these videos before you use them in class.
+- **Template videos.** Each template is code we wrote and tested. Every number on screen (a derivative, a sum, a root, a determinant) is computed before the render. If a parameter can't be computed exactly, such as a point where the function has no derivative, the form tells you why before you render. The same parameters always give the same video.
+- **Free-form videos (beta).** For topics outside the templates, an AI writes the scene from scratch. An automatic check reviews the math; if it finds a problem, you see the warning before you render and decide.
 - **Comparison pages.** Pages that compare tools, such as [Manim alternatives](/manim-alternative) and [the best apps for math videos](/blog/best-math-video-apps), give the month we checked each fact and link to the official source.
 
 ## Found a mistake?
 
-Email [hello@curvg.com](mailto:hello@curvg.com) with the page address and what looks wrong; a screenshot helps. We correct the page itself and change the date shown on it, so a fixed page doesn't hide that it changed.
+Email [hello@curvg.com](mailto:hello@curvg.com) with the page address and what looks wrong; a screenshot helps. We correct the page and update the date shown on it.
 
 If the problem is with your account, a payment or a video you made, sign in and use **Contact support** in Settings, or write to the same address.
 

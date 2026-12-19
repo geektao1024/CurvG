@@ -11,6 +11,8 @@ import { DataTable, type Column } from '@/components/data-table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 
+import { orderStatusLabel, paymentTypeLabel } from './-labels';
+
 type Order = {
   id: string;
   orderNo: string;
@@ -98,11 +100,15 @@ function PaymentsPage() {
     },
     {
       header: m['settings.payments.status'](),
-      cell: (o) => <Badge variant={statusVariant(o.status)}>{o.status}</Badge>,
+      cell: (o) => (
+        <Badge variant={statusVariant(o.status)}>
+          {orderStatusLabel(o.status)}
+        </Badge>
+      ),
     },
     {
       header: m['settings.payments.type'](),
-      cell: (o) => o.paymentType || '—',
+      cell: (o) => paymentTypeLabel(o.paymentType),
     },
     {
       header: m['settings.payments.provider'](),

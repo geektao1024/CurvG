@@ -25,6 +25,7 @@ import { signIn, useSession } from '@/core/auth/client';
 import { Link, useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import { pricingCatalog } from '@/config/pricing';
+import { isAnimationBusy, type AnimationSummary } from '@/lib/animation';
 import { apiDelete, apiGet, apiPost } from '@/lib/api-client';
 import type { SolveBlockReason, SolveThreadsData } from '@/lib/solver/types';
 import { m } from '@/paraglide/messages.js';
@@ -39,6 +40,8 @@ import {
   AppSidebar,
   type AppNavItem,
   type AppSidebarCopy,
+  type AppSidebarPrimary,
+  type AppSidebarRecent,
 } from '@/components/app-shell/app-sidebar';
 import { LocaleSelector } from '@/components/locale-selector';
 import type { NavLink } from '@/components/site-header';
@@ -63,6 +66,8 @@ import { siteNavLinks } from './site-nav';
  */
 
 const RAIL_KEY = 'curvg.sidebar.rail';
+/** Recent rows in the sidebar; the full list is one click away on the page. */
+const RECENT_LIMIT = 20;
 
 /** Tools first, then the learning sections; pricing is the paywall here. */
 const SECTIONS: Record<
@@ -101,12 +106,8 @@ function navItem(link: NavLink): AppNavItem | null {
 function sidebarCopy(): AppSidebarCopy {
   return {
     home: m['app.home'](),
-    newProblem: m['solve.new_problem'](),
     tools: m['solve.tools'](),
     learn: m['solve.learn'](),
-    recent: m['solve.recent'](),
-    recentEmpty: m['solve.recent_empty'](),
-    deleteThread: m['solve.delete_thread'](),
     collapse: m['solve.collapse'](),
     expand: m['solve.expand'](),
     closeMenu: m['common.nav.close_menu'](),
@@ -161,6 +162,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     pathname === '/solve' && typeof search.t === 'string'
       ? search.t
       : undefined;
+  // On the video maker the sidebar lists videos instead of problems.
+  const onCreator = pathname === '/creator';
+  const activeAnimationId =
+    onCreator && typeof search.animationId === 'string'
+      ? search.animationId
+      : undefined;
   const returnTo = location.href;
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -176,6 +183,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   const quota = threadsQuery.data?.quota;
   const signedIn = threadsQuery.data?.signedIn ?? !!user;
+  // Same key as the video studio and the beta workspace: one request, and
+  // their renames, deletes and new videos show up here at once.
+  const videosQuery = useQuery({
+    queryKey: ['animations', user?.id],
+    queryFn: () => apiGet<AnimationSummary[]>('/api/animations'),
+    enabled: onCreator && !!user,
+  });
 
   // --------------------------------------------------------------- sidebar
   const routeRail = useMatches({
@@ -290,6 +304,47 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
   const paid = quota?.plan === 'paid';
 
+  const primary: AppSidebarPrimary = onCreator
+    ? { href: '/creator', label: m['app.new_video']() }
+    : { href: '/solve', label: m['solve.new_problem']() };
+  const recent: AppSidebarRecent = onCreator
+    ? {
+        heading: m['app.recent_videos'](),
+        empty: m['app.recent_videos_empty'](),
+        items: (videosQuery.data ?? []).slice(0, RECENT_LIMIT).map((video) => ({
+          id: video.id,
+          title: video.title,
+          // Beta videos open straight in the beta workspace, without a
+          // detour through the template studio while the video loads.
+          href: video.beta
+            ? `/creator?animationId=${encodeURIComponent(video.id)}&mode=beta`
+            : `/creator?animationId=${encodeURIComponent(video.id)}`,
+          active: video.id === activeAnimationId,
+          state: isAnimationBusy(video.status)
+            ? 'busy'
+            : video.status === 'failed'
+              ? 'failed'
+              : undefined,
+          stateLabel: isAnimationBusy(video.status)
+            ? m['app.video_busy']()
+            : video.status === 'failed'
+              ? m['app.video_failed']()
+              : undefined,
+        })),
+      }
+    : {
+        heading: m['solve.recent'](),
+        empty: m['solve.recent_empty'](),
+        items: (threadsQuery.data?.threads ?? []).map((thread) => ({
+          id: thread.id,
+          title: thread.title,
+          href: `/solve?t=${thread.id}`,
+          active: pathname === '/solve' && thread.id === activeThreadId,
+        })),
+        onDelete: (id) => void deleteThread(id),
+        deleteLabel: m['solve.delete_thread'](),
+      };
+
   const sidebar = (variant: 'desktop' | 'drawer') => (
     <AppSidebar
       copy={copy}
@@ -297,8 +352,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       tools={tools}
       learn={learn}
       pathname={pathname}
-      threads={threadsQuery.data?.threads ?? []}
-      activeThreadId={activeThreadId}
+      primary={primary}
+      recent={recent}
       quota={quota}
       signedIn={signedIn}
       account={account}
@@ -309,7 +364,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       onToggleRail={toggleRail}
       onClose={() => setDrawerOpen(false)}
       onUpgrade={openUpgrade}
-      onDeleteThread={(id) => void deleteThread(id)}
     />
   );
 
@@ -317,11 +371,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     'inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium';
   const barActions = (
     <>
-      {pathname === '/solve' && activeThreadId ? (
+      {activeThreadId || activeAnimationId ? (
         <Link
-          href="/solve"
+          href={primary.href}
           className="hover:bg-muted inline-flex size-9 items-center justify-center rounded-lg"
-          aria-label={copy.newProblem}
+          aria-label={primary.label}
         >
           <Plus className="size-5" />
         </Link>

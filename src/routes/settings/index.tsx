@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { CreditCard, Key, Sparkles, TrendingUp } from 'lucide-react';
+import { CreditCard, Sparkles, TrendingUp } from 'lucide-react';
 
 import { useSession } from '@/core/auth/client';
 import { Link } from '@/core/i18n/navigation';
@@ -29,10 +29,6 @@ function DashboardPage() {
     queryKey: ['user-credits'],
     queryFn: () => apiGet<{ balance: number }>('/api/credits'),
   });
-  const { data: apiKeysData } = useQuery({
-    queryKey: ['user-apikeys'],
-    queryFn: () => apiGet<unknown[]>('/api/apikeys'),
-  });
   const { data: subscriptionData } = useQuery({
     queryKey: ['user-subscription-current'],
     queryFn: () =>
@@ -40,7 +36,6 @@ function DashboardPage() {
   });
 
   const credits = creditsData?.balance ?? null;
-  const apiKeys = apiKeysData?.length ?? null;
   const subscription = subscriptionData ?? null;
 
   const planLabel =
@@ -61,7 +56,7 @@ function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">
@@ -88,21 +83,6 @@ function DashboardPage() {
             <div className="text-2xl font-bold">{credits ?? '—'}</div>
             <p className="text-muted-foreground mt-1 text-xs">
               {m['settings.credits.description']()}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
-              {m['settings.apikeys.title']()}
-            </CardTitle>
-            <Key className="text-muted-foreground size-4" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{apiKeys ?? '—'}</div>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {m['settings.overview.apikeys_description']()}
             </p>
           </CardContent>
         </Card>

@@ -36,7 +36,7 @@ export const LLMS_PAGES: {
     path: '/creator',
     title: 'Manim AI Generator (Creator)',
     description:
-      'The video creator: pick a verified template (or let the AI pick one and fill in the parameters), adjust the parameters, render a captioned MP4 and download the Manim source. Free-form AI generation for topics without a template is a beta.',
+      'The video creator: pick a verified template (or let the AI pick one and fill in the parameters), adjust the parameters, render a captioned MP4 and download the Manim source. Topics without a template can use free-form AI generation (beta).',
   },
   {
     path: '/pricing',
@@ -48,7 +48,7 @@ export const LLMS_PAGES: {
     path: '/math-animation-tool',
     title: 'Online Math Animation Tool',
     description:
-      'Online math animation tool built on 12 verified templates: pick a template or describe a topic, set the parameters (function, range, counts, 16:9 or 9:16), and render a captioned Manim MP4 in the cloud. Covers function graphs, trigonometry and curves, calculus, and 2×2 matrix transformations; other topics go to a free-form beta.',
+      'Online math animation tool built on 12 verified templates: pick a template or describe a topic, set the parameters (function, range, counts, 16:9 or 9:16), and render a captioned Manim MP4 in the cloud. Covers function graphs, trigonometry and curves, calculus, and 2×2 matrix transformations; other topics can use free-form AI generation (beta).',
   },
   {
     path: '/free-math-video-creator',
@@ -83,12 +83,13 @@ export const LLMS_PAGES: {
     path: '/about',
     title: 'About CurvG',
     description:
-      'What CurvG is, how the mathematics on the site is checked (labs, curves, wonders, template videos, the free-form beta), how to report a mistake, and contact: hello@curvg.com.',
+      'What CurvG is, how the mathematics on the site is checked (the solver, practice tests, labs, curves, wonders and videos), how to report a mistake, and contact: hello@curvg.com.',
   },
   {
     path: '/privacy-policy',
     title: 'Privacy Policy',
-    description: 'How CurvG handles account, project, and service data.',
+    description:
+      'What CurvG collects, how it is used to solve problems and make videos, who helps run the service, and your choices.',
   },
   {
     path: '/terms-of-service',
@@ -104,9 +105,9 @@ export const LLMS_FACTS = [
   'Pricing: one paid plan, CurvG Unlimited, at $7.99 a week, $14.99 a month or $89.99 a year. It includes unlimited AI math solving (fair use: 100 problems a day) and video credits; one clean 1080p video costs 20 credits, so about 5 videos a week, 22 a month or 260 a year. Subscriptions renew automatically until cancelled in Settings → Billing.',
   'The labs, math wonders and curve encyclopedia are free and run in the browser; numbers shown on them are computed live and pinned by tests.',
   'Subjects: mathematics first; physics only where the mathematics is the subject (motion, oscillations, waves, chaos).',
-  'CurvG does not claim that AI output is automatically mathematically correct.',
+  'Solver final answers are recomputed by code where possible (substituted back or computed numerically); answers that pass are marked "Checked".',
   'The video creator shows the Manim source of every video; users can copy and download it.',
-  'Direct code editing and compilation in the browser are not currently available.',
+  'Videos are adjusted through template parameters; the Manim source can be downloaded and edited locally.',
   'Hosted cloud rendering is available; CurvG Unlimited includes render credits, and failed or canceled renders are refunded.',
   'Videos are made from verified templates (an AI picks the template and fills in the parameters; free-form AI generation is a beta). Every verified account gets 3 free preview videos (720p, watermarked); clean 1080p videos without the watermark use credits from CurvG Unlimited.',
 ];

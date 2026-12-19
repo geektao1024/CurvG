@@ -13,6 +13,8 @@ import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
+import { creditSceneLabel, creditTypeLabel } from './-labels';
+
 type CreditRow = {
   id: string;
   transactionNo: string;
@@ -84,13 +86,13 @@ function CreditsPage() {
         <Badge
           variant={r.transactionType === 'consume' ? 'secondary' : 'default'}
         >
-          {r.transactionType}
+          {creditTypeLabel(r.transactionType)}
         </Badge>
       ),
     },
     {
       header: m['settings.credits.scene'](),
-      cell: (r) => r.transactionScene || '—',
+      cell: (r) => creditSceneLabel(r.transactionScene),
     },
     {
       header: m['settings.credits.credits'](),

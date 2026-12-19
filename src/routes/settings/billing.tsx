@@ -33,6 +33,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+import { intervalLabel, subscriptionStatusLabel } from './-labels';
+
 type Subscription = {
   id: string;
   subscriptionNo: string;
@@ -171,19 +173,19 @@ function BillingPage() {
     },
     {
       header: m['settings.billing.interval'](),
-      cell: (r) =>
-        r.interval ? (
-          <span className="text-sm">
-            {r.intervalCount ? `${r.intervalCount} ` : ''}
-            {r.interval}
-          </span>
-        ) : (
-          '—'
-        ),
+      cell: (r) => (
+        <span className="text-sm">
+          {intervalLabel(r.interval, r.intervalCount)}
+        </span>
+      ),
     },
     {
       header: m['settings.billing.status'](),
-      cell: (r) => <Badge variant={statusVariant(r.status)}>{r.status}</Badge>,
+      cell: (r) => (
+        <Badge variant={statusVariant(r.status)}>
+          {subscriptionStatusLabel(r.status)}
+        </Badge>
+      ),
     },
     {
       header: m['settings.billing.amount'](),

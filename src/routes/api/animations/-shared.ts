@@ -290,7 +290,7 @@ export function parseAnimationProductionRequest(
 function kieProvider(configs: ConfigMap) {
   if (!configs.kie_api_key) {
     throw new AnimationApiError(
-      'KIE chat provider is not configured',
+      'AI provider is not configured',
       'MODEL_UNAVAILABLE',
       503
     );
@@ -307,7 +307,7 @@ function kieProvider(configs: ConfigMap) {
 function backupProvider(configs: ConfigMap) {
   if (!backupRouteConfigured(configs)) {
     throw new AnimationApiError(
-      'Backup chat provider is not configured',
+      'Backup AI provider is not configured',
       'MODEL_UNAVAILABLE',
       503
     );

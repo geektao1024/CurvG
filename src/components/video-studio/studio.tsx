@@ -158,6 +158,9 @@ export interface VideoStudioCopy {
   deleteVideo: string;
   deleteConfirm: string;
   requestFailed: string;
+  errorNoCredits: string;
+  errorBusy: string;
+  errorUnavailable: string;
   loading: string;
   statusLabels: Record<string, string>;
 }
@@ -218,10 +221,13 @@ function weeklyPlan(renderCredits: number): { price: string; videos: number } {
   };
 }
 
+/** Our own words by HTTP status: server messages are English only. */
 function failureMessage(copy: VideoStudioCopy, error: unknown): string {
-  return error instanceof ApiError && error.message
-    ? error.message
-    : copy.requestFailed;
+  if (!(error instanceof ApiError)) return copy.requestFailed;
+  if (error.status === 402) return copy.errorNoCredits;
+  if (error.status === 429) return copy.errorBusy;
+  if (error.status === 503) return copy.errorUnavailable;
+  return copy.requestFailed;
 }
 
 const upgradeHref = (back: string) =>

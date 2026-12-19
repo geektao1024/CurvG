@@ -3,7 +3,6 @@ import {
   Coins,
   CreditCard,
   Home,
-  Key,
   LayoutDashboard,
   LifeBuoy,
   Receipt,
@@ -49,12 +48,8 @@ function SettingsLayout() {
       icon: Coins,
       group,
     },
-    {
-      href: '/settings/apikeys',
-      label: m['settings.nav.apikeys'](),
-      icon: Key,
-      group,
-    },
+    // API keys stay reachable at /settings/apikeys but are not listed: no
+    // public API accepts them yet.
     {
       href: '/settings/tickets',
       label: m['settings.nav.tickets'](),

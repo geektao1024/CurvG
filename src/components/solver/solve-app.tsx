@@ -117,6 +117,8 @@ export type SolveAppCopy = {
   closePanel: string;
   showGraph: string;
   errorGeneric: string;
+  /** Sent again within a few seconds (HTTP 429 without a quota reason). */
+  tooFast: string;
   /** Under a failed answer: failures never use a free problem. */
   errorNotCounted: string;
   /** While an answer is on its way. */
@@ -336,7 +338,8 @@ export function SolveApp({
               });
             } else if (event.type === 'error') {
               setStreaming((s) =>
-                s ? { ...s, error: event.message || copy.errorGeneric } : s
+                // The server's text is English only.
+                s ? { ...s, error: copy.errorGeneric } : s
               );
             }
           }
@@ -369,13 +372,21 @@ export function SolveApp({
             startedAt: Date.now(),
             error:
               error instanceof ApiError && error.status === 429
-                ? error.message
+                ? copy.tooFast
                 : copy.errorGeneric,
           });
         }
       }
     },
-    [copy.errorGeneric, openWall, queryClient, setUrl, streaming, threadId]
+    [
+      copy.errorGeneric,
+      copy.tooFast,
+      openWall,
+      queryClient,
+      setUrl,
+      streaming,
+      threadId,
+    ]
   );
 
   // ---------------------------------------------------------- practice
@@ -439,7 +450,7 @@ export function SolveApp({
               });
             } else if (event.type === 'error') {
               setStreaming((s) =>
-                s ? { ...s, error: event.message || copy.practice.error } : s
+                s ? { ...s, error: copy.practice.error } : s
               );
             }
           }
@@ -467,13 +478,21 @@ export function SolveApp({
             startedAt: Date.now(),
             error:
               error instanceof ApiError && error.status === 429
-                ? error.message
+                ? copy.tooFast
                 : copy.practice.error,
           });
         }
       }
     },
-    [copy.practice.error, openWall, queryClient, setUrl, streaming, threadId]
+    [
+      copy.practice.error,
+      copy.tooFast,
+      openWall,
+      queryClient,
+      setUrl,
+      streaming,
+      threadId,
+    ]
   );
 
   const retryMistakes = useCallback(
