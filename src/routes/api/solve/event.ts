@@ -9,7 +9,7 @@ import { resolveSolveViewer, withCookie } from './-viewer';
 
 /**
  * POST /api/solve/event — funnel steps only the page sees (a wall shown, a
- * paywall card clicked). Names are allowlisted so this is not a write-anything
+ * paywall card clicked, a video card opened). Names are allowlisted so this is not a write-anything
  * endpoint.
  */
 const EVENTS = new Set([
@@ -25,6 +25,19 @@ const EVENTS = new Set([
   'practice_mistakes',
   'warmup_answer',
   'solve_retry',
+  // Sign-in picked the visitor's action up again.
+  'resume_question',
+  'resume_practice',
+  'resume_render',
+  'resume_checkout',
+  // The video card under an answer, and the studio.
+  'video_card_view',
+  'video_card_make',
+  'video_card_adjust',
+  'video_render',
+  'video_hd_click',
+  'video_upgrade_click',
+  'practice_another',
 ]);
 
 async function POST({ request }: { request: Request }) {

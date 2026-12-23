@@ -1,7 +1,9 @@
+import { failureCode } from '@/core/ai/solver-models';
 import { getAuth } from '@/core/auth';
 import {
   adoptGuestThreads,
   hashIp,
+  logFunnelEvent,
   type SolveViewer,
 } from '@/modules/solver/service';
 import { getAnimationAccessTier } from '@/modules/subscriptions/service';
@@ -72,4 +74,24 @@ export async function resolveSolveViewer(
 export function withCookie(response: Response, setCookie?: string): Response {
   if (setCookie) response.headers.append('Set-Cookie', setCookie);
   return response;
+}
+
+/**
+ * The main model failed and the backup took over. The visitor sees nothing,
+ * so it is written down: a run of these means DeepSeek is down or out of
+ * balance (`fallback` alerts count these rows).
+ */
+export function logFallback(
+  task: string,
+  viewer: SolveViewer,
+  info: { from: string; to: string; error: unknown }
+) {
+  console.warn(`[${task}] ${info.from} failed, falling back to ${info.to}`);
+  void logFunnelEvent({
+    name: 'model_fallback',
+    userId: viewer.userId,
+    guestId: viewer.guestId,
+    path: `/${task}`,
+    meta: { code: failureCode(info.error), from: info.from, to: info.to },
+  }).catch(() => undefined);
 }

@@ -385,12 +385,13 @@ export function labVideo(lab: Lab, lang: ContentLocale): LabVideo | undefined {
 }
 
 /**
- * The creator for this chapter: its video template already filled in when
- * a template films it exactly, otherwise the chapter's video brief.
+ * The studio with this chapter's video template already filled in, when a
+ * template films it exactly. Chapters without one offer the solver instead
+ * of a video the studio cannot make.
  */
-export function labVideoHref(lab: Lab, lang: ContentLocale): string {
+export function labVideoHref(lab: Lab): string | undefined {
   const template = LAB_VIDEO_TEMPLATES[lab.slug];
   return template
     ? templateCreatorHref(template.templateId, template.params)
-    : `/creator?prompt=${encodeURIComponent(lab.videoPrompt[lang])}`;
+    : undefined;
 }

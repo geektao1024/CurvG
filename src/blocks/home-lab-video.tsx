@@ -62,7 +62,7 @@ export function HomeLabVideo() {
             </ol>
             <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link
-                href={labVideoHref(lab, lang)}
+                href={labVideoHref(lab) ?? '/creator'}
                 className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors"
               >
                 <Sparkles className="size-4" aria-hidden />

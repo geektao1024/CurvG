@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Clapperboard, Sigma } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -12,6 +13,14 @@ import {
 import type { SolvePhotoCopy } from './solve-app';
 import { Composer } from './solve-composer';
 import { usePhotoReader } from './use-photo-reader';
+import {
+  VideoPreview,
+  type VideoPreviewCopy,
+  type VideoPreviewItem,
+} from './video-preview';
+
+/** What the box is for: an answer with steps, or a film. */
+export type HomeHeroMode = 'solve' | 'video';
 
 export type HomeSolveHeroDemo = SolutionPreviewItem & {
   /** Short type name on its button ("Derivative"). */
@@ -36,6 +45,16 @@ export type HomeSolveHeroCopy = {
   tryLabel: string;
   /** Short facts in the mono row under the buttons. */
   stats: string[];
+  /** The switch above the box, and the box in video mode. */
+  modes: Record<HomeHeroMode, string>;
+  modesLabel: string;
+  video: {
+    placeholder: string;
+    submit: string;
+    freeNote: string;
+    stats: string[];
+    preview: VideoPreviewCopy;
+  };
   preview: SolutionPreviewCopy;
   photo: SolvePhotoCopy;
 };
@@ -51,19 +70,42 @@ const useIsoLayoutEffect =
  * redrawn on every switch. The hero is as tall as its content, so the
  * worked example's heading shows below it on a laptop screen. Box, buttons and card follow one index, so what
  * is typed, what is lit and what is solved always match. Picking a button
- * puts that request in the box; Solve sends it. Interaction borrowed from
+ * puts that request in the box; Solve sends it. The switch above the box
+ * turns the same screen to films: the box asks for a video, the examples
+ * are film requests, and the card plays the film each one made. Text the
+ * visitor typed survives the switch. Interaction borrowed from
  * mathos.ai (docs/research/mathos-home-zh-2026-12-10.md); the look is
  * CurvG's paper and amber.
  */
 export function HomeSolveHero({
   copy,
   demos,
+  films,
   onSubmit,
 }: {
   copy: HomeSolveHeroCopy;
   demos: HomeSolveHeroDemo[];
-  onSubmit: (question: string, source: 'input' | 'demo' | 'photo') => void;
+  films: VideoPreviewItem[];
+  onSubmit: (
+    question: string,
+    source: 'input' | 'demo' | 'photo',
+    mode: HomeHeroMode
+  ) => void;
 }) {
+  const [mode, setMode] = useState<HomeHeroMode>('solve');
+  const video = mode === 'video';
+  const examples = useMemo(
+    () =>
+      video
+        ? films.map(({ prompt, tag, mark }) => ({ text: prompt, tag, mark }))
+        : demos.map(({ question, tag, mark }) => ({
+            text: question,
+            tag,
+            mark,
+          })),
+    [video, films, demos]
+  );
+  const prompts = useMemo(() => examples.map(({ text }) => text), [examples]);
   const [value, setValue] = useState('');
   const photo = usePhotoReader({ copy: copy.photo, onText: setValue });
   const [typing, setTyping] = useState(0);
@@ -80,7 +122,17 @@ export function HomeSolveHero({
   const lit = picked ?? (boxIdle ? typing : null);
   const pick = (i: number) => {
     setPicked(i);
-    setValue(promptText(demos[i]?.question ?? ''));
+    setValue(promptText(prompts[i] ?? ''));
+  };
+  const switchMode = (next: HomeHeroMode) => {
+    if (next === mode) return;
+    // An example belongs to its mode; typed text is the visitor's own.
+    if (picked !== null) setValue('');
+    setPicked(null);
+    setTyping(0);
+    setHolding(false);
+    if (next === 'video') photo.clear();
+    setMode(next);
   };
 
   return (
@@ -115,7 +167,37 @@ export function HomeSolveHero({
             <h1 className="text-muted-foreground mt-5 max-w-[34rem] font-sans text-base leading-relaxed font-normal text-pretty sm:text-lg">
               {copy.lead}
             </h1>
-            <div className="mt-8">
+            <div
+              role="group"
+              aria-label={copy.modesLabel}
+              className="bg-muted/60 mt-8 inline-flex rounded-full border p-1"
+            >
+              {(['solve', 'video'] as const).map((entry) => {
+                const Icon = entry === 'video' ? Clapperboard : Sigma;
+                const on = entry === mode;
+                return (
+                  <button
+                    key={entry}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => switchMode(entry)}
+                    className={cn(
+                      'inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-[color,background-color,box-shadow] duration-200',
+                      on
+                        ? 'bg-card text-foreground shadow-[0_1px_2px_rgba(29,35,33,0.08),0_4px_12px_-6px_rgba(29,35,33,0.22)]'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <Icon
+                      className={cn('size-4', on && 'text-primary')}
+                      aria-hidden
+                    />
+                    {copy.modes[entry]}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3">
               <PhotoTray
                 state={photo.state}
                 copy={copy.photo}
@@ -129,22 +211,28 @@ export function HomeSolveHero({
                 onSend={(question) =>
                   onSubmit(
                     question.trim(),
-                    photo.state.status === 'read' ? 'photo' : 'input'
+                    photo.state.status === 'read' ? 'photo' : 'input',
+                    mode
                   )
                 }
-                onPhoto={(file) => void photo.read(file)}
+                onPhoto={video ? undefined : (file) => void photo.read(file)}
                 photoLabel={copy.photo.button}
                 busy={photo.state.status === 'reading'}
                 onSendEmpty={() =>
-                  onSubmit(promptText(demos[typing]?.question ?? ''), 'demo')
+                  onSubmit(promptText(prompts[typing] ?? ''), 'demo', mode)
                 }
-                placeholder={copy.placeholder}
+                placeholder={video ? copy.video.placeholder : copy.placeholder}
                 sendLabel={copy.sendLabel}
-                submitText={copy.submit}
-                footer={<FreeNote text={copy.freeNote} />}
+                submitText={video ? copy.video.submit : copy.submit}
+                footer={
+                  <FreeNote
+                    text={video ? copy.video.freeNote : copy.freeNote}
+                  />
+                }
                 overlay={(active) => (
                   <PromptTypewriter
-                    prompts={demos.map((demo) => demo.question)}
+                    key={mode}
+                    prompts={prompts}
                     active={active}
                     onIndexChange={setTyping}
                     onHoldChange={setHolding}
@@ -158,7 +246,7 @@ export function HomeSolveHero({
               <span className="text-muted-foreground mr-1.5 shrink-0 text-xs">
                 {copy.tryLabel}
               </span>
-              {demos.map((demo, i) => {
+              {examples.map((demo, i) => {
                 const active = lit === i;
                 return (
                   <button
@@ -200,7 +288,7 @@ export function HomeSolveHero({
               })}
             </div>
             <ul className="text-muted-foreground mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs tracking-[0.04em]">
-              {copy.stats.map((stat) => (
+              {(video ? copy.video.stats : copy.stats).map((stat) => (
                 <li key={stat} className="inline-flex items-center gap-2">
                   <span className="bg-brand size-1 rounded-full" aria-hidden />
                   {stat}
@@ -209,12 +297,21 @@ export function HomeSolveHero({
             </ul>
           </div>
 
-          <SolutionPreview
-            items={demos}
-            index={shown}
-            copy={copy.preview}
-            onPick={pick}
-          />
+          {video ? (
+            <VideoPreview
+              items={films}
+              index={shown}
+              copy={copy.video.preview}
+              onPick={pick}
+            />
+          ) : (
+            <SolutionPreview
+              items={demos}
+              index={shown}
+              copy={copy.preview}
+              onPick={pick}
+            />
+          )}
         </div>
       </div>
     </section>
@@ -289,20 +386,18 @@ function RotatingWord({ words }: { words: string[] }) {
       </span>
       <svg
         key={`line-${turn}`}
-        className="text-brand pointer-events-none absolute -bottom-[0.1em] left-0 h-[0.2em] w-full overflow-visible"
+        className="curvg-underline-draw text-brand pointer-events-none absolute -bottom-[0.1em] left-0 h-[0.2em] w-full overflow-visible"
         viewBox="0 0 100 10"
         preserveAspectRatio="none"
         aria-hidden
       >
         <path
           d="M2 7 C 20 1.5, 34 2, 50 5.5 S 80 9.5, 98 3"
-          pathLength={1}
           fill="none"
           stroke="currentColor"
           strokeWidth={3}
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"
-          className="curvg-underline-draw"
         />
       </svg>
     </span>

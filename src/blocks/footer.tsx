@@ -2,10 +2,8 @@ import { CONTACT_EMAIL } from '@/config/contact';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { SiteFooter, type FooterColumn } from '@/components/site-footer';
-import { CURVE_CATEGORY_ORDER, CURVES } from '@/content/curves';
-import { chapterPath, publicSuites } from '@/content/labs';
+import { NAV_DATA } from '@/content/nav.generated';
 import { localeText } from '@/content/text';
-import { publicWonders, wonderPath } from '@/content/wonders';
 
 import { curveCategoryHref, curveCategoryLabel } from './curve-categories';
 
@@ -17,19 +15,21 @@ export function Footer() {
     {
       title: m['landing.nav.labs'](),
       links: [
-        ...publicSuites().map((suite) => ({
-          label: localeText(suite.name, lang),
-          href: chapterPath(suite, suite.chapters[0]),
-        })),
+        ...NAV_DATA.subjects
+          .flatMap((subject) => subject.suites)
+          .map((suite) => ({
+            label: localeText(suite.name, lang),
+            href: suite.href,
+          })),
         { label: m['landing.footer.all_labs'](), href: '/labs' },
       ],
     },
     {
       title: m['landing.nav.wonders'](),
       links: [
-        ...publicWonders().map((wonder) => ({
+        ...NAV_DATA.wonders.map((wonder) => ({
           label: localeText(wonder.name, lang),
-          href: wonderPath(wonder),
+          href: wonder.href,
         })),
         { label: m['landing.footer.wonders_all'](), href: '/wonders' },
       ],
@@ -37,12 +37,12 @@ export function Footer() {
     {
       title: m['landing.nav.curves'](),
       links: [
-        ...CURVE_CATEGORY_ORDER.map((category) => ({
+        ...NAV_DATA.curveCategories.map(({ category }) => ({
           label: curveCategoryLabel(category),
           href: curveCategoryHref(category),
         })),
         {
-          label: m['landing.nav.all_curves']({ count: CURVES.length }),
+          label: m['landing.nav.all_curves']({ count: NAV_DATA.curveCount }),
           href: '/curves',
         },
       ],

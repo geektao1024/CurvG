@@ -28,6 +28,7 @@ import {
   animationErrorResponse,
   parseAnimationProductionRequest,
   parseModelChoice,
+  requireFreeformEnabled,
   resolveChatProvider,
   withAnimationGenerationCapacity,
 } from '../-shared';
@@ -89,6 +90,8 @@ async function POST({
       revision: true,
     });
     const configs = await getAllConfigs();
+    // Revising by message belongs to the retired free-form generator.
+    requireFreeformEnabled(configs);
     const current =
       production.productionMode === undefined
         ? await getAnimation(session.user.id, params.id)

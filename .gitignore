@@ -77,3 +77,11 @@ package-lock.json
 # Solver eval runs (contain model output; regenerate with scripts/solver-eval/run-eval.ts)
 scripts/solver-eval/results/
 scripts/solver-eval/photos/
+
+# Competitor screenshots stay on this machine: the repo is public.
+/docs/design-references/math-gpt.org/
+/docs/design-references/mathos.ai/
+/docs/design-references/mathway.com/
+/docs/design-references/solvely.ai/
+/docs/design-references/symbolab.com/
+/docs/design-references/animg.app/1223-*

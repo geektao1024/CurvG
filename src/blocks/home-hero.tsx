@@ -3,14 +3,18 @@ import { useCallback, useMemo } from 'react';
 import { useRouter } from '@/core/i18n/navigation';
 import { apiPost } from '@/lib/api-client';
 import { homeHeroDemos, homeWorkedExample } from '@/lib/solver/home-demos';
+import { asksForVideo } from '@/lib/solver/video-request';
 import { m } from '@/paraglide/messages.js';
+import { getLocale } from '@/paraglide/runtime.js';
 import {
   HomeSolveHero,
+  type HomeHeroMode,
   type HomeSolveHeroDemo,
 } from '@/components/solver/home-solve-hero';
 import { HomeTopics, type HomeTopic } from '@/components/solver/home-topics';
 import { HomeWorkedExample } from '@/components/solver/home-worked-example';
 import { promptText } from '@/components/solver/prompt-typewriter';
+import type { VideoPreviewItem } from '@/components/solver/video-preview';
 
 import { solvePhotoCopy } from './solve-workspace';
 
@@ -20,21 +24,46 @@ const EXAMPLE_ID = 'worked-example';
 /** Math marks on the example buttons, in the order of demo_1..5. */
 const DEMO_MARKS = ['∫', '=', 'f′', '<', 'lim'];
 
-/** Log the home hand-off, then continue in /solve with the question. */
+/**
+ * Films rendered from exactly these requests: each prompt is its template's
+ * default, so the card shows what the box asks for. In the order of
+ * video_1..5.
+ */
+const FILMS = [
+  ['unit-circle-trig', 'sin'],
+  ['riemann-sum', '∑'],
+  ['derivative-tangent', 'f′'],
+  ['taylor-series', 'Tₙ'],
+  ['linear-transformation', 'Ax'],
+] as const;
+
+/**
+ * Log the home hand-off, then continue in the solver, or in the studio when
+ * the visitor chose a video or their text asks for one ("make an animation
+ * of…" gets nothing useful from a solver).
+ */
 function useHomeSubmit() {
   const router = useRouter();
   return useCallback(
     (
       question: string,
-      source: 'input' | 'demo' | 'example' | 'topic' | 'photo'
+      source: 'input' | 'demo' | 'example' | 'topic' | 'photo',
+      mode: HomeHeroMode = 'solve'
     ) => {
       if (!question) return;
+      const toStudio =
+        mode === 'video' || (source === 'input' && asksForVideo(question));
       void apiPost('/api/solve/event', {
         name: 'home_submit',
         path: '/',
-        meta: { source },
+        meta: { source, to: toStudio ? 'creator' : 'solve' },
       }).catch(() => undefined);
-      router.push(`/solve?q=${encodeURIComponent(question)}`);
+      router.push(
+        toStudio
+          ? // The studio's `prompt` stops at 600 characters.
+            `/creator?prompt=${encodeURIComponent(question.slice(0, 600))}`
+          : `/solve?q=${encodeURIComponent(question)}`
+      );
     },
     [router]
   );
@@ -98,6 +127,23 @@ export function HomeHero() {
       timeline: graphs[i].timeline,
     }));
   }, []);
+  const films = useMemo<VideoPreviewItem[]>(() => {
+    const lang = getLocale() === 'zh' ? 'zh' : 'en';
+    const copy = [
+      [m['home.solve.video_1'](), m['home.solve.video_1_tag']()],
+      [m['home.solve.video_2'](), m['home.solve.video_2_tag']()],
+      [m['home.solve.video_3'](), m['home.solve.video_3_tag']()],
+      [m['home.solve.video_4'](), m['home.solve.video_4_tag']()],
+      [m['home.solve.video_5'](), m['home.solve.video_5_tag']()],
+    ];
+    return copy.map(([prompt, tag], i) => ({
+      prompt,
+      tag,
+      mark: FILMS[i][1],
+      src: `/media/video-templates/${FILMS[i][0]}-${lang}.mp4`,
+      poster: `/video-templates/${FILMS[i][0]}-${lang}.webp`,
+    }));
+  }, []);
   const words = useMemo(() => m['home.solve.title_words']().split('|'), []);
   return (
     <HomeSolveHero
@@ -113,6 +159,23 @@ export function HomeHero() {
         tryLabel: m['home.solve.try_label'](),
         stats: m['home.solve.stats']().split('|'),
         photo: solvePhotoCopy(),
+        modesLabel: m['home.solve.modes_label'](),
+        modes: {
+          solve: m['home.solve.mode_solve'](),
+          video: m['home.solve.mode_video'](),
+        },
+        video: {
+          placeholder: m['home.solve.video_placeholder'](),
+          submit: m['home.solve.video_submit'](),
+          freeNote: m['home.solve.video_free_note'](),
+          stats: m['home.solve.video_stats']().split('|'),
+          preview: {
+            label: m['home.solve.video_label'](),
+            tabs: m['home.solve.video_tabs'](),
+            badge: m['home.solve.video_badge'](),
+            facts: m['home.solve.video_facts']().split('|'),
+          },
+        },
         preview: {
           label: m['home.solve.example_question_label'](),
           tabs: m['home.solve.preview_tabs'](),
@@ -122,6 +185,7 @@ export function HomeHero() {
         },
       }}
       demos={demos}
+      films={films}
       onSubmit={submit}
     />
   );

@@ -720,6 +720,15 @@ export function getSettings(): Setting[] {
       tab: 'email',
       defaultValue: 'resend',
     },
+    {
+      name: 'alert_email',
+      title: 'Alert Email',
+      type: 'text',
+      placeholder: 'ops@example.com',
+      tip: 'Gets an email when solving, practice tests, photo reading or video renders keep failing. Empty: the super admins.',
+      group: 'email_general',
+      tab: 'email',
+    },
 
     // ─── Email / Resend ──────────────────────────────────────────────
     {
@@ -977,6 +986,15 @@ export function getSettings(): Setting[] {
       placeholder: '3',
       tip: 'Verified accounts render this many videos free at 720p with a watermark; 0 turns free previews off. HD (1080p, no watermark) always costs credits.',
       defaultValue: '3',
+      group: 'animation_renderer',
+      tab: 'ai',
+    },
+    {
+      name: 'animation_freeform_enabled',
+      title: 'Free-form generation (retired)',
+      type: 'switch',
+      tip: 'Off since 2026-12-23: videos come from verified templates. Turn on only to test the old generator through the API.',
+      defaultValue: 'false',
       group: 'animation_renderer',
       tab: 'ai',
     },

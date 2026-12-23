@@ -2,20 +2,13 @@ import { createFileRoute } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
-import {
-  breadcrumbJsonLd,
-  localizedLinks,
-  localizedUrl,
-  serializeJsonLd,
-  socialMeta,
-} from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { SitePage } from '@/blocks/site-page';
 import { PageHero } from '@/components/page-hero';
 import { WonderCard } from '@/components/wonder-card';
 import { localeText } from '@/content/text';
-import { publicWonders, wonderOgImage, wonderPath } from '@/content/wonders';
+import { publicWonders, wonderPath } from '@/content/wonders';
 
 /**
  * /wonders hub. The whole page sits under `.dark` so the section reads as a
@@ -89,69 +82,13 @@ function WondersIndexPage() {
 }
 
 export const Route = createFileRoute('/(app)/wonders/')({
-  loader: () => {
+  // The content is loaded here, not imported at the top: what a route file
+  // imports for its loader or head ships with every page of the site.
+  loader: async () => {
     const locale = getLocale();
-    const opts = { locale: locale as never };
-    return {
-      locale,
-      title: m['wonders.index.meta_title']({}, opts),
-      description: m['wonders.index.meta_description']({}, opts),
-    };
+    const { wondersIndexHead } = await import('./-wonders-index-head');
+    return { locale, head: wondersIndexHead(locale) };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return {};
-    const { locale, title, description } = loaderData;
-    const seo = localizedLinks({ path: '/wonders', locale });
-    const lang = locale === 'zh' ? 'zh' : 'en';
-    const collection = {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: title,
-      description,
-      url: seo.canonical,
-      hasPart: publicWonders().map((wonder) => ({
-        '@type': 'LearningResource',
-        name: localeText(wonder.question, lang),
-        url: localizedUrl(wonderPath(wonder), locale),
-      })),
-    };
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...socialMeta({
-          title,
-          description,
-          url: seo.canonical,
-          image: wonderOgImage(publicWonders()[0], lang),
-        }),
-      ],
-      links: seo.links,
-      scripts: [
-        {
-          type: 'application/ld+json',
-          children: serializeJsonLd([
-            breadcrumbJsonLd(
-              [
-                {
-                  name: m['common.nav.home']({}, { locale: locale as never }),
-                  path: '/',
-                },
-                {
-                  name: m['wonders.breadcrumb'](
-                    {},
-                    { locale: locale as never }
-                  ),
-                  path: '/wonders',
-                },
-              ],
-              locale
-            ),
-            collection,
-          ]),
-        },
-      ],
-    };
-  },
+  head: ({ loaderData }) => loaderData?.head ?? {},
   component: WondersIndexPage,
 });

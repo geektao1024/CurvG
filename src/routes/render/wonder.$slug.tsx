@@ -240,9 +240,10 @@ export const Route = createFileRoute('/render/wonder/$slug')({
     aspect: search.aspect === 'portrait' ? 'portrait' : 'landscape',
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ params, deps }) => {
-    const wonder = getWonder(params.slug);
-    if (!wonder?.film) throw notFound();
+  // Loaded here so the wonders do not ship with every page.
+  loader: async ({ params, deps }) => {
+    const wonders = await import('@/content/wonders');
+    if (!wonders.getWonder(params.slug)?.film) throw notFound();
     return {
       slug: params.slug,
       lang: deps.lang as ContentLocale,

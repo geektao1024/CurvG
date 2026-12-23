@@ -1,13 +1,14 @@
 /**
  * The video studio (/creator): pick or describe a topic → adjust the
  * template's parameters against an instant sketch → render → watch,
- * download, export in HD. One page, three states, no chat. The beta
- * free-form generator lives behind /creator?mode=beta.
+ * download, export in HD. One page, three states, no chat. Videos of the
+ * retired free-form generator still play here.
  *
- * Conversion is part of the flow, not a wall: the plan pill says what the
- * next render costs, the CTA names it, a finished preview offers HD in one
- * click, and running out of free previews turns the CTA into an upgrade
- * that returns here.
+ * Conversion is part of the flow, not a wall: guests match and sketch their
+ * film first and sign in only to render it, and the render then starts by
+ * itself; the CTA names what the next render costs; a finished preview
+ * offers HD in one click; upgrades open the paywall in place and come back
+ * to the same video.
  */
 
 import {
@@ -29,7 +30,6 @@ import {
   Copy,
   Download,
   Film,
-  FlaskConical,
   LoaderCircle,
   Monitor,
   PencilLine,
@@ -45,7 +45,7 @@ import {
 import { toast } from 'sonner';
 
 import { useSession } from '@/core/auth/client';
-import { Link, useRouter } from '@/core/i18n/navigation';
+import { useRouter } from '@/core/i18n/navigation';
 import { pricingCatalog } from '@/config/pricing';
 import {
   isAnimationBusy,
@@ -54,6 +54,8 @@ import {
   type AnimationSummary,
 } from '@/lib/animation';
 import { apiDelete, ApiError, apiGet, apiPost } from '@/lib/api-client';
+import { takePending } from '@/lib/pending-action';
+import type { SolveBlockReason } from '@/lib/solver/types';
 import { cn } from '@/lib/utils';
 import {
   buildVideoTemplate,
@@ -62,6 +64,7 @@ import {
   VIDEO_TEMPLATES,
   type BuiltVideoTemplate,
 } from '@/lib/video-templates';
+import { templateCreatorHref } from '@/lib/video-templates/href';
 import type {
   TemplateCategory,
   TemplateFrame,
@@ -72,6 +75,11 @@ import type {
   TemplateTheme,
   VideoTemplate,
 } from '@/lib/video-templates/types';
+import {
+  useAppShell,
+  type WallContext,
+} from '@/components/app-shell/app-shell-context';
+import { trackSolveEvent as track } from '@/components/solver/track';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -92,7 +100,6 @@ export interface VideoStudioCopy {
   composerPlaceholder: string;
   matchButton: string;
   matching: string;
-  betaLink: string;
   valueProps: [string, string, string];
   galleryTitle: string;
   galleryAll: string;
@@ -104,8 +111,10 @@ export interface VideoStudioCopy {
   confidence: Record<'high' | 'medium' | 'low', string>;
   noMatchTitle: string;
   noMatchBody: string;
-  betaButton: string;
-  betaHint: string;
+  /** Before the nearest templates. */
+  noMatchNearest: string;
+  /** The same text, answered step by step by the solver. */
+  noMatchSolve: string;
   alternativesLabel: string;
   templateLabel: string;
   paramsTitle: string;
@@ -123,7 +132,7 @@ export interface VideoStudioCopy {
   invalidExpression: string;
   ctaFree: (left: number) => string;
   ctaHd: (credits: number) => string;
-  ctaSignIn: string;
+  ctaGuest: string;
   ctaUpgrade: string;
   creating: string;
   costFree: string;
@@ -162,6 +171,13 @@ export interface VideoStudioCopy {
   errorBusy: string;
   errorUnavailable: string;
   loading: string;
+  /** Videos made by the retired free-form generator. */
+  legacy: {
+    note: string;
+    unfinishedTitle: string;
+    unfinishedBody: string;
+    remake: string;
+  };
   statusLabels: Record<string, string>;
 }
 
@@ -230,8 +246,12 @@ function failureMessage(copy: VideoStudioCopy, error: unknown): string {
   return copy.requestFailed;
 }
 
-const upgradeHref = (back: string) =>
-  `/pricing?return=${encodeURIComponent(back)}`;
+/** 402 with a `reason` opens a wall, like the solver's. */
+function blockReason(error: unknown): SolveBlockReason | undefined {
+  return error instanceof ApiError
+    ? (error.data as { reason?: SolveBlockReason } | undefined)?.reason
+    : undefined;
+}
 
 /* ─────────────────────────── small pieces ─────────────────────────── */
 
@@ -348,12 +368,14 @@ function PlanPill({
   signedIn,
   catalog,
   balance,
+  onUpgrade,
   onOpenVideos,
 }: {
   copy: VideoStudioCopy;
   signedIn: boolean;
   catalog?: AnimationModelCatalog;
   balance?: number;
+  onUpgrade: () => void;
   onOpenVideos: () => void;
 }) {
   if (!signedIn) return null;
@@ -371,12 +393,13 @@ function PlanPill({
         <span className="text-muted-foreground">·</span>
         {copy.credits(balance ?? 0)}
       </span>
-      <Link
-        href={upgradeHref('/creator')}
+      <button
+        type="button"
+        onClick={onUpgrade}
         className="text-primary text-xs font-semibold hover:underline"
       >
         {copy.upgrade}
-      </Link>
+      </button>
       <Button
         type="button"
         variant="outline"
@@ -539,6 +562,100 @@ function RenderProgress({
   );
 }
 
+/* ─────────────────────── free-form videos (retired) ─────────────────────── */
+
+/**
+ * A video made by the free-form generator, retired on 2026-12-23. A finished
+ * one plays, downloads and exports in HD as before; an unfinished one offers
+ * its own request to the template matcher.
+ */
+function LegacyVideo({
+  copy,
+  detail,
+  canPayHd,
+  renderCredits,
+  exporting,
+  onExport,
+  onUpgrade,
+  onRemake,
+}: {
+  copy: VideoStudioCopy;
+  detail: AnimationDetail;
+  canPayHd: boolean;
+  renderCredits: number;
+  exporting: boolean;
+  onExport: () => void;
+  onUpgrade: () => void;
+  onRemake: (prompt: string) => void;
+}) {
+  const { videoUrl, thumbnailUrl } = detail.parts;
+  const asked =
+    detail.messages.find((message) => message.role === 'user')?.content ||
+    detail.title;
+  if (detail.status !== 'completed' || !videoUrl) {
+    return (
+      <div className="bg-card mx-auto max-w-xl rounded-2xl border p-6 text-center sm:p-8">
+        <span className="bg-muted text-muted-foreground mx-auto flex size-11 items-center justify-center rounded-full">
+          <Film className="size-5" />
+        </span>
+        <h1 className="curvg-heading mt-4 text-xl">
+          {copy.legacy.unfinishedTitle}
+        </h1>
+        <p className="text-muted-foreground mt-2 text-sm leading-6">
+          {copy.legacy.unfinishedBody}
+        </p>
+        <p className="bg-muted/50 mt-4 line-clamp-3 rounded-xl border px-4 py-3 text-left text-sm">
+          {asked}
+        </p>
+        <Button
+          type="button"
+          className="mt-5 h-10"
+          onClick={() => onRemake(asked.slice(0, 2000))}
+        >
+          <Wand2 /> {copy.legacy.remake}
+        </Button>
+      </div>
+    );
+  }
+  const preview = detail.parts.render?.delivery === 'preview';
+  return (
+    <div className="mx-auto max-w-4xl space-y-4">
+      <div className="aspect-video overflow-hidden rounded-xl border bg-black shadow-sm">
+        <video
+          key={videoUrl}
+          src={videoUrl}
+          poster={thumbnailUrl}
+          controls
+          playsInline
+          className="size-full"
+        />
+      </div>
+      <h1 className="curvg-heading text-xl">{detail.title}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={`${videoUrl}${videoUrl.includes('?') ? '&' : '?'}download=1`}
+          className="border-input bg-background hover:bg-muted inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium"
+        >
+          <Download className="size-4" /> {copy.download}
+        </a>
+        {preview ? (
+          <Button
+            type="button"
+            size="sm"
+            className="h-9"
+            disabled={exporting}
+            onClick={canPayHd ? onExport : onUpgrade}
+          >
+            {exporting ? <LoaderCircle className="animate-spin" /> : <Film />}{' '}
+            {canPayHd ? copy.exportHd(renderCredits) : copy.upsellCta}
+          </Button>
+        ) : null}
+        <p className="text-muted-foreground text-xs">{copy.legacy.note}</p>
+      </div>
+    </div>
+  );
+}
+
 /* ─────────────────────────── the studio ─────────────────────────── */
 
 export function VideoStudio({
@@ -559,6 +676,7 @@ export function VideoStudio({
 }) {
   const locale: TemplateLocale = rawLocale.startsWith('zh') ? 'zh' : 'en';
   const router = useRouter();
+  const shell = useAppShell();
   const queryClient = useQueryClient();
   const { data: session, isPending: sessionPending } = useSession();
   const user = session?.user;
@@ -629,6 +747,14 @@ export function VideoStudio({
   const freeLeft = catalog?.freePreviews ?? 0;
   const canPayHd = renderCredits === 0 || (balance ?? 0) >= renderCredits;
 
+  const openWall = (reason: SolveBlockReason, context: WallContext) =>
+    shell?.openWall(reason, context);
+  /** The paywall in place; payment comes back to `returnTo`. */
+  const upgrade = (from: 'video' | 'hd', returnTo: string) => {
+    track('video_upgrade_click', { from });
+    openWall('UPGRADE_REQUIRED', { from, returnTo });
+  };
+
   const refreshAccount = () => {
     queryClient.invalidateQueries({ queryKey: ['animation-models'] });
     queryClient.invalidateQueries({ queryKey: ['user-credits', 'balance'] });
@@ -685,15 +811,29 @@ export function VideoStudio({
         });
       }
     },
-    onError: (error) => toast.error(failureMessage(copy, error)),
+    onError: (error, text) => {
+      const reason = blockReason(error);
+      if (reason) {
+        openWall(reason, {
+          from: 'video',
+          item: text,
+          // The text is in the link: it is matched on the way back.
+          returnTo: `/creator?prompt=${encodeURIComponent(text.slice(0, 600))}`,
+        });
+        return;
+      }
+      toast.error(failureMessage(copy, error));
+    },
   });
 
-  // Arriving with a topic (a lab chapter's brief): match it once, signed in.
+  // Arriving with a topic (the home page box, a problem from the solver, a
+  // lab chapter's brief): match it once.
   const autoMatched = useRef(false);
   useEffect(() => {
     if (
       autoMatched.current ||
-      !signedIn ||
+      !hydrated ||
+      sessionPending ||
       !initialPrompt?.trim() ||
       draft ||
       initialAnimationId
@@ -702,18 +842,12 @@ export function VideoStudio({
     autoMatched.current = true;
     matchMutation.mutate(initialPrompt.trim());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signedIn]);
+  }, [hydrated, sessionPending]);
 
-  function submitPrompt(event?: FormEvent) {
+  function submitPrompt(event?: FormEvent, value = prompt) {
     event?.preventDefault();
-    const text = prompt.trim();
+    const text = value.trim();
     if (!text || matchMutation.isPending) return;
-    if (!signedIn) {
-      router.push(
-        `/sign-in?callbackUrl=${encodeURIComponent(`/creator?prompt=${encodeURIComponent(text)}`)}`
-      );
-      return;
-    }
     matchMutation.mutate(text);
   }
 
@@ -811,19 +945,55 @@ export function VideoStudio({
   });
 
   function render() {
-    if (!draft || !evaluation?.built) return;
+    if (!draft || !template || !evaluation?.built) return;
+    const { params } = evaluation.built;
+    track('video_render', { template: draft.templateId, signedIn });
     if (!signedIn) {
-      router.push(
-        `/sign-in?callbackUrl=${encodeURIComponent(`/creator?template=${draft.templateId}&params=${encodeURIComponent(JSON.stringify(evaluation.built.params))}`)}`
-      );
+      openWall('SIGN_IN_REQUIRED', {
+        from: 'video',
+        item: template.title[locale],
+        pending: {
+          kind: 'render',
+          render: {
+            templateId: draft.templateId,
+            params,
+            frame: draft.frame,
+            theme: draft.theme,
+            prompt: draft.prompt,
+          },
+        },
+        returnTo: templateCreatorHref(draft.templateId, params),
+      });
       return;
     }
-    createMutation.mutate({ ...draft, params: evaluation.built.params });
+    createMutation.mutate({ ...draft, params });
   }
 
-  // A non-template video opens in the beta workspace (the page block routes
-  // it there from the same query); show nothing in between.
-  if (animationId && detail && !detail.parts.template) return null;
+  // "Make this video" was pressed before arriving (under an answer, or
+  // before signing in): start it now, but only while it is a free preview.
+  // Credits are never spent without a click on a button that names them.
+  const resumed = useRef(false);
+  const accountReady = signedIn && !!catalog && balance !== undefined;
+  useEffect(() => {
+    if (resumed.current || !accountReady || animationId || !initialTemplate)
+      return;
+    resumed.current = true;
+    const saved = takePending('render')?.render;
+    const target = saved && getVideoTemplate(saved.templateId);
+    if (!saved || !target || target.id !== initialTemplate.templateId) return;
+    const next: Draft = {
+      templateId: target.id,
+      values: toFormValues({ ...defaults(target), ...saved.params }),
+      frame: saved.frame ?? '16:9',
+      theme: saved.theme ?? 'paper',
+      prompt: saved.prompt,
+    };
+    setDraft(next);
+    if (canPayHd || freeLeft <= 0) return;
+    track('resume_render', { template: target.id });
+    createMutation.mutate({ ...next, params: saved.params });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountReady]);
 
   const backTo = animationId
     ? `/creator?animationId=${animationId}`
@@ -842,6 +1012,7 @@ export function VideoStudio({
         signedIn={signedIn}
         catalog={catalog}
         balance={balance}
+        onUpgrade={() => upgrade('hd', backTo)}
         onOpenVideos={() => setVideosOpen(true)}
       />
     </div>
@@ -857,7 +1028,25 @@ export function VideoStudio({
         </div>
       );
     }
-    const state = detail.parts.template!;
+    const state = detail.parts.template;
+    if (!state) {
+      return (
+        <LegacyVideo
+          copy={copy}
+          detail={detail}
+          canPayHd={canPayHd}
+          renderCredits={renderCredits}
+          exporting={renderMutation.isPending}
+          onExport={() => renderMutation.mutate('hd')}
+          onUpgrade={() => upgrade('hd', backTo)}
+          onRemake={(text) => {
+            setPrompt(text);
+            openAnimation(undefined);
+            submitPrompt(undefined, text);
+          }}
+        />
+      );
+    }
     const stateTemplate = getVideoTemplate(state.id);
     let resultPreview: TemplatePreview | undefined;
     try {
@@ -916,12 +1105,13 @@ export function VideoStudio({
                     </p>
                   )}
                   {!canPayHd && freeLeft <= 0 ? (
-                    <Link
-                      href={upgradeHref(backTo)}
+                    <button
+                      type="button"
+                      onClick={() => upgrade('video', backTo)}
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-sm font-semibold text-black"
                     >
                       <Sparkles className="size-4" /> {copy.ctaUpgrade}
-                    </Link>
+                    </button>
                   ) : (
                     <Button
                       type="button"
@@ -970,7 +1160,10 @@ export function VideoStudio({
                     size="sm"
                     className="h-9"
                     disabled={renderMutation.isPending}
-                    onClick={() => renderMutation.mutate('hd')}
+                    onClick={() => {
+                      track('video_hd_click', { template: state.id });
+                      renderMutation.mutate('hd');
+                    }}
                   >
                     {renderMutation.isPending ? (
                       <LoaderCircle className="animate-spin" />
@@ -980,12 +1173,13 @@ export function VideoStudio({
                     {copy.exportHd(renderCredits)}
                   </Button>
                 ) : (
-                  <Link
-                    href={upgradeHref(backTo)}
+                  <button
+                    type="button"
+                    onClick={() => upgrade('hd', backTo)}
                     className="bg-primary text-primary-foreground inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold"
                   >
                     <Sparkles className="size-4" /> {copy.upsellCta}
-                  </Link>
+                  </button>
                 ))}
             </div>
           )}
@@ -996,12 +1190,13 @@ export function VideoStudio({
               <p className="text-muted-foreground mt-1 text-sm leading-6">
                 {copy.upsellBody(plan.price, plan.videos)}
               </p>
-              <Link
-                href={upgradeHref(backTo)}
+              <button
+                type="button"
+                onClick={() => upgrade('hd', backTo)}
                 className="text-primary mt-2 inline-flex items-center gap-1 text-sm font-semibold hover:underline"
               >
                 {copy.upsellCta} <ChevronRight className="size-4" />
-              </Link>
+              </button>
             </div>
           )}
 
@@ -1148,7 +1343,7 @@ export function VideoStudio({
     const free = signedIn && !canPayHd && freeLeft > 0;
     const blocked = signedIn && !canPayHd && freeLeft <= 0 && !!catalog;
     const ctaLabel = !signedIn
-      ? copy.ctaSignIn
+      ? copy.ctaGuest
       : canPayHd
         ? copy.ctaHd(renderCredits)
         : copy.ctaFree(freeLeft);
@@ -1263,12 +1458,21 @@ export function VideoStudio({
                 <p className="text-muted-foreground text-xs leading-5">
                   {copy.outOfFreeBody(plan.price, plan.videos)}
                 </p>
-                <Link
-                  href={upgradeHref(`/creator?template=${draft.templateId}`)}
+                <button
+                  type="button"
+                  onClick={() =>
+                    upgrade(
+                      'video',
+                      templateCreatorHref(
+                        draft.templateId,
+                        built?.params ?? defaults(template)
+                      )
+                    )
+                  }
                   className="bg-primary text-primary-foreground inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold"
                 >
                   <Sparkles className="size-4" /> {copy.ctaUpgrade}
-                </Link>
+                </button>
               </div>
             ) : (
               <>
@@ -1394,6 +1598,9 @@ export function VideoStudio({
         (example) => /[一-鿿]/.test(example.prompt) === (locale === 'zh')
       )?.prompt
   ).filter((item): item is string => !!item);
+  const nearest = (noMatch?.alternatives ?? [])
+    .map((id) => getVideoTemplate(id))
+    .filter((item): item is VideoTemplate => !!item);
   const chooseView = (
     <div className="space-y-12">
       <section className="mx-auto max-w-3xl text-center">
@@ -1436,7 +1643,11 @@ export function VideoStudio({
               <button
                 key={example}
                 type="button"
-                onClick={() => setPrompt(example)}
+                disabled={matchMutation.isPending}
+                onClick={() => {
+                  setPrompt(example);
+                  submitPrompt(undefined, example);
+                }}
                 className="text-muted-foreground hover:text-foreground hover:border-primary/30 max-w-full truncate rounded-full border px-3 py-1 text-xs"
               >
                 {example}
@@ -1470,11 +1681,12 @@ export function VideoStudio({
                 <p className="text-muted-foreground mt-1 text-sm leading-6">
                   {noMatch.reason || copy.noMatchBody}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  {noMatch.alternatives
-                    .map((id) => getVideoTemplate(id))
-                    .filter((item): item is VideoTemplate => !!item)
-                    .map((item) => (
+                {nearest.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-muted-foreground text-xs">
+                      {copy.noMatchNearest}
+                    </span>
+                    {nearest.map((item) => (
                       <button
                         key={item.id}
                         type="button"
@@ -1487,21 +1699,24 @@ export function VideoStudio({
                             prompt: noMatch.prompt,
                           })
                         }
-                        className="hover:border-primary/40 rounded-full border px-3 py-1 text-xs"
+                        className="hover:border-primary/40 hover:bg-accent rounded-full border px-3 py-1 text-xs font-medium"
                       >
                         {item.title[locale]}
                       </button>
                     ))}
-                  <Link
-                    href={`/creator?mode=beta&prompt=${encodeURIComponent(noMatch.prompt)}`}
-                    className="text-primary inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                  >
-                    <FlaskConical className="size-3.5" /> {copy.betaButton}
-                  </Link>
-                </div>
-                <p className="text-muted-foreground mt-2 text-xs">
-                  {copy.betaHint}
-                </p>
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() =>
+                    router.push(
+                      `/solve?q=${encodeURIComponent(noMatch.prompt.slice(0, 2000))}`
+                    )
+                  }
+                  className="text-primary mt-3 inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+                >
+                  {copy.noMatchSolve} <ChevronRight className="size-4" />
+                </button>
               </div>
             </div>
           </div>
@@ -1557,14 +1772,6 @@ export function VideoStudio({
             />
           ))}
         </div>
-        <p className="mt-6 text-center text-sm">
-          <Link
-            href="/creator?mode=beta"
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
-          >
-            <FlaskConical className="size-4" /> {copy.betaLink}
-          </Link>
-        </p>
       </section>
     </div>
   );

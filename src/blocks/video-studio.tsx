@@ -1,54 +1,24 @@
-import { useQuery } from '@tanstack/react-query';
-
-import { useSession } from '@/core/auth/client';
-import type { AnimationDetail, AnimationStatus } from '@/lib/animation';
-import { apiGet } from '@/lib/api-client';
+import type { AnimationStatus } from '@/lib/animation';
 import { m } from '@/paraglide/messages.js';
 import {
   VideoStudio,
   type VideoStudioCopy,
 } from '@/components/video-studio/studio';
 
-import { CreatorWorkspace } from './creator-workspace';
 import { SitePage } from './site-page';
 
-/**
- * /creator. The video studio (templates, the paid path) by default; the beta
- * free-form workspace for `?mode=beta` and for videos it made.
- */
+/** /creator: the video studio (docs/VIDEO_TEMPLATES.md). */
 export function CreatorPage({
   locale,
-  mode,
   animationId,
   prompt,
   template,
 }: {
   locale: string;
-  mode?: 'beta';
   animationId?: string;
   prompt?: string;
   template?: { templateId: string; params: Record<string, string | number> };
 }) {
-  const { data: session } = useSession();
-  const userId = session?.user?.id;
-  // Same query key as the studio, so this costs no extra request.
-  const detail = useQuery({
-    queryKey: ['animation', userId, animationId],
-    queryFn: () => apiGet<AnimationDetail>(`/api/animations/${animationId}`),
-    enabled: !!userId && !!animationId,
-  });
-  const beta =
-    mode === 'beta' || (!!detail.data && !detail.data.parts.template);
-  if (beta) {
-    return (
-      <CreatorWorkspace
-        locale={locale}
-        initialAnimationId={animationId}
-        initialPrompt={prompt}
-      />
-    );
-  }
-
   const statuses: Record<AnimationStatus, string> = {
     draft: m['creator.status.draft'](),
     generating_spec: m['creator.status.generating_spec'](),
@@ -69,7 +39,6 @@ export function CreatorPage({
     composerPlaceholder: m['studio.composer_placeholder'](),
     matchButton: m['studio.match_button'](),
     matching: m['studio.matching'](),
-    betaLink: m['studio.beta_link'](),
     valueProps: [
       m['studio.value_1'](),
       m['studio.value_2'](),
@@ -96,8 +65,8 @@ export function CreatorPage({
     },
     noMatchTitle: m['studio.no_match_title'](),
     noMatchBody: m['studio.no_match_body'](),
-    betaButton: m['studio.beta_button'](),
-    betaHint: m['studio.beta_hint'](),
+    noMatchNearest: m['studio.no_match_nearest'](),
+    noMatchSolve: m['studio.no_match_solve'](),
     alternativesLabel: m['studio.alternatives'](),
     templateLabel: m['studio.template_label'](),
     paramsTitle: m['studio.params_title'](),
@@ -121,7 +90,7 @@ export function CreatorPage({
     invalidExpression: m['studio.invalid_expression'](),
     ctaFree: (left) => m['studio.cta_free']({ left }),
     ctaHd: (credits) => m['studio.cta_hd']({ credits }),
-    ctaSignIn: m['studio.cta_sign_in'](),
+    ctaGuest: m['studio.cta_guest'](),
     ctaUpgrade: m['studio.cta_upgrade'](),
     creating: m['studio.creating'](),
     costFree: m['studio.cost_free'](),
@@ -166,6 +135,12 @@ export function CreatorPage({
     errorBusy: m['studio.error_busy'](),
     errorUnavailable: m['studio.error_unavailable'](),
     loading: m['studio.loading'](),
+    legacy: {
+      note: m['studio.legacy_note'](),
+      unfinishedTitle: m['studio.legacy_unfinished_title'](),
+      unfinishedBody: m['studio.legacy_unfinished_body'](),
+      remake: m['studio.legacy_remake'](),
+    },
     statusLabels: statuses,
   };
 

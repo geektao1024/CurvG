@@ -396,3 +396,18 @@ test('curve and lab pages open templates that build', async () => {
     );
   }
 });
+
+test('the tangent line reads the way it is written by hand', () => {
+  const line = (f: string, a: number) =>
+    buildVideoTemplate({
+      id: 'derivative-tangent',
+      params: { f, a },
+      context: { ...contexts[0], locale: 'en' },
+    }).facts.find((item) => item.label === 'Tangent')?.value;
+  assert.equal(line('x^3 - 2x', 1), 'y = (x - 1) - 1');
+  assert.equal(line('x^2', 1), 'y = 2(x - 1) + 1');
+  assert.equal(line('x^2', -1), 'y = -2(x + 1) + 1');
+  assert.equal(line('x^2 - 3x', 1), 'y = -(x - 1) - 2');
+  assert.equal(line('sin(x)', 0), 'y = x');
+  assert.equal(line('x^2 + 3', 0), 'y = 3');
+});

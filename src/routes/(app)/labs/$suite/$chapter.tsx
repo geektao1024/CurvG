@@ -1,9 +1,8 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 
 import { getLocale } from '@/paraglide/runtime.js';
-import { chapterPath } from '@/content/labs';
 
-import { resolveWorkspace, workspaceHead, WorkspacePage } from '../-labs-page';
+import { resolveWorkspace, WorkspacePage } from '../-labs-page';
 
 function ChapterPage() {
   const { locale, suite, chapter } = Route.useLoaderData();
@@ -14,8 +13,13 @@ function ChapterPage() {
 export const Route = createFileRoute('/(app)/labs/$suite/$chapter')({
   // A wide workspace: the app frame shows its sidebar as the icon rail.
   staticData: { appRail: true },
-  loader: ({ params }) => {
-    const target = resolveWorkspace(params.suite, params.chapter);
+  // The content is loaded here, not imported at the top: what a route file
+  // imports for its loader or head ships with every page of the site.
+  loader: async ({ params }) => {
+    const locale = getLocale();
+    const { chapterPath } = await import('@/content/labs');
+    const page = await import('../-labs-page');
+    const target = page.resolveWorkspace(params.suite, params.chapter);
     if (!target) throw notFound();
     // The opening chapter is served at the suite URL; keep one canonical page.
     const canonical = chapterPath(target.suite, target.lab);
@@ -23,15 +27,12 @@ export const Route = createFileRoute('/(app)/labs/$suite/$chapter')({
       throw redirect({ to: canonical as never, statusCode: 301 });
     }
     return {
-      locale: getLocale(),
+      locale,
       suite: params.suite,
       chapter: params.chapter,
+      head: page.workspaceHead(target, locale),
     };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return {};
-    const target = resolveWorkspace(loaderData.suite, loaderData.chapter);
-    return target ? workspaceHead(target, loaderData.locale) : {};
-  },
+  head: ({ loaderData }) => loaderData?.head ?? {},
   component: ChapterPage,
 });

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { AITaskStatus, updateTask } from '@/modules/ai-tasks/service';
+import { alertOnFailures } from '@/modules/alerts/service';
 import { updateRender } from '@/modules/animations/service';
 import { getAllConfigs } from '@/modules/config/service';
 import { validateAnimationVisualQaReport } from '@/lib/animation-qa';
@@ -297,6 +298,7 @@ async function POST({
             ? AITaskStatus.SUCCESS
             : AITaskStatus.FAILED,
       });
+      if (result.status === 'failed') await alertOnFailures('render', configs);
     }
     return respData({ cancelRequested: result.cancelRequested });
   } catch (error) {

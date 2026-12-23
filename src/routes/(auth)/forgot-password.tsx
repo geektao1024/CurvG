@@ -116,6 +116,7 @@ function ForgotPasswordPage() {
               </FieldGroup>
             ) : (
               <form
+                method="post"
                 onSubmit={(e) => {
                   e.preventDefault();
                   form.handleSubmit();

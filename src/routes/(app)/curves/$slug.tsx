@@ -4,18 +4,6 @@ import { ArrowRight, Clapperboard, Telescope } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
-import { plainMath } from '@/lib/plain-math';
-import {
-  absoluteUrl,
-  breadcrumbJsonLd,
-  DESCRIPTION_MAX,
-  fitDescription,
-  localizedLinks,
-  localizedUrl,
-  serializeJsonLd,
-  socialMeta,
-  titleWidth,
-} from '@/lib/seo';
 import { cn } from '@/lib/utils';
 import { templateCreatorHref } from '@/lib/video-templates/href';
 import { m } from '@/paraglide/messages.js';
@@ -26,6 +14,7 @@ import {
 } from '@/blocks/curve-categories';
 import { curveFactRows, curveFaq, curveLatex } from '@/blocks/curve-facts';
 import { SitePage } from '@/blocks/site-page';
+import { useVideoAction } from '@/components/app-shell/app-shell-context';
 import { CurveFormulaCard } from '@/components/curve-formula-card';
 import {
   CurveDrawingLoop,
@@ -35,6 +24,7 @@ import {
 import { LabCard } from '@/components/lab-card';
 import { MathProse } from '@/components/math-prose';
 import { PageBreadcrumbs } from '@/components/page-breadcrumbs';
+import { PracticeLinkCard } from '@/components/practice-link-card';
 import {
   sectionActionClass,
   SectionHeading,
@@ -42,7 +32,6 @@ import {
 import {
   CURVE_PRESETS,
   curveGraphImage,
-  curveOgImage,
   CURVES,
   defaultValues,
   getCurve,
@@ -51,6 +40,7 @@ import {
 } from '@/content/curves';
 import { curveVideoTemplate } from '@/content/curves/video';
 import { labsForCurve } from '@/content/labs';
+import { curvePractice } from '@/content/practice-links';
 import { localeText } from '@/content/text';
 import { wonderPath, wondersForCurve } from '@/content/wonders';
 
@@ -69,13 +59,16 @@ function CurveDetail({ curve, locale }: { curve: CurveDef; locale: string }) {
   const [values, setValues] = useState(() => defaultValues(curve));
   const lang = locale === 'zh' ? 'zh' : 'en';
   // A curve a template can draw opens it with the sliders' current values;
-  // the rest keep the free-text brief.
+  // the rest say so and open the template for any other equation.
   const videoTemplate = curveVideoTemplate(curve.slug, values);
   const creatorHref = videoTemplate
     ? templateCreatorHref(videoTemplate.templateId, videoTemplate.params)
-    : `/creator?prompt=${encodeURIComponent(curve.prompt[lang])}`;
+    : '/creator?template=parametric-curve';
+  useVideoAction(creatorHref);
   const related = getRelatedCurves(curve);
   const labs = labsForCurve(curve.slug);
+  // The practice tests are English only.
+  const practice = lang === 'en' ? curvePractice(curve.category) : undefined;
   const wonders = wondersForCurve(curve.slug);
   const facts = curveFactRows(curve, locale, values);
   const presets = (CURVE_PRESETS[curve.slug] ?? []).map((preset) => ({
@@ -142,10 +135,11 @@ function CurveDetail({ curve, locale }: { curve: CurveDef; locale: string }) {
                 replay: m['curves.draw.replay'](),
                 stop: m['curves.draw.stop'](),
               }}
-              drawNext={{
-                href: creatorHref,
-                label: m['curves.draw.video'](),
-              }}
+              drawNext={
+                videoTemplate
+                  ? { href: creatorHref, label: m['curves.draw.video']() }
+                  : undefined
+              }
               exports={{
                 latex: curveLatex(curve),
                 credit: new URL(envConfigs.app_url).host,
@@ -187,21 +181,25 @@ function CurveDetail({ curve, locale }: { curve: CurveDef; locale: string }) {
                     id="curve-video"
                     className="curvg-heading mt-2 max-w-[16rem] text-xl"
                   >
-                    {m['curves.detail.video_title']({
-                      name: curve.name[lang],
-                    })}
+                    {videoTemplate
+                      ? m['curves.detail.video_title']({
+                          name: curve.name[lang],
+                        })
+                      : m['curves.detail.video_title_other']()}
                   </h2>
                   <p className="text-muted-foreground mt-2 max-w-[19rem] text-sm leading-relaxed">
                     {videoTemplate
                       ? m['curves.detail.video_hint_template']()
-                      : m['curves.detail.video_hint_brief']()}
+                      : m['curves.detail.video_hint_other']()}
                   </p>
                   <Link
                     href={creatorHref}
                     className="bg-primary text-primary-foreground hover:bg-primary/90 mt-5 inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors"
                   >
                     <Clapperboard className="size-4" aria-hidden />
-                    {m['curves.detail.animate_cta']()}
+                    {videoTemplate
+                      ? m['curves.detail.animate_cta']()
+                      : m['curves.detail.video_cta_other']()}
                     <ArrowRight className="size-4" aria-hidden />
                   </Link>
                 </div>
@@ -300,6 +298,7 @@ function CurveDetail({ curve, locale }: { curve: CurveDef; locale: string }) {
                   <MathProse text={curve.seenIn[lang]} />
                 </p>
               </section>
+              {practice ? <PracticeLinkCard link={practice} /> : null}
             </aside>
           </div>
         </section>
@@ -450,99 +449,15 @@ function CurveDetail({ curve, locale }: { curve: CurveDef; locale: string }) {
 }
 
 export const Route = createFileRoute('/(app)/curves/$slug')({
-  loader: ({ params }) => {
-    if (!getCurve(params.slug)) throw notFound();
-    return { locale: getLocale(), slug: params.slug };
+  // The content is loaded here, not imported at the top: what a route file
+  // imports for its loader or head ships with every page of the site.
+  loader: async ({ params }) => {
+    const locale = getLocale();
+    const { curveHead } = await import('./-curve-head');
+    const head = curveHead(params.slug, locale);
+    if (!head) throw notFound();
+    return { locale, slug: params.slug, head };
   },
-  head: ({ loaderData }) => {
-    if (!loaderData) return {};
-    const { locale, slug } = loaderData;
-    const curve = getCurve(slug);
-    if (!curve) return {};
-    const lang = locale === 'zh' ? 'zh' : 'en';
-    const title = m['curves.detail.meta_title'](
-      { name: curve.name[lang] },
-      { locale: locale as never }
-    );
-    // Lead with what the searcher asked for (the curve and its formula),
-    // then one concrete fact (arc length, area…) if it still fits a snippet.
-    const opts = { locale: locale as never };
-    const short = plainMath(curve.short[lang]);
-    const fact = plainMath(curve.properties[lang][0] ?? '');
-    const tag = m['curves.detail.meta_tag']({}, opts);
-    const suffix = m['curves.detail.meta_suffix']({}, opts);
-    // Chinese sentences run on without spaces.
-    const join = (...parts: string[]) => parts.join(lang === 'zh' ? '' : ' ');
-    const description =
-      [join(short, fact, tag), join(short, suffix), join(short, tag)].find(
-        (text) => titleWidth(text) <= DESCRIPTION_MAX
-      ) ?? fitDescription(short);
-    const image = curveOgImage(slug, lang);
-    const seoLinks = localizedLinks({ path: `/curves/${slug}`, locale });
-    const breadcrumb = breadcrumbJsonLd(
-      [
-        {
-          name: m['common.nav.home']({}, { locale: locale as never }),
-          path: '/',
-        },
-        {
-          name: m['curves.breadcrumb']({}, { locale: locale as never }),
-          path: '/curves',
-        },
-        { name: curve.name[lang], path: `/curves/${slug}` },
-      ],
-      locale
-    );
-    const resource = {
-      '@context': 'https://schema.org',
-      '@type': 'LearningResource',
-      name: curve.name[lang],
-      description,
-      url: seoLinks.canonical,
-      image: absoluteUrl(curveGraphImage(slug)),
-      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
-      learningResourceType: ['Interactive simulation', 'Reference'],
-      isAccessibleForFree: true,
-      teaches: curve.properties[lang].map(plainMath),
-    };
-    const faq = curveFaq(curve, locale);
-    const faqPage = faq.length
-      ? {
-          '@context': 'https://schema.org',
-          '@type': 'FAQPage',
-          mainEntity: faq.map((item) => ({
-            '@type': 'Question',
-            name: item.question,
-            acceptedAnswer: { '@type': 'Answer', text: item.answer },
-          })),
-        }
-      : null;
-    const structuredData = faqPage
-      ? [breadcrumb, resource, faqPage]
-      : [breadcrumb, resource];
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...socialMeta({
-          title,
-          description,
-          url: seoLinks.canonical,
-          image,
-          imageAlt: m['curves.detail.graph_alt'](
-            { name: curve.name[lang] },
-            opts
-          ),
-        }),
-      ],
-      links: seoLinks.links,
-      scripts: [
-        {
-          type: 'application/ld+json',
-          children: serializeJsonLd(structuredData),
-        },
-      ],
-    };
-  },
+  head: ({ loaderData }) => loaderData?.head ?? {},
   component: CurveDetailPage,
 });

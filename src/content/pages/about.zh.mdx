@@ -1,7 +1,5 @@
 import { SOLVE_DAILY_LIMITS } from '@/lib/solver/types';
-import { CURVES } from '@/content/curves';
-import { publicLabs } from '@/content/labs';
-import { publicWonders } from '@/content/wonders';
+import { NAV_DATA } from '@/content/nav.generated';
 
 export const meta = {
   title: '关于 CurvG | CurvG',
@@ -18,9 +16,9 @@ CurvG 是给学生和老师用的 AI 解题工具：写出步骤、画出图像�
 - **[练习卷](/practice-tests)**（英文页面）：AP Calculus AB、AP Calculus BC、AP Precalculus 的选择题练习，可按单元练，也可做综合卷，每题都有解题步骤。
 - **[计算器](/calculators)**（英文页面）：导数、积分、极限、二次方程、方程组和绘图计算器，还有可交互的[单位圆](/unit-circle)。
 
-- **[互动实验](/labs)**：{publicLabs().length} 个数学和物理章节，从初中到大一。拖动画板、跟着引导一步步看，再用小测检查自己。免费，不用注册。
-- **[数学奇观](/wonders)**：{publicWonders().length} 个动画故事，比如[一串旋转的圆画出任何曲线（傅里叶级数）](/wonders/fourier-epicycles)和[曼德博集合](/wonders/mandelbrot-set)。免费。
-- **[曲线百科](/curves)**：{CURVES.length} 条曲线，有方程和关键数值，每条都能导出 SVG、PNG、CSV。免费。
+- **[互动实验](/labs)**：{NAV_DATA.labCount} 个数学和物理章节，从初中到大一。拖动画板、跟着引导一步步看，再用小测检查自己。免费，不用注册。
+- **[数学奇观](/wonders)**：{NAV_DATA.wonders.length} 个动画故事，比如[一串旋转的圆画出任何曲线（傅里叶级数）](/wonders/fourier-epicycles)和[曼德博集合](/wonders/mandelbrot-set)。免费。
+- **[曲线百科](/curves)**：{NAV_DATA.curveCount} 条曲线，有方程和关键数值，每条都能导出 SVG、PNG、CSV。免费。
 - **[做成视频](/creator)**：用 12 个验证过的模板之一，把一个主题做成带字幕讲解的视频，由 Manim Community 渲染。每个验证过邮箱的账号有 3 个免费预览视频（720p，带水印）；1080p 无水印视频随 CurvG Unlimited 提供（[定价](/pricing)）。每个视频都附带 Manim 源码。
 
 CurvG 是独立产品。Manim 是 Manim Community 维护的开源项目；CurvG 与 Manim Community 或 3Blue1Brown 没有关联。
@@ -33,7 +31,6 @@ CurvG 是独立产品。Manim 是 Manim Community 维护的开源项目；CurvG 
 - **曲线。** 方程、弧长、面积等关键数值和画曲线用的是同一份定义，另有测试核对写出来的数值和屏幕上的曲线一致。
 - **奇观。** 故事文字里的数字（误差、周期、个数等）由测试重新算一遍，文字和动画对不上时测试就会失败。
 - **模板视频。** 每个模板都是我们写好、测过的代码。画面上的每个数（导数、和、根、行列式）都在渲染前算好。算不准的参数（比如函数在这一点不可导），表单会在渲染前说明原因；同样的参数每次得到同样的视频。
-- **自由生成视频（测试版）。** 模板以外的题目由 AI 从零写场景。自动检查会审一遍数学，发现问题就在渲染前把警告给你看，由你决定。
 - **对比页。** 对比工具的页面，比如 [Manim 替代方案](/manim-alternative)和[做数学视频最好用的工具](/blog/best-math-video-apps)，写明每条信息是哪个月核实的，并附官方来源链接。
 
 ## 发现错误？

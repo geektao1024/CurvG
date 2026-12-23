@@ -808,11 +808,6 @@ export interface AnimationParts {
 export interface AnimationSummary {
   id: string;
   title: string;
-  /**
-   * Made by the beta free-form workspace (no verified template), so links
-   * open `/creator?mode=beta`. Absent on rows from older Worker versions.
-   */
-  beta?: boolean;
   status: AnimationStatus;
   model: string;
   provider: string;

@@ -19,6 +19,7 @@ import {
   PenLine,
   Play,
   RotateCcw,
+  Sigma,
   Undo2,
 } from 'lucide-react';
 
@@ -97,24 +98,69 @@ export type WorkspaceLabels = {
   relatedLabs: string;
   relatedWonders: string;
   relatedCurves: string;
+  relatedPractice: string;
   video: string;
   captions: string;
-  makeVideo: string;
-  ctaTitle: string;
-  ctaBody: string;
-  ctaButton: string;
   /** One line under the lead: free, no sign-in. */
   freeNote: string;
   faqTitle: string;
 };
 
-/** A link out of the lab: another lab, a curve page or a library topic. */
+/** A link out of the lab: another lab, a wonder, a curve or an exam. */
 export type WorkspaceLink = {
-  kind: 'lab' | 'wonder' | 'curve';
+  kind: 'lab' | 'wonder' | 'curve' | 'practice';
   href: string;
   label: string;
   note?: string;
 };
+
+/**
+ * The chapter's one next step: its video when a template films it, the
+ * solver when none does.
+ */
+export type WorkspaceNext = {
+  kind: 'video' | 'solve';
+  href: string;
+  /** The button in the workspace bar. */
+  short: string;
+  /** The card at the end of the guide. */
+  title: string;
+  body: string;
+  button: string;
+};
+
+/**
+ * The next step as a link, or as a button when it goes to the solver:
+ * `/solve?q=` runs a solve, so crawlers must not be able to follow it.
+ */
+function NextStep({
+  next,
+  className,
+  children,
+}: {
+  next: WorkspaceNext;
+  className: string;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  if (next.kind === 'video')
+    return (
+      <Link href={next.href} className={className}>
+        <Clapperboard />
+        {children}
+      </Link>
+    );
+  return (
+    <button
+      type="button"
+      onClick={() => router.push(next.href)}
+      className={className}
+    >
+      <Sigma />
+      {children}
+    </button>
+  );
+}
 
 export type WorkspaceChapter = {
   slug: string;
@@ -178,7 +224,7 @@ export function LabWorkspace({
   labels,
   tags,
   related,
-  videoHref,
+  next: nextStep,
   film,
   faq = [],
 }: {
@@ -193,7 +239,7 @@ export function LabWorkspace({
   /** Level and knowledge-point chips under the lead. */
   tags: readonly string[];
   related: readonly WorkspaceLink[];
-  videoHref: string;
+  next: WorkspaceNext;
   /** The chapter's narrated film, once published. */
   film?: LabVideo;
   /** Direct answers shown under the quiz (plain text, already localized). */
@@ -325,10 +371,13 @@ export function LabWorkspace({
             <Maximize />
           </button>
         </div>
-        <Link href={videoHref} className="lw-cta">
-          <Clapperboard />
-          <span className="lbl">{labels.makeVideo}</span>
-        </Link>
+        {/* On phones the page's top bar already carries the video button. */}
+        <NextStep
+          next={nextStep}
+          className={cn('lw-cta', nextStep.kind === 'video' && 'max-md:hidden')}
+        >
+          <span className="lbl">{nextStep.short}</span>
+        </NextStep>
       </header>
 
       <nav className="lw-nav" aria-label={labels.chapters}>
@@ -378,7 +427,7 @@ export function LabWorkspace({
         theme={theme}
         showLabels={showLabels}
         showGrid={showGrid}
-        videoHref={videoHref}
+        next={nextStep}
         film={film}
         faq={faq}
         tags={tags}
@@ -415,7 +464,7 @@ type ChapterViewProps = {
   theme: BoardTheme;
   showLabels: boolean;
   showGrid: boolean;
-  videoHref: string;
+  next: WorkspaceNext;
   film?: LabVideo;
   faq: readonly { question: string; answer: string }[];
   tags: readonly string[];
@@ -436,7 +485,7 @@ function ChapterView({
   theme,
   showLabels,
   showGrid,
-  videoHref,
+  next,
   film,
   faq,
   tags,
@@ -729,13 +778,12 @@ function ChapterView({
 
           <div className="lw-cta-card">
             <p>
-              <b>{labels.ctaTitle}</b>
-              {labels.ctaBody}
+              <b>{next.title}</b>
+              {next.body}
             </p>
-            <Link href={videoHref} className="lw-act">
-              <Clapperboard />
-              {labels.ctaButton}
-            </Link>
+            <NextStep next={next} className="lw-act">
+              {next.button}
+            </NextStep>
           </div>
         </div>
         {footer}
@@ -1120,6 +1168,7 @@ function RelatedLinks({
     { kind: 'lab', title: labels.relatedLabs },
     { kind: 'wonder', title: labels.relatedWonders },
     { kind: 'curve', title: labels.relatedCurves },
+    { kind: 'practice', title: labels.relatedPractice },
   ] as const;
   return (
     <div className="lw-related">

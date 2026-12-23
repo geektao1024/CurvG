@@ -1,13 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { Link } from '@/core/i18n/navigation';
-import {
-  breadcrumbJsonLd,
-  localizedLinks,
-  localizedUrl,
-  serializeJsonLd,
-  socialMeta,
-} from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { SitePage } from '@/blocks/site-page';
@@ -15,8 +8,6 @@ import { LabSuiteCard } from '@/components/lab-card';
 import { LabSearch } from '@/components/lab-search';
 import { PageHero } from '@/components/page-hero';
 import {
-  chapterPath,
-  labOgImage,
   labSearchEntries,
   publicLabs,
   publicSubjects,
@@ -100,72 +91,13 @@ function LabsIndexPage() {
 }
 
 export const Route = createFileRoute('/(app)/labs/')({
-  loader: () => ({ locale: getLocale() }),
-  head: ({ loaderData }) => {
-    if (!loaderData) return {};
-    const { locale } = loaderData;
-    const lang = contentLocale(locale);
-    const opts = { locale: locale as never };
-    const title = m['labs.index.meta_title']({}, opts);
-    const description = m['labs.index.meta_description']({}, opts);
-    const seoLinks = localizedLinks({ path: '/labs', locale });
-    // Every chapter, grouped the way the page groups them.
-    const items = publicSubjects().flatMap((subject) =>
-      suitesForSubject(subject.id).flatMap((suite) =>
-        suite.chapters.map((chapter) => ({
-          name: `${localeText(suite.name, lang)} · ${localeText(chapter.chapterTitle, lang)}`,
-          url: localizedUrl(chapterPath(suite, chapter), locale),
-        }))
-      )
-    );
-    const structuredData = [
-      breadcrumbJsonLd(
-        [
-          { name: m['common.nav.home']({}, opts), path: '/' },
-          { name: m['labs.breadcrumb']({}, opts), path: '/labs' },
-        ],
-        locale
-      ),
-      {
-        '@context': 'https://schema.org',
-        '@type': 'CollectionPage',
-        name: title,
-        description,
-        url: seoLinks.canonical,
-        inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
-        mainEntity: {
-          '@type': 'ItemList',
-          name: m['labs.index.title']({}, opts),
-          numberOfItems: items.length,
-          itemListElement: items.map((item, index) => ({
-            '@type': 'ListItem',
-            position: index + 1,
-            name: item.name,
-            url: item.url,
-          })),
-        },
-      },
-    ];
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...socialMeta({
-          title,
-          description,
-          url: seoLinks.canonical,
-          // The hub shows the first chapter's board, not the solver image.
-          image: labOgImage(publicLabs()[0], lang),
-        }),
-      ],
-      links: seoLinks.links,
-      scripts: [
-        {
-          type: 'application/ld+json',
-          children: serializeJsonLd(structuredData),
-        },
-      ],
-    };
+  // The content is loaded here, not imported at the top: what a route file
+  // imports for its loader or head ships with every page of the site.
+  loader: async () => {
+    const locale = getLocale();
+    const { labsIndexHead } = await import('./-labs-index-head');
+    return { locale, head: labsIndexHead(locale) };
   },
+  head: ({ loaderData }) => loaderData?.head ?? {},
   component: LabsIndexPage,
 });

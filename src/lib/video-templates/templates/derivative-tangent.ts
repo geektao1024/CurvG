@@ -102,6 +102,18 @@ function analyse(params: TemplateParamValues) {
   return { source, f, a, fa, slope, hRight: reach(1), hLeft: reach(-1) };
 }
 
+/** Point-slope form the way it is written by hand: no `1(x - 1) + -1`. */
+export function pointSlopeText(slope: string, a: string, fa: string): string {
+  if (slope === '0') return `y = ${fa}`;
+  const factor = slope === '1' ? '' : slope === '-1' ? '-' : slope;
+  const shift = a.startsWith('-') ? `x + ${a.slice(1)}` : `x - ${a}`;
+  const rise = a === '0' ? `${factor}x` : `${factor}(${shift})`;
+  if (fa === '0') return `y = ${rise}`;
+  return fa.startsWith('-')
+    ? `y = ${rise} - ${fa.slice(1)}`
+    : `y = ${rise} + ${fa}`;
+}
+
 export const derivativeTangent: VideoTemplate = {
   id: 'derivative-tangent',
   version: 1,
@@ -276,7 +288,11 @@ export const derivativeTangent: VideoTemplate = {
       t.takeaway(slopeText)
     );
 
-    const tangentLine = `y = ${slopeText}(x - ${aText}) + ${latexNumber(Number(fa.toFixed(4)))}`;
+    const tangentLine = pointSlopeText(
+      slopeText,
+      aText,
+      latexNumber(Number(fa.toFixed(4)))
+    );
     return {
       title: `${t.title} · f(x) = ${toPlain(source)}`,
       summary: this.summary[context.locale],

@@ -17,7 +17,7 @@ export function StepList({
             <p className="text-sm font-semibold">{step.title}</p>
             <SolverMarkdown
               source={step.body}
-              className="mt-1 overflow-x-auto text-[15px] leading-relaxed [&_p]:my-0"
+              className="mt-1 overflow-x-auto overflow-y-hidden text-[15px] leading-relaxed [&_p]:my-0"
             />
           </div>
         </li>

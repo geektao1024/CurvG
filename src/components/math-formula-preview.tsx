@@ -56,7 +56,9 @@ function FormulaTypeset({ formula }: { formula: string }) {
       errorColor: '#dc2626',
     });
   }, [formula]);
-  return <div ref={ref} className="min-w-0 overflow-x-auto py-1" />;
+  return (
+    <div ref={ref} className="min-w-0 overflow-x-auto overflow-y-hidden py-1" />
+  );
 }
 
 function FunctionPlot({

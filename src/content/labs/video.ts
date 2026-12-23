@@ -1,7 +1,7 @@
 /**
  * Lab chapter → video template, for chapters a template films exactly.
- * Other chapters keep the free-text brief (`videoPrompt`), which the creator
- * matches against the template library first.
+ * Other chapters have no video button; their `videoPrompt` is the brief for
+ * a template still to be written.
  */
 export const LAB_VIDEO_TEMPLATES: Record<
   string,

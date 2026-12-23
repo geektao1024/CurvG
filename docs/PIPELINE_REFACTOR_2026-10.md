@@ -6,6 +6,8 @@
 > **2026-10-16（晚）起，本文描述的是测试版**：付费主线改为模板出片（`VIDEO_TEMPLATES.md`）。测试版的数学审核只修订一次，
 > 仍有数学问题时不再判失败，而是写入 `parts.mathWarnings`、停在 `awaiting_approval`，由用户决定是否仍然生成。
 
+> **2026-12-23 起这条管线已下线**，代码留在后台开关 `animation_freeform_enabled` 后面（默认关）。见 `VIDEO_TEMPLATES.md` 第 7 节。
+
 ## 1. 证据
 
 线上 D1（截至 2026-10-15）：

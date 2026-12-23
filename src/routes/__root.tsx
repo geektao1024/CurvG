@@ -30,13 +30,18 @@ import { CustomerService } from '@/components/customer-service';
 import '@fontsource-variable/inter';
 // Headings (Noto Serif SC), display numerals (Instrument Serif) and labels
 // (JetBrains Mono); each file is fetched only when a page uses that face.
+// The Chinese faces are ~200 @font-face rules and block rendering, so only
+// Chinese pages link them (see `head`); English gets the Latin subset.
 import '@fontsource/instrument-serif/400.css';
 import '@fontsource/instrument-serif/400-italic.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';
-import '@fontsource/noto-serif-sc/500.css';
-import '@fontsource/noto-serif-sc/600.css';
+import '@fontsource/noto-serif-sc/latin-500.css';
+import '@fontsource/noto-serif-sc/latin-600.css';
 import '@/styles/globals.css';
+
+import chineseSerif500 from '@fontsource/noto-serif-sc/500.css?url';
+import chineseSerif600 from '@fontsource/noto-serif-sc/600.css?url';
 
 const Toaster = lazy(() =>
   import('@/components/ui/sonner').then((module) => ({
@@ -101,6 +106,12 @@ export const Route = createRootRoute({
           type: 'image/png',
         },
         { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        ...(getLocale() === 'zh'
+          ? [chineseSerif500, chineseSerif600].map((href) => ({
+              rel: 'stylesheet',
+              href,
+            }))
+          : []),
       ],
     };
   },

@@ -36,7 +36,7 @@ export const LLMS_PAGES: {
     path: '/creator',
     title: 'Manim AI Generator (Creator)',
     description:
-      'The video creator: pick a verified template (or let the AI pick one and fill in the parameters), adjust the parameters, render a captioned MP4 and download the Manim source. Topics without a template can use free-form AI generation (beta).',
+      'The video creator: pick a verified template (or let the AI pick one and fill in the parameters), adjust the parameters, render a captioned MP4 and download the Manim source. Topics without a template are not covered; the creator shows the closest templates.',
   },
   {
     path: '/pricing',
@@ -48,7 +48,7 @@ export const LLMS_PAGES: {
     path: '/math-animation-tool',
     title: 'Online Math Animation Tool',
     description:
-      'Online math animation tool built on 12 verified templates: pick a template or describe a topic, set the parameters (function, range, counts, 16:9 or 9:16), and render a captioned Manim MP4 in the cloud. Covers function graphs, trigonometry and curves, calculus, and 2×2 matrix transformations; other topics can use free-form AI generation (beta).',
+      'Online math animation tool built on 12 verified templates: pick a template or describe a topic, set the parameters (function, range, counts, 16:9 or 9:16), and render a captioned Manim MP4 in the cloud. Covers function graphs, trigonometry and curves, calculus, and 2×2 matrix transformations.',
   },
   {
     path: '/free-math-video-creator',
@@ -109,7 +109,7 @@ export const LLMS_FACTS = [
   'The video creator shows the Manim source of every video; users can copy and download it.',
   'Videos are adjusted through template parameters; the Manim source can be downloaded and edited locally.',
   'Hosted cloud rendering is available; CurvG Unlimited includes render credits, and failed or canceled renders are refunded.',
-  'Videos are made from verified templates (an AI picks the template and fills in the parameters; free-form AI generation is a beta). Every verified account gets 3 free preview videos (720p, watermarked); clean 1080p videos without the watermark use credits from CurvG Unlimited.',
+  'Videos are made from verified templates (an AI picks the template and fills in the parameters). Every verified account gets 3 free preview videos (720p, watermarked); clean 1080p videos without the watermark use credits from CurvG Unlimited.',
 ];
 
 /** Title, summary, product facts, pages, labs and wonders. */

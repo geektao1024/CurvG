@@ -1,7 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import { redirectFromLibrary } from './-redirects';
-
 export const Route = createFileRoute('/library/')({
-  beforeLoad: () => redirectFromLibrary(''),
+  beforeLoad: async () => {
+    const { redirectFromLibrary } = await import('./-redirects');
+    redirectFromLibrary('');
+  },
 });

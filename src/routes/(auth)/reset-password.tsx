@@ -117,6 +117,7 @@ function ResetPasswordPage() {
               </FieldGroup>
             ) : (
               <form
+                method="post"
                 onSubmit={(e) => {
                   e.preventDefault();
                   form.handleSubmit();

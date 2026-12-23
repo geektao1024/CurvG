@@ -14,8 +14,8 @@ This repo is CurvG, not a blank template. Before changing public IA, the curve e
 - `docs/CURVE_ENCYCLOPEDIA.md` — `/curves` contract (top-level nav section since 2026-10-15) and its watch / play / export upgrade plan (§8).
 - `docs/LABS_PLAN.md` — `/labs` interactive labs: subject → suite → chapter IA, URL and redirect rules, per-chapter SEO (title, H1, structured data, share images), reserved slots (video, physics).
 - `docs/NAVIGATION.md` — top nav, dropdowns, page shells, breadcrumbs (visible + JSON-LD), hub page hero, internal/external link rules. Nav links come only from `siteNavLinks()` in `src/blocks/site-nav.ts`; hubs use `PageHero`, inner pages `PageBreadcrumbs` + `breadcrumbJsonLd`.
-- `docs/VIDEO_TEMPLATES.md` — **paid path source of truth** (2026-10-16): videos come from verified templates (`src/lib/video-templates/`); a model only picks the template and fills parameters, every number is computed in TypeScript, free previews are 720p watermarked and HD costs credits. Read before adding a template or touching the creator, render delivery or free-preview rules.
-- `docs/PIPELINE_REFACTOR_2026-10.md` — **beta generator source of truth** (2026-10-16): why no video shipped after 2026-08-01, the two-call strict-schema pipeline on KIE GPT-6 Luna, hedged requests, line attachments (`startRef`/`endRef`/`projection`) and `move_along.reverse` in the IR. Read before touching planning, the IR or the compiler; supersedes `PIPELINE_OPTIMIZATION_2026-08.md`.
+- `docs/VIDEO_TEMPLATES.md` — **paid path source of truth** (2026-10-16): videos come from verified templates (`src/lib/video-templates/`); §8 is the video card under solver answers; pages without a template must not promise a video; a model only picks the template and fills parameters, every number is computed in TypeScript, free previews are 720p watermarked and HD costs credits. Read before adding a template or touching the creator, render delivery or free-preview rules.
+- `docs/PIPELINE_REFACTOR_2026-10.md` — **retired free-form generator** (off since 2026-12-23 behind the `animation_freeform_enabled` setting; never link to it) (2026-10-16): why no video shipped after 2026-08-01, the two-call strict-schema pipeline on KIE GPT-6 Luna, hedged requests, line attachments (`startRef`/`endRef`/`projection`) and `move_along.reverse` in the IR. Read before touching planning, the IR or the compiler; supersedes `PIPELINE_OPTIMIZATION_2026-08.md`.
 - `docs/WONDERS_PLAN.md` — `/wonders` math wonders: dark animated stories, separate from the syllabus labs. Story = pure function of time (video-ready); copy numbers are pinned by `tests/wonders.test.ts`.
 - `docs/GPT_TRAFFIC_CHECKLIST.md` — AI / ChatGPT referral checklist (2026-11-03): crawler access, first-screen copy, FAQ ≥ 10 on home and every lab chapter, consistency rules, and first-touch attribution (`cg_ft`/`cg_lt` cookies → `user`/`order` `ft_*` columns, `src/lib/attribution.ts`). Read before changing the homepage FAQ, lab page copy, `llms.txt`, sign-up or checkout.
 - `docs/PROJECT_BRIEF.md` — project overview: positioning, user paths, status, boundaries, and the change log. Add an entry there when a change affects positioning, page structure, or maintainability.
@@ -232,6 +232,8 @@ export const Route = createFileRoute('/pricing')({
 ```
 
 `notFound()` and `redirect()` are imported from `@tanstack/react-router`.
+
+**Keep content out of the shared bundle.** Everything a route file imports statically for `loader`/`head` ships on every page. Content-heavy heads (labs, curves, wonders) live in `-*-head.ts` files that the loader imports with `await import(...)`; `head` returns `loaderData.head`. Site chrome reads `src/content/nav.generated.ts`, never the content modules: run `pnpm nav:data` after changing a section, category, lab or wonder (`tests/nav-data.test.ts` fails when it is stale).
 
 ### Client data fetching (TanStack Query + api-client)
 

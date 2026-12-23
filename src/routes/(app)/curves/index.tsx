@@ -1,12 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 
-import {
-  breadcrumbJsonLd,
-  localizedLinks,
-  localizedUrl,
-  serializeJsonLd,
-  socialMeta,
-} from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { curveCategoryLabel } from '@/blocks/curve-categories';
@@ -16,7 +9,6 @@ import { CurveDrawingLoop } from '@/components/curve-preview';
 import { PageHero } from '@/components/page-hero';
 import {
   CURVE_CATEGORY_ORDER,
-  curveOgImage,
   CURVES,
   getCurve,
   getCurvesByCategory,
@@ -82,63 +74,13 @@ function CurvesIndexPage() {
 }
 
 export const Route = createFileRoute('/(app)/curves/')({
-  loader: () => ({ locale: getLocale() }),
-  head: ({ loaderData }) => {
-    const locale = loaderData?.locale ?? 'en';
-    const lang = locale === 'zh' ? 'zh' : 'en';
-    const title = m['curves.meta.title']({}, { locale: locale as never });
-    const description = m['curves.meta.description'](
-      { count: CURVES.length },
-      { locale: locale as never }
-    );
-    const seoLinks = localizedLinks({ path: '/curves', locale });
-    const structuredData = {
-      '@context': 'https://schema.org',
-      '@type': 'ItemList',
-      '@id': `${seoLinks.canonical}#curves`,
-      name: title,
-      numberOfItems: CURVES.length,
-      itemListElement: CURVES.map((curve, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        name: curve.name[lang],
-        url: localizedUrl(`/curves/${curve.slug}`, locale),
-      })),
-    };
-    return {
-      meta: [
-        { title },
-        { name: 'description', content: description },
-        ...socialMeta({
-          title,
-          description,
-          url: seoLinks.canonical,
-          image: curveOgImage(CURVES[0].slug, lang),
-        }),
-      ],
-      links: seoLinks.links,
-      scripts: [
-        {
-          type: 'application/ld+json',
-          children: serializeJsonLd([
-            breadcrumbJsonLd(
-              [
-                {
-                  name: m['common.nav.home']({}, { locale: locale as never }),
-                  path: '/',
-                },
-                {
-                  name: m['curves.breadcrumb']({}, { locale: locale as never }),
-                  path: '/curves',
-                },
-              ],
-              locale
-            ),
-            structuredData,
-          ]),
-        },
-      ],
-    };
+  // The content is loaded here, not imported at the top: what a route file
+  // imports for its loader or head ships with every page of the site.
+  loader: async () => {
+    const locale = getLocale();
+    const { curvesIndexHead } = await import('./-curves-index-head');
+    return { locale, head: curvesIndexHead(locale) };
   },
+  head: ({ loaderData }) => loaderData?.head ?? {},
   component: CurvesIndexPage,
 });

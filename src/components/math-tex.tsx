@@ -31,7 +31,10 @@ export function MathTex({
   );
   return (
     <div
-      className={cn('min-w-0 overflow-x-auto py-1', className)}
+      className={cn(
+        'min-w-0 overflow-x-auto overflow-y-hidden py-1',
+        className
+      )}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

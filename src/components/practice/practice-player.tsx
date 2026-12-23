@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ClipboardList,
   ListChecks,
   RotateCcw,
   ShieldCheck,
@@ -38,6 +39,8 @@ export type PracticePlayerCopy = {
   resultsTitle: string;
   byUnit: string;
   retryMistakes: string;
+  /** Under the score: a fresh test on the same topic. */
+  another: string;
   restart: string;
   reviewAnswers: string;
   graphAria: string;
@@ -80,6 +83,8 @@ export function PracticePlayer({
   test,
   copy,
   onRetryMistakes,
+  onAnother,
+  anotherLabel,
   persist = true,
   className,
 }: {
@@ -87,6 +92,9 @@ export function PracticePlayer({
   copy: PracticePlayerCopy;
   /** Units the student missed; omitted where a new test can't be made. */
   onRetryMistakes?: (units: string[]) => void;
+  /** A new test like this one (the sample test opens the builder instead). */
+  onAnother?: () => void;
+  anotherLabel?: string;
   /** Keep progress in localStorage (off for the static sample). */
   persist?: boolean;
   className?: string;
@@ -171,6 +179,22 @@ export function PracticePlayer({
             >
               <ListChecks className="size-4" />
               {copy.retryMistakes}
+            </button>
+          ) : null}
+          {onAnother ? (
+            <button
+              type="button"
+              onClick={onAnother}
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium',
+                // One main button: mistakes first, then a fresh set.
+                onRetryMistakes && missed.length > 0
+                  ? 'hover:bg-muted border'
+                  : 'bg-primary text-primary-foreground'
+              )}
+            >
+              <ClipboardList className="size-4" />
+              {anotherLabel ?? copy.another}
             </button>
           ) : null}
           <button

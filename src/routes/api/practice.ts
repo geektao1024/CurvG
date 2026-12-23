@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { SolverFallbackProvider, solverTargets } from '@/core/ai/solver-models';
+import { alertOnFailures } from '@/modules/alerts/service';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   countPracticeToday,
@@ -24,7 +25,7 @@ import {
 } from '@/lib/request-body';
 import { respErr, respJson } from '@/lib/resp';
 
-import { resolveSolveViewer, withCookie } from './solve/-viewer';
+import { logFallback, resolveSolveViewer, withCookie } from './solve/-viewer';
 
 /**
  * POST /api/practice — a topic (or an exam and units, or "this problem")
@@ -104,8 +105,8 @@ async function POST({ request }: { request: Request }) {
       setCookie
     );
   }
-  const provider = new SolverFallbackProvider(targets, ({ from, to }) =>
-    console.warn(`[practice] ${from} failed, falling back to ${to}`)
+  const provider = new SolverFallbackProvider(targets, (info) =>
+    logFallback('practice', viewer, info)
   );
 
   return eventStreamResponse<PracticeEvent>(
@@ -128,6 +129,7 @@ async function POST({ request }: { request: Request }) {
       }),
     {
       setCookie,
+      afterError: () => alertOnFailures('practice', configs),
       onError: (error) => {
         console.error('[practice] failed', error);
         return {

@@ -97,8 +97,13 @@ function Section({
 
 function SampleTest({
   test,
+  onAnother,
+  anotherLabel,
 }: {
   test: NonNullable<ReturnType<typeof samplePracticeTest>>;
+  /** Offered on the sample's results: the way on to a real test. */
+  onAnother: () => void;
+  anotherLabel: string;
 }) {
   return (
     <div className="bg-card mx-auto max-w-3xl overflow-hidden rounded-2xl border">
@@ -106,7 +111,13 @@ function SampleTest({
         <ClipboardList className="text-primary size-4" />
         {test.title}
       </div>
-      <PracticePlayer test={test} copy={practicePlayerCopy()} persist={false} />
+      <PracticePlayer
+        test={test}
+        copy={practicePlayerCopy()}
+        persist={false}
+        onAnother={onAnother}
+        anotherLabel={anotherLabel}
+      />
     </div>
   );
 }
@@ -148,7 +159,10 @@ export function PracticeTestsHub() {
         title={copy.h1}
         lead={copy.lead}
       >
-        <div className="bg-card max-w-2xl rounded-2xl border p-5 shadow-sm">
+        <div
+          id="builder"
+          className="bg-card max-w-2xl rounded-2xl border p-5 shadow-sm"
+        >
           <PracticeBuilder
             copy={BUILDER_COPY}
             withTopic
@@ -181,7 +195,17 @@ export function PracticeTestsHub() {
         </ul>
       </Section>
       <Section title={copy.sampleTitle} lead={copy.sampleLead} id="sample">
-        <SampleTest test={sample} />
+        <SampleTest
+          test={sample}
+          anotherLabel="Create your own test"
+          onAnother={() => {
+            const builder = document.getElementById('builder');
+            builder?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            builder
+              ?.querySelector<HTMLElement>('input, textarea')
+              ?.focus({ preventScroll: true });
+          }}
+        />
       </Section>
       <section className="curvg-stage curvg-frame border-b px-6 py-16 sm:px-10">
         <FaqList
@@ -259,7 +283,13 @@ export function PracticeExamTests({ slug }: { slug: string }) {
       </section>
       {sample ? (
         <Section title={copy.sampleTitle} lead={copy.sampleLead} id="sample">
-          <SampleTest test={sample} />
+          <SampleTest
+            test={sample}
+            anotherLabel={`New ${exam.name} test`}
+            onAnother={() =>
+              start({ count: UNIT_TEST_COUNT, difficulty: 'mixed' })
+            }
+          />
         </Section>
       ) : null}
       <Section title={copy.coverTitle} lead={copy.coverLead}>

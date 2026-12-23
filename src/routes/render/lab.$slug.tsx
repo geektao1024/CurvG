@@ -124,9 +124,11 @@ export const Route = createFileRoute('/render/lab/$slug')({
     aspect: search.aspect === 'portrait' ? 'portrait' : 'landscape',
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ params, deps }) => {
-    const lab = getLab(params.slug);
-    if (!lab || !suiteForLab(params.slug)) throw notFound();
+  // Loaded here so the labs do not ship with every page (see /labs routes).
+  loader: async ({ params, deps }) => {
+    const labs = await import('@/content/labs');
+    if (!labs.getLab(params.slug) || !labs.suiteForLab(params.slug))
+      throw notFound();
     return {
       slug: params.slug,
       lang: deps.lang as ContentLocale,

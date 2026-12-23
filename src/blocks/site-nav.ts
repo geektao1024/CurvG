@@ -3,20 +3,8 @@ import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import type { NavLink } from '@/components/site-header';
 import { CALCULATORS } from '@/content/calculators';
-import {
-  CURVE_CATEGORY_ORDER,
-  CURVES,
-  getCurvesByCategory,
-} from '@/content/curves';
-import {
-  chapterPath,
-  publicLabs,
-  publicSubjects,
-  subjectPath,
-  suitesForSubject,
-} from '@/content/labs';
+import { NAV_DATA } from '@/content/nav.generated';
 import { localeText } from '@/content/text';
-import { publicWonders, wonderPath } from '@/content/wonders';
 
 import { curveCategoryHref, curveCategoryLabel } from './curve-categories';
 
@@ -25,10 +13,12 @@ import { curveCategoryHref, curveCategoryLabel } from './curve-categories';
  * header, the menu on immersive pages and the footer columns are all built
  * from it. Each top-level link goes to its section's hub; a dropdown's group
  * titles go one level down, its items to pages, its footer back to the hub.
+ * Lab, wonder and curve names come from `NAV_DATA` (`pnpm nav:data`): the
+ * chrome is on every page and must not pull their content in with it.
  */
 export function siteNavLinks(): NavLink[] {
   const lang = getLocale() === 'zh' ? 'zh' : 'en';
-  const wonders = publicWonders();
+  const { subjects, wonders, curveCategories } = NAV_DATA;
   return [
     // Solver first (docs/SOLVER_PLAN.md): the product's front door.
     { href: '/solve', label: m['landing.nav.solve']() },
@@ -81,18 +71,18 @@ export function siteNavLinks(): NavLink[] {
       href: '/labs',
       label: m['landing.nav.labs'](),
       menu: {
-        groups: publicSubjects().map((subject) => ({
+        groups: subjects.map((subject) => ({
           title: localeText(subject.name, lang),
-          href: subjectPath(subject.id),
-          links: suitesForSubject(subject.id).map((suite) => ({
-            href: chapterPath(suite, suite.chapters[0]),
+          href: subject.href,
+          links: subject.suites.map((suite) => ({
+            href: suite.href,
             label: localeText(suite.name, lang),
-            note: m['labs.index.chapters']({ count: suite.chapters.length }),
+            note: m['labs.index.chapters']({ count: suite.chapters }),
           })),
         })),
         footer: {
           href: '/labs',
-          label: m['landing.nav.all_labs']({ count: publicLabs().length }),
+          label: m['landing.nav.all_labs']({ count: NAV_DATA.labCount }),
         },
       },
     },
@@ -103,7 +93,7 @@ export function siteNavLinks(): NavLink[] {
         groups: [
           {
             links: wonders.map((wonder) => ({
-              href: wonderPath(wonder),
+              href: wonder.href,
               label: localeText(wonder.name, lang),
               note: localeText(wonder.question, lang),
             })),
@@ -121,19 +111,18 @@ export function siteNavLinks(): NavLink[] {
       menu: {
         groups: [
           {
-            links: CURVE_CATEGORY_ORDER.map((category) => ({
+            links: curveCategories.map(({ category, examples }) => ({
               href: curveCategoryHref(category),
               label: curveCategoryLabel(category),
-              note: getCurvesByCategory(category)
-                .slice(0, 3)
-                .map((curve) => curve.name[lang])
+              note: examples
+                .map((name) => localeText(name, lang))
                 .join(lang === 'zh' ? '、' : ', '),
             })),
           },
         ],
         footer: {
           href: '/curves',
-          label: m['landing.nav.all_curves']({ count: CURVES.length }),
+          label: m['landing.nav.all_curves']({ count: NAV_DATA.curveCount }),
         },
       },
     },

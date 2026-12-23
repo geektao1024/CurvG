@@ -15,12 +15,11 @@ import { CreatorPage as CreatorPageBlock } from '@/blocks/video-studio';
 
 function CreatorPage() {
   const { locale } = Route.useLoaderData();
-  const { animationId, prompt, template, params, mode } = Route.useSearch();
+  const { animationId, prompt, template, params } = Route.useSearch();
   return (
     <div className="bg-background text-foreground">
       <CreatorPageBlock
         locale={locale}
-        mode={mode}
         animationId={animationId}
         prompt={prompt}
         template={
@@ -77,7 +76,6 @@ export const Route = createFileRoute('/(app)/creator')({
         ? search.template
         : undefined,
     params: parseTemplateParams(search.params),
-    mode: search.mode === 'beta' ? ('beta' as const) : undefined,
   }),
   loader: () => ({ locale: getLocale() }),
   head: ({ loaderData }) => {

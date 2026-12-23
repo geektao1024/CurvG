@@ -1,4 +1,5 @@
 import { m } from '@/paraglide/messages.js';
+import { getLocale } from '@/paraglide/runtime.js';
 import type { PracticePlayerCopy } from '@/components/practice/practice-player';
 import {
   SolveApp,
@@ -53,6 +54,7 @@ export function practicePlayerCopy(): PracticePlayerCopy {
     resultsTitle: m['practice.player.results_title'](),
     byUnit: m['practice.player.by_unit'](),
     retryMistakes: m['practice.player.retry_mistakes'](),
+    another: m['practice.player.another'](),
     restart: m['practice.player.restart'](),
     reviewAnswers: m['practice.player.review'](),
     graphAria: m['solve.graph_aria'](),
@@ -67,6 +69,7 @@ function practiceCopy(): SolvePracticeCopy {
     labelThread: m['solve.practice.label_thread'](),
     labelTopic: (topic) => m['solve.practice.label_topic']({ topic }),
     labelMistakes: m['solve.practice.label_mistakes'](),
+    labelAnother: (title) => m['solve.practice.label_another']({ title }),
     writing: m['solve.practice.writing'](),
     progress: (ready, total) =>
       m['solve.practice.progress']({
@@ -114,6 +117,14 @@ function copy(): SolveAppCopy {
     chipSimilar: m['solve.chip_similar'](),
     chipExplain: m['solve.chip_explain'](),
     chipVideo: m['solve.chip_video'](),
+    chipVideoGallery: m['solve.chip_video_gallery'](),
+    video: {
+      eyebrow: m['solve.video.eyebrow'](),
+      make: m['solve.video.make'](),
+      adjust: m['solve.video.adjust'](),
+      terms: m['solve.video.terms'](),
+      seconds: (value) => m['studio.seconds']({ value }),
+    },
     copyAnswer: m['solve.copy'](),
     copied: m['solve.copied'](),
     retry: m['solve.retry'](),
@@ -151,6 +162,7 @@ export function SolveWorkspace({
   return (
     <SolveApp
       copy={copy()}
+      locale={getLocale() === 'zh' ? 'zh' : 'en'}
       question={question}
       practiceStart={practice}
       threadParam={threadId}

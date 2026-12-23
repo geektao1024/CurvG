@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, isNull, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gte, isNull, like, ne } from 'drizzle-orm';
 
 import type { ChatProvider } from '@/core/ai/chat';
 import { failureCode } from '@/core/ai/solver-models';
@@ -30,6 +30,7 @@ import {
   type SolveQuota,
   type SolveThreadSummary,
   type SolveThreadView,
+  type SolveVideo,
 } from '@/lib/solver/types';
 
 /**
@@ -47,6 +48,12 @@ const GUEST_IP_DAILY_LIMIT = 30;
 export const SOLVER_MODEL = 'deepseek-flash';
 /** Kie backup only: race a twin request if no token has come by then. */
 export const SOLVER_HEDGE_AFTER_MS = 7_000;
+/**
+ * How long a finished answer may wait for its video card. The match starts
+ * with the solve and is usually done first; past this the answer ships
+ * without a card and keeps the plain "Make a video" button.
+ */
+const VIDEO_GRACE_MS = 2_500;
 /** Reasoning is sent to the page in chunks at most this often. */
 const THINKING_FLUSH_MS = 150;
 
@@ -174,6 +181,7 @@ export async function findThread(viewer: SolveViewer, threadId: string) {
 type StoredBlock = Partial<SolverBlock> & {
   verification?: CheckResult;
   practice?: PracticeSummary;
+  video?: SolveVideo | null;
 };
 
 export function messageView(row: SolveMessage): SolveMessageView {
@@ -198,6 +206,7 @@ export function messageView(row: SolveMessage): SolveMessageView {
     ...(block?.verification ? { check: block.verification } : {}),
     ...(board ? { board } : {}),
     ...(block?.practice ? { practice: block.practice } : {}),
+    ...(block?.video !== undefined ? { video: block.video } : {}),
   };
 }
 
@@ -252,6 +261,41 @@ export async function countPhotoReadsToday(viewer: SolveViewer) {
   return Number(row?.n ?? 0);
 }
 
+/**
+ * Video-maker matches today, logged as `video_match` funnel events: this
+ * viewer's own, and (guests) everyone's behind the same address.
+ */
+export async function countVideoMatchesToday(
+  viewer: SolveViewer
+): Promise<{ own: number; ip: number }> {
+  const today = and(
+    eq(funnelEvent.name, 'video_match'),
+    gte(funnelEvent.createdAt, startOfUtcDay())
+  );
+  const rows = async (where: ReturnType<typeof and>) => {
+    const [row] = await db()
+      .select({ n: count() })
+      .from(funnelEvent)
+      .where(and(today, where));
+    return Number(row?.n ?? 0);
+  };
+  if (viewer.userId)
+    return { own: await rows(eq(funnelEvent.userId, viewer.userId)), ip: 0 };
+  return {
+    own: await rows(
+      and(eq(funnelEvent.guestId, viewer.guestId), isNull(funnelEvent.userId))
+    ),
+    ip: viewer.ipHash
+      ? await rows(
+          and(
+            isNull(funnelEvent.userId),
+            like(funnelEvent.meta, `%"ip":"${viewer.ipHash}"%`)
+          )
+        )
+      : 0,
+  };
+}
+
 export async function logFunnelEvent(params: {
   name: string;
   userId?: string;
@@ -298,9 +342,39 @@ export type SolveRun = {
   question: string;
   intent: SolveIntent;
   quota: SolveQuota;
+  /**
+   * Finds the film that pictures a problem (null: none). Injected by the
+   * route: templates belong to another module, and a failure here never
+   * touches the answer.
+   */
+  matchVideo?: (
+    problem: string,
+    previous?: string
+  ) => Promise<SolveVideo | null>;
   send: (event: SolveEvent) => void;
   signal?: AbortSignal;
 };
+
+/** The value once it arrives, or undefined after `ms`; never rejects. */
+function settleWithin<T>(
+  promise: Promise<T> | undefined,
+  ms: number
+): Promise<T | undefined> {
+  if (!promise) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(undefined), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(undefined);
+      }
+    );
+  });
+}
 
 /**
  * One question → one streamed, checked answer. The user turn is stored
@@ -379,6 +453,16 @@ export async function runSolve(run: SolveRun) {
   });
 
   const started = Date.now();
+  // Follow-ups ("why?") are matched with the question before them.
+  const video =
+    run.intent === 'solve'
+      ? run.matchVideo?.(
+          run.question,
+          [...turns].reverse().find((turn) => turn.role === 'user')?.content
+        )
+      : undefined;
+  // Marked handled now: an early failure must not surface as unhandled.
+  video?.catch(() => undefined);
   let firstTokenMs: number | undefined;
   let accumulated = '';
   let sent = 0;
@@ -424,14 +508,21 @@ export async function runSolve(run: SolveRun) {
           onDelta(done.content);
           return done;
         });
+    const totalMs = Date.now() - started;
     const { display, block: rawBlock } = splitSolverText(result.content);
     const block = parseSolverBlock(rawBlock);
     const verification = block
       ? verifySolverAnswer(block.answer, block.check)
       : undefined;
-    const stored: StoredBlock | undefined = block
-      ? { ...block, verification }
-      : undefined;
+    const film = await settleWithin(video, VIDEO_GRACE_MS);
+    const stored: StoredBlock | undefined =
+      block || film !== undefined
+        ? {
+            ...block,
+            ...(block ? { verification } : {}),
+            ...(film !== undefined ? { video: film } : {}),
+          }
+        : undefined;
     const [assistantRow] = await db()
       .insert(solveMessage)
       .values({
@@ -450,7 +541,7 @@ export async function runSolve(run: SolveRun) {
             ? null
             : Math.round(result.usage.providerCredits * 1000),
         firstTokenMs: firstTokenMs ?? null,
-        totalMs: Date.now() - started,
+        totalMs,
       })
       .returning();
     // The first answer names the thread; follow-ups keep that name.
@@ -480,7 +571,8 @@ export async function runSolve(run: SolveRun) {
       guestId: viewer.guestId,
       path: '/solve',
       meta: {
-        code: failureCode(error),
+        // The visitor left: not a failure of ours (alerts skip it).
+        code: run.signal?.aborted ? 'aborted' : failureCode(error),
         provider: run.provider.name,
         intent: run.intent,
         ms: Date.now() - started,

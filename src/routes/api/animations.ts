@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { getAuth } from '@/core/auth';
 import { failStaleTasks } from '@/modules/ai-tasks/service';
+import { alertOnFailures } from '@/modules/alerts/service';
 import {
   createAnimation,
   createAnimationDraft,
@@ -39,12 +40,14 @@ import { getLocale } from '@/paraglide/runtime.js';
 
 import { startSilentAnimationProduction } from './animations/-production';
 import {
+  AnimationApiError,
   animationErrorInit,
   animationErrorResponse,
   enforceFreeDailyCreations,
   parseAnimationProductionRequest,
   parseModelChoice,
   parseSubject,
+  requireFreeformEnabled,
   resolveChatProvider,
   resolveRenderEntitlement,
   withAnimationGenerationCapacity,
@@ -59,11 +62,12 @@ const STALE_RENDER_TASK_MS = 6 * 60 * 60_000;
 async function sweepStaleWork(userId: string) {
   try {
     await failStaleAnimationRuns(userId);
-    await failStaleTasks({
+    const failed = await failStaleTasks({
       userId,
       mediaType: 'animation_render',
       olderThan: new Date(Date.now() - STALE_RENDER_TASK_MS),
     });
+    if (failed > 0) await alertOnFailures('render', await getAllConfigs());
   } catch (error) {
     console.error('[animations] stale work sweep failed', {
       userId,
@@ -153,16 +157,26 @@ async function POST({ request }: { request: Request }) {
         prompt: matchedFrom || built.title,
         matchedFrom,
       });
-      return respData(
-        await startSilentAnimationProduction({
-          request,
-          configs,
-          userId: session.user.id,
-          animation,
-          signal: request.signal,
-        })
-      );
+      try {
+        return respData(
+          await startSilentAnimationProduction({
+            request,
+            configs,
+            userId: session.user.id,
+            animation,
+            signal: request.signal,
+          })
+        );
+      } catch (error) {
+        // Out of credits is an answer; anything else is the renderer.
+        if (!(error instanceof AnimationApiError))
+          await alertOnFailures('render', configs);
+        throw error;
+      }
     }
+    // Everything below is the retired free-form generator.
+    const configs = await getAllConfigs();
+    requireFreeformEnabled(configs);
     const formula =
       mode === 'formula' && typeof body.formula === 'string'
         ? body.formula.trim()
@@ -200,7 +214,6 @@ async function POST({ request }: { request: Request }) {
     if (prompt.length > 5000) {
       return respErr('Prompt is too long', { status: 400 });
     }
-    const configs = await getAllConfigs();
     await enforceFreeDailyCreations(configs, session.user.id);
     if (production.productionMode === 'simulation_short') {
       const produce = async (

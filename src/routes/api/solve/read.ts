@@ -7,6 +7,7 @@ import {
   kieProvider,
   SOLVER_PRIMARY_MODEL,
 } from '@/core/ai/solver-models';
+import { alertOnFailures } from '@/modules/alerts/service';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   countPhotoReadsToday,
@@ -28,7 +29,7 @@ import {
   type PhotoReadResult,
 } from '@/lib/solver/photo';
 
-import { resolveSolveViewer, withCookie } from './-viewer';
+import { logFallback, resolveSolveViewer, withCookie } from './-viewer';
 
 /**
  * POST /api/solve/read — a photo in, the problems on it out as text
@@ -121,7 +122,7 @@ async function POST({ request }: { request: Request }) {
     } catch (error) {
       if (!kie || request.signal.aborted) throw error;
       if (deepseek)
-        console.warn('[solve/read] deepseek failed, trying kie', error);
+        logFallback('photo', viewer, { from: 'deepseek', to: 'kie', error });
       usedProvider = 'kie';
       result = await kie.completeWithImage({
         model: 'gemini-3.6-flash',
@@ -156,11 +157,12 @@ async function POST({ request }: { request: Request }) {
       guestId: viewer.guestId,
       path: '/solve',
       meta: {
-        code: failureCode(error),
+        code: request.signal.aborted ? 'aborted' : failureCode(error),
         provider: usedProvider,
         ms: Date.now() - started,
       },
     }).catch(() => undefined);
+    await alertOnFailures('photo', configs);
     return withCookie(
       respErr('CurvG could not read this photo. Please try again.', {
         status: 502,

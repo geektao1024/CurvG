@@ -1,4 +1,3 @@
-import { notFound } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
@@ -32,7 +31,7 @@ import { levelLabels } from './-labs-page';
  * its question and key points. The subject-level page that "数学实验" /
  * "physics simulations" searches land on; suites and chapters keep their URLs.
  */
-function SubjectPage({ id }: { id: LabSubjectId }) {
+export function SubjectPage({ id }: { id: LabSubjectId }) {
   const lang = contentLocale(getLocale());
   const subject = getSubject(id)!;
   const suites = suitesForSubject(id);
@@ -147,81 +146,70 @@ function SubjectPage({ id }: { id: LabSubjectId }) {
   );
 }
 
-/** Route options for one subject page; each subject has a two-line route file. */
-export function subjectRouteOptions(id: LabSubjectId) {
+/** Head tags of a subject page; undefined while the subject is not public. */
+export function subjectHead(id: LabSubjectId, locale: string) {
+  if (!publicSubjects().some((subject) => subject.id === id)) return undefined;
+  const lang = contentLocale(locale);
+  const subject = getSubject(id)!;
+  const opts = { locale: locale as never };
+  const title = localeText(subject.metaTitle, lang);
+  const description = localeText(subject.metaDescription, lang);
+  const path = subjectPath(id);
+  const seoLinks = localizedLinks({ path, locale });
+  const firstChapter = suitesForSubject(id)
+    .flatMap((suite) => suite.chapters)
+    .find((chapter) => chapter.publication === 'public');
+  const items = suitesForSubject(id).flatMap((suite) =>
+    suite.chapters.map((chapter) => ({
+      name: `${localeText(suite.name, lang)} · ${localeText(chapter.chapterTitle, lang)}`,
+      url: localizedUrl(chapterPath(suite, chapter), locale),
+    }))
+  );
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: localeText(subject.headline, lang),
+      description,
+      url: seoLinks.canonical,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: items.length,
+        itemListElement: items.map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.name,
+          url: item.url,
+        })),
+      },
+    },
+    breadcrumbJsonLd(
+      [
+        { name: m['common.nav.home']({}, opts), path: '/' },
+        { name: m['labs.breadcrumb']({}, opts), path: '/labs' },
+        { name: localeText(subject.name, lang), path: subjectPath(id) },
+      ],
+      locale
+    ),
+  ];
   return {
-    loader: () => {
-      if (!publicSubjects().some((subject) => subject.id === id))
-        throw notFound();
-      return { locale: getLocale() };
-    },
-    head: ({ loaderData }: { loaderData?: { locale: string } }) => {
-      if (!loaderData) return {};
-      const { locale } = loaderData;
-      const lang = contentLocale(locale);
-      const subject = getSubject(id)!;
-      const opts = { locale: locale as never };
-      const title = localeText(subject.metaTitle, lang);
-      const description = localeText(subject.metaDescription, lang);
-      const path = subjectPath(id);
-      const seoLinks = localizedLinks({ path, locale });
-      const firstChapter = suitesForSubject(id)
-        .flatMap((suite) => suite.chapters)
-        .find((chapter) => chapter.publication === 'public');
-      const items = suitesForSubject(id).flatMap((suite) =>
-        suite.chapters.map((chapter) => ({
-          name: `${localeText(suite.name, lang)} · ${localeText(chapter.chapterTitle, lang)}`,
-          url: localizedUrl(chapterPath(suite, chapter), locale),
-        }))
-      );
-      const structuredData = [
-        {
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: localeText(subject.headline, lang),
-          description,
-          url: seoLinks.canonical,
-          inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
-          mainEntity: {
-            '@type': 'ItemList',
-            numberOfItems: items.length,
-            itemListElement: items.map((item, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name: item.name,
-              url: item.url,
-            })),
-          },
-        },
-        breadcrumbJsonLd(
-          [
-            { name: m['common.nav.home']({}, opts), path: '/' },
-            { name: m['labs.breadcrumb']({}, opts), path: '/labs' },
-            { name: localeText(subject.name, lang), path: subjectPath(id) },
-          ],
-          locale
-        ),
-      ];
-      return {
-        meta: [
-          { title },
-          { name: 'description', content: description },
-          ...socialMeta({
-            title,
-            description,
-            url: seoLinks.canonical,
-            image: firstChapter ? labOgImage(firstChapter, lang) : undefined,
-          }),
-        ],
-        links: seoLinks.links,
-        scripts: [
-          {
-            type: 'application/ld+json',
-            children: serializeJsonLd(structuredData),
-          },
-        ],
-      };
-    },
-    component: () => <SubjectPage id={id} />,
+    meta: [
+      { title },
+      { name: 'description', content: description },
+      ...socialMeta({
+        title,
+        description,
+        url: seoLinks.canonical,
+        image: firstChapter ? labOgImage(firstChapter, lang) : undefined,
+      }),
+    ],
+    links: seoLinks.links,
+    scripts: [
+      {
+        type: 'application/ld+json',
+        children: serializeJsonLd(structuredData),
+      },
+    ],
   };
 }

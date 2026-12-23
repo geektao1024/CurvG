@@ -15,6 +15,7 @@ import { startSilentAnimationProduction } from '../-production';
 import {
   animationErrorInit,
   animationErrorResponse,
+  requireFreeformEnabled,
   resolveChatProvider,
 } from '../-shared';
 
@@ -49,6 +50,12 @@ async function POST({
         : undefined;
     const configs = await getAllConfigs();
     const detail = await getAnimation(session.user.id, params.id);
+    // A finished free-form video may still be exported again in HD.
+    if (
+      detail.parts.creationMode !== 'template' &&
+      detail.status !== 'completed'
+    )
+      requireFreeformEnabled(configs);
     const modelSelection = detail.parts.modelSelection || { choice: 'auto' };
     const chatResolution =
       detail.parts.creationMode === 'template'

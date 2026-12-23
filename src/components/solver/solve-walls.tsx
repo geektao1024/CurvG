@@ -1,6 +1,15 @@
-import { Check } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Clapperboard,
+  ClipboardList,
+  CreditCard,
+  LoaderCircle,
+  Sigma,
+} from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import type { WallContext } from '@/components/app-shell/app-shell-context';
 import {
   Dialog,
   DialogContent,
@@ -13,40 +22,77 @@ import {
  * The two walls (docs/SOLVER_PLAN.md §1, §4): a free sign-in wall when a
  * guest runs out, and the paywall when a signed-in free user does. Proper
  * dialogs — close button, Escape, focus trap — and no fake answers behind.
+ * The sign-in wall names what the visitor was doing and shows it as saved,
+ * because signing in picks it up again (lib/pending-action.ts).
  */
 
 export type SignInWallCopy = {
   title: string;
   body: string;
+  /** Label of the saved item. */
+  saved: string;
   google: string;
   email: string;
   later: string;
+};
+
+const FROM_ICONS: Record<WallContext['from'], typeof Sigma> = {
+  solve: Sigma,
+  photo: Camera,
+  practice: ClipboardList,
+  video: Clapperboard,
+  hd: Clapperboard,
+  checkout: CreditCard,
 };
 
 export function SignInWall({
   open,
   onOpenChange,
   copy,
+  from,
+  item,
   googleEnabled,
   onGoogle,
+  onEmail,
   emailHref,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   copy: SignInWallCopy;
+  from: WallContext['from'];
+  /** What is waiting behind the wall, in a few words. */
+  item?: string;
   googleEnabled: boolean;
   onGoogle: () => void;
+  onEmail: () => void;
   emailHref: string;
 }) {
+  const Icon = FROM_ICONS[from];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm rounded-2xl p-6">
         <DialogHeader>
-          <DialogTitle className="text-lg">{copy.title}</DialogTitle>
+          <DialogTitle className="pr-6 text-lg leading-snug text-balance">
+            {copy.title}
+          </DialogTitle>
           <DialogDescription className="leading-relaxed">
             {copy.body}
           </DialogDescription>
         </DialogHeader>
+        {item ? (
+          <div className="bg-muted/50 mt-1 flex items-center gap-3 rounded-xl border p-3">
+            <span className="bg-accent text-primary inline-flex size-9 shrink-0 items-center justify-center rounded-lg">
+              <Icon className="size-4.5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium">
+                <Check className="text-success size-3" />
+                {copy.saved}
+              </p>
+              <p className="truncate text-sm font-medium">{item}</p>
+            </div>
+          </div>
+        ) : null}
         <div className="mt-2 grid gap-2">
           {googleEnabled ? (
             <button
@@ -60,6 +106,7 @@ export function SignInWall({
           ) : null}
           <a
             href={emailHref}
+            onClick={onEmail}
             className={cn(
               'inline-flex h-11 items-center justify-center rounded-full border text-sm font-medium transition-colors',
               googleEnabled
@@ -94,12 +141,12 @@ export type PaywallPlan = {
 export type PaywallCopy = {
   title: string;
   subtitle: string;
-  reasonLimit: string;
-  reasonUpgrade: string;
   plans: PaywallPlan[];
   benefitsTitle: string;
   benefits: string[];
   cta: string;
+  /** On the button while the payment page opens. */
+  pending: string;
   renewal: (plan: PaywallPlan) => string;
 };
 
@@ -116,7 +163,8 @@ export function Paywall({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   copy: PaywallCopy;
-  reason: 'limit' | 'upgrade';
+  /** Why it opened, above the title. */
+  reason: string;
   selected: PaywallPlan['id'];
   onSelect: (id: PaywallPlan['id']) => void;
   onContinue: () => void;
@@ -127,9 +175,7 @@ export function Paywall({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92dvh] max-w-2xl overflow-y-auto rounded-2xl p-6 sm:p-7">
         <DialogHeader>
-          <p className="text-primary text-xs font-medium">
-            {reason === 'limit' ? copy.reasonLimit : copy.reasonUpgrade}
-          </p>
+          <p className="text-primary text-xs font-medium">{reason}</p>
           <DialogTitle className="text-xl">{copy.title}</DialogTitle>
           <DialogDescription>{copy.subtitle}</DialogDescription>
         </DialogHeader>
@@ -163,9 +209,9 @@ export function Paywall({
                 <span className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
                   {option.label}
                 </span>
-                <span className="mt-1.5 text-2xl font-semibold tabular-nums">
+                <span className="mt-1.5 text-[22px] leading-7 font-semibold tracking-tight whitespace-nowrap tabular-nums">
                   {option.price}
-                  <span className="text-muted-foreground ml-1 text-sm font-normal">
+                  <span className="text-muted-foreground ml-0.5 text-xs font-normal tracking-normal">
                     {option.period}
                   </span>
                 </span>
@@ -195,9 +241,12 @@ export function Paywall({
           type="button"
           onClick={onContinue}
           disabled={pending}
-          className="bg-foreground text-background mt-5 inline-flex h-11 w-full items-center justify-center rounded-full text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="bg-foreground text-background mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {copy.cta}
+          {pending ? (
+            <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />
+          ) : null}
+          {pending ? copy.pending : copy.cta}
         </button>
         <p className="text-muted-foreground mt-2 text-center text-xs leading-relaxed">
           {copy.renewal(plan)}

@@ -1,7 +1,5 @@
 import { SOLVE_DAILY_LIMITS } from '@/lib/solver/types';
-import { CURVES } from '@/content/curves';
-import { publicLabs } from '@/content/labs';
-import { publicWonders } from '@/content/wonders';
+import { NAV_DATA } from '@/content/nav.generated';
 
 export const meta = {
   title: 'About CurvG | CurvG',
@@ -18,9 +16,9 @@ CurvG is an AI math solver for students and teachers: it shows the steps, draws 
 - **[Practice tests](/practice-tests)**: multiple-choice practice for AP Calculus AB, AP Calculus BC and AP Precalculus, by unit or mixed, with worked steps for every answer.
 - **[Calculators](/calculators)**: derivative, integral, limit, quadratic equation, system of equations and graphing calculators, plus an interactive [unit circle](/unit-circle).
 
-- **[Interactive labs](/labs)**: {publicLabs().length} chapters of math and physics, from middle school to first-year university. You drag the board, follow the guided steps and check yourself with a short quiz. Free, and no account needed.
-- **[Math wonders](/wonders)**: {publicWonders().length} animated stories, such as [Fourier series drawn by spinning circles](/wonders/fourier-epicycles) and the [Mandelbrot set](/wonders/mandelbrot-set). Free.
-- **[Curve encyclopedia](/curves)**: {CURVES.length} curves with their equations and key values, each exportable as SVG, PNG or CSV. Free.
+- **[Interactive labs](/labs)**: {NAV_DATA.labCount} chapters of math and physics, from middle school to first-year university. You drag the board, follow the guided steps and check yourself with a short quiz. Free, and no account needed.
+- **[Math wonders](/wonders)**: {NAV_DATA.wonders.length} animated stories, such as [Fourier series drawn by spinning circles](/wonders/fourier-epicycles) and the [Mandelbrot set](/wonders/mandelbrot-set). Free.
+- **[Curve encyclopedia](/curves)**: {NAV_DATA.curveCount} curves with their equations and key values, each exportable as SVG, PNG or CSV. Free.
 - **[Video creator](/creator)**: turns a topic into a captioned math video rendered with Manim Community, using one of 12 verified templates. Every account with a verified email gets 3 free preview videos (720p, watermarked); clean 1080p videos come with CurvG Unlimited ([pricing](/pricing)). Every video comes with its Manim source.
 
 CurvG is an independent product. Manim is an open-source project maintained by the Manim Community; CurvG is not affiliated with the Manim Community or 3Blue1Brown.
@@ -33,7 +31,6 @@ CurvG is an independent product. Manim is an open-source project maintained by t
 - **Curves.** Equations, arc lengths, areas and the other key values come from the same definition that draws the curve, and a test checks that the stated values match the curve on screen.
 - **Wonders.** Numbers in the story text, such as an error, a period or a count, are recomputed by a test, so the words cannot drift away from the animation.
 - **Template videos.** Each template is code we wrote and tested. Every number on screen (a derivative, a sum, a root, a determinant) is computed before the render. If a parameter can't be computed exactly, such as a point where the function has no derivative, the form tells you why before you render. The same parameters always give the same video.
-- **Free-form videos (beta).** For topics outside the templates, an AI writes the scene from scratch. An automatic check reviews the math; if it finds a problem, you see the warning before you render and decide.
 - **Comparison pages.** Pages that compare tools, such as [Manim alternatives](/manim-alternative) and [the best apps for math videos](/blog/best-math-video-apps), give the month we checked each fact and link to the official source.
 
 ## Found a mistake?

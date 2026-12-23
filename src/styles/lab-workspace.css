@@ -207,7 +207,9 @@
     flex: none;
     height: 32px;
     padding: 0 13px;
+    border: 0;
     border-radius: 6px;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 7px;

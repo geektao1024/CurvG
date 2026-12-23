@@ -68,7 +68,7 @@ export function RichMath({
           return (
             <div
               key={i}
-              className="min-w-0 overflow-x-auto py-1"
+              className="min-w-0 overflow-x-auto overflow-y-hidden py-1"
               dangerouslySetInnerHTML={{ __html: renderTex(block.tex, true) }}
             />
           );

@@ -39,6 +39,17 @@ export type SolveBlockReason =
   | 'DAILY_LIMIT'
   | 'RATE_LIMITED';
 
+/**
+ * A film that pictures the solved problem (docs/SOLVER_PLAN.md §3): a video
+ * template with its parameters filled from the problem, and one line on what
+ * it shows. It built once before being offered.
+ */
+export type SolveVideo = {
+  templateId: string;
+  params: Record<string, string | number>;
+  note: string;
+};
+
 export type SolveMessageView = {
   id: string;
   role: 'user' | 'assistant';
@@ -51,6 +62,8 @@ export type SolveMessageView = {
   check?: { status: CheckStatus; note: string };
   board?: BoardSpec;
   practice?: PracticeSummary;
+  /** null: no template pictures it. Absent: not matched (older answers). */
+  video?: SolveVideo | null;
 };
 
 export type SolveThreadSummary = {

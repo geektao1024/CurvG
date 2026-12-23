@@ -32,12 +32,12 @@ export function SolvedExample({
         {example.readAs ? (
           <SolverMarkdown
             source={`$$${example.readAs}$$`}
-            className="mt-1 overflow-x-auto [&_p]:my-1"
+            className="mt-1 overflow-x-auto overflow-y-hidden [&_p]:my-1"
           />
         ) : null}
         <SolverMarkdown
           source={example.display}
-          className="mt-4 overflow-x-auto text-[15px] leading-relaxed"
+          className="mt-4 overflow-x-auto overflow-y-hidden text-[15px] leading-relaxed"
         />
         {example.check.status === 'verified' ? (
           <p className="mt-4 rounded-lg bg-[#e8f3ea] px-3 py-2 text-xs text-[#1f5c2e] dark:bg-[#16301d] dark:text-[#9fd9ad]">

@@ -109,12 +109,11 @@ localhost，本地靠回跳页 `/api/payment/callback` 去 Stripe 查会话来�
 
 ```
 搜索/分享 → 实验、奇观、百科（免费）
-        → "做成视频" → 创作台：模板（AI 挑模板、填参数，或从实验/曲线页直接带参数打开）
+        → "做成视频" → 视频工作室：模板（AI 挑模板、填参数，或从答案下的视频卡、实验、曲线页带参数打开）
+        → 没登录先登录，登录后自动开始这段视频
         → 前 3 个视频免费预览（720p、带水印，验证邮箱即可）  ← aha：看到自己的视频
-        （测试版自由生成：没有付费套餐的账号每天最多发起 3 个，防止模型调用被刷）
-        → "导出高清无水印版" / 第 4 个视频：余额不足提示 + "查看套餐 →"
-        → /pricing?return=/creator?animationId=… → Stripe 结账
-        → 回到原对话 → 重试渲染
+        → "导出高清无水印版" / 第 4 个视频：原页弹出付费窗口（第一条权益是高清视频）→ Stripe 结账
+        → 回到这段视频 → 用户点按钮导出（不自动扣积分）
 ```
 
 奇观页是第二条路径（2026-10-17）：
@@ -135,7 +134,8 @@ localhost，本地靠回跳页 `/api/payment/callback` 去 Stripe 查会话来�
   积分够时一律出高清并扣积分，不够才用免费预览（720p、带水印），都没有返回 402。`0` 关闭免费预览。
 - 免费每日上限：`enforceFreeDailyCreations`（同文件），滚动 24 小时内新建对话数（含已删除）达到
   `animation_free_daily_creations`（默认 3，`0` 关闭）即返回 429，创作台弹出带"查看套餐"的提示。付费套餐不限。
-- 余额提示与升级入口：创作台输入框上方的提示条、"积分不足"失败卡片（`UpgradeLink`，`src/components/creator-workspace.tsx`）。
+- 登录墙和付费弹窗：`src/components/solver/solve-walls.tsx`，由应用框架统一打开（`openWall(reason, context)`）。标题按触发原因写（做视频、出练习卷、题数用完、高清导出、结账），并列出已保存的那件事；登录或付款后自动继续（`src/lib/pending-action.ts`）。
+- 不做的：倒计时、划线价、给步骤打码。
 - 付款后回跳：定价页读取 `?return=`（只接受 `/creator` 开头的站内路径和 `/wonders/<slug>[?export=1]`），
   未登录时登录后回到带同样参数的定价页。
 - 奇观导出：`GET/POST /api/wonders/export`（`src/routes/api/wonders/export.ts`）。视频在浏览器里用 WebCodecs 逐帧编码

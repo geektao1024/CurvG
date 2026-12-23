@@ -2,11 +2,16 @@
  * A server-sent-events response for long model calls (/api/solve,
  * /api/practice): `run` gets `send` and an abort signal that fires when the
  * client goes away; a 10-second heartbeat keeps proxies from closing an idle
- * stream. A thrown error becomes one `onError` event.
+ * stream. A thrown error becomes one `onError` event; `afterError` then runs
+ * while the stream is still open (Workers may stop work once it closes).
  */
 export function eventStreamResponse<E>(
   run: (send: (event: E) => void, signal: AbortSignal) => Promise<void>,
-  options: { onError: (error: unknown) => E; setCookie?: string }
+  options: {
+    onError: (error: unknown) => E;
+    afterError?: (error: unknown) => Promise<unknown>;
+    setCookie?: string;
+  }
 ): Response {
   const encoder = new TextEncoder();
   const abort = new AbortController();
@@ -33,7 +38,10 @@ export function eventStreamResponse<E>(
         }
       }, 10_000);
       void run(send, abort.signal)
-        .catch((error) => send(options.onError(error)))
+        .catch(async (error) => {
+          send(options.onError(error));
+          await options.afterError?.(error)?.catch(() => undefined);
+        })
         .finally(() => {
           clearInterval(heartbeat);
           if (!open) return;

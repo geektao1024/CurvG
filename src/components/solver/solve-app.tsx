@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -14,13 +22,15 @@ import {
   X,
 } from 'lucide-react';
 
-import { useRouter } from '@/core/i18n/navigation';
+import { Link, useRouter } from '@/core/i18n/navigation';
 import { ApiError, apiGet, apiPostEventStream } from '@/lib/api-client';
+import { savePending, takePending } from '@/lib/pending-action';
 import { findExam } from '@/lib/practice/exams';
-import type {
-  PracticeEvent,
-  PracticeRequest,
-  PracticeTestView,
+import {
+  PRACTICE_COUNTS,
+  type PracticeEvent,
+  type PracticeRequest,
+  type PracticeTestView,
 } from '@/lib/practice/types';
 import { warmUpQuestions } from '@/lib/practice/warm-up';
 import type {
@@ -30,11 +40,15 @@ import type {
   SolveMessageView,
   SolveThreadsData,
   SolveThreadView,
+  SolveVideo,
 } from '@/lib/solver/types';
+import { asksForVideo } from '@/lib/solver/video-request';
 import { cn } from '@/lib/utils';
+import { templateCreatorHref } from '@/lib/video-templates/href';
 import {
   useAppShell,
   useSidebarRail,
+  type WallContext,
 } from '@/components/app-shell/app-shell-context';
 import {
   PracticePlayer,
@@ -44,6 +58,7 @@ import {
 import { PhotoTray, type PhotoTrayCopy } from './photo-tray';
 import { Composer } from './solve-composer';
 import { SolveGraph } from './solve-graph';
+import type { SolveVideoCopy } from './solve-video-card';
 import { SolverMarkdown } from './solver-markdown';
 import { trackSolveEvent as track } from './track';
 import {
@@ -52,11 +67,15 @@ import {
   type PhotoState,
 } from './use-photo-reader';
 
+// Its templates weigh more than the rest of the page: only with a card.
+const SolveVideoCard = lazy(() => import('./solve-video-card'));
+
 export type SolvePracticeCopy = {
   chip: string;
   labelThread: string;
   labelTopic: (topic: string) => string;
   labelMistakes: string;
+  labelAnother: (title: string) => string;
   writing: string;
   progress: (ready: number, total: number) => string;
   cardMeta: (count: number) => string;
@@ -88,9 +107,9 @@ export type SolvePhotoCopy = PhotoTrayCopy &
  * panel on the right. It lives in the app frame, which owns the sidebar
  * (new problem, recent problems), the sign-in wall and the paywall; the
  * open problem is the URL (`?t=`), so sidebar links switch it. What keeps
- * people here: every answer ends in next steps (similar problem, explain
- * more, make a video), and every function problem comes with a graph and a
- * program-checked final answer.
+ * people here: every answer ends in next steps (similar problem, practice
+ * test), a film of the problem when a video template pictures it, and every
+ * function problem comes with a graph and a program-checked final answer.
  */
 
 export type SolveAppCopy = {
@@ -107,6 +126,9 @@ export type SolveAppCopy = {
   chipSimilar: string;
   chipExplain: string;
   chipVideo: string;
+  /** Asked for a video no template makes: the way to the ones we have. */
+  chipVideoGallery: string;
+  video: SolveVideoCopy;
   copyAnswer: string;
   copied: string;
   retry: string;
@@ -152,31 +174,30 @@ type Streaming = {
 /** Reasoning kept for the ticker; older text has scrolled away anyway. */
 const THINKING_KEEP = 4000;
 
-const PENDING_KEY = 'curvg.solve.pending';
-
-function readPending(): string | undefined {
-  try {
-    const value = window.sessionStorage.getItem(PENDING_KEY) ?? undefined;
-    window.sessionStorage.removeItem(PENDING_KEY);
-    return value;
-  } catch {
-    return undefined;
+/** The problem an answer is about: a new practice problem names its own. */
+function problemText(
+  messages: SolveMessageView[],
+  answer: SolveMessageView
+): string {
+  if (answer.intent === 'similar') {
+    const bold = /\*\*(.+?)\*\*/s.exec(answer.content)?.[1];
+    if (bold) return bold.replace(/\s+/g, ' ').trim();
   }
-}
-
-function writePending(question: string) {
-  try {
-    window.sessionStorage.setItem(PENDING_KEY, question);
-  } catch {}
+  const before = messages.slice(0, messages.indexOf(answer)).reverse();
+  return (
+    before.find((m) => m.role === 'user' && m.intent === 'solve')?.content ?? ''
+  );
 }
 
 export function SolveApp({
   copy,
+  locale,
   question,
   practiceStart,
   threadParam,
 }: {
   copy: SolveAppCopy;
+  locale: 'en' | 'zh';
   /** A question sent from the home page or a tool page (`?q=`). */
   question?: string;
   /** A practice test asked for from a /practice-tests page. */
@@ -239,19 +260,14 @@ export function SolveApp({
   useSidebarRail(panelOpen);
 
   const openWall = useCallback(
-    (reason: SolveBlockReason) => shell?.openWall(reason),
+    (reason: SolveBlockReason, context: WallContext) =>
+      shell?.openWall(reason, context),
     [shell]
   );
 
   // Photo input: the problem read lands in the box to confirm or edit.
   const onPhotoBlocked = useCallback(
-    (reason: SolveBlockReason) => {
-      track(
-        reason === 'SIGN_IN_REQUIRED' ? 'wall_signin_view' : 'paywall_view',
-        { from: 'photo' }
-      );
-      openWall(reason);
-    },
+    (reason: SolveBlockReason) => openWall(reason, { from: 'photo' }),
     [openWall]
   );
   const photo = usePhotoReader({
@@ -355,13 +371,14 @@ export function SolveApp({
         setStreaming(null);
         if (reason) {
           setDraft(text);
-          if (reason === 'SIGN_IN_REQUIRED') {
-            writePending(text);
-            track('wall_signin_view');
-          } else if (reason === 'UPGRADE_REQUIRED') {
-            track('paywall_view', { reason: 'limit' });
-          }
-          openWall(reason);
+          openWall(reason, {
+            from: 'solve',
+            // Asked again by itself after sign-in (or after upgrading).
+            ...(intent === 'solve'
+              ? { item: text, pending: { kind: 'question', question: text } }
+              : {}),
+            returnTo: current ? `/solve?t=${current}` : '/solve',
+          });
           void queryClient.invalidateQueries({ queryKey: ['solve-threads'] });
         } else {
           setDraft(text);
@@ -464,11 +481,15 @@ export function SolveApp({
             : undefined;
         setStreaming(null);
         if (reason) {
-          track(
-            reason === 'SIGN_IN_REQUIRED' ? 'wall_signin_view' : 'paywall_view',
-            { from: 'practice' }
-          );
-          openWall(reason);
+          openWall(reason, {
+            from: 'practice',
+            item: request.label,
+            pending: {
+              kind: 'practice',
+              request: { ...request, threadId: current },
+            },
+            returnTo: current ? `/solve?t=${current}` : '/solve',
+          });
         } else {
           setStreaming({
             intent: 'practice',
@@ -513,21 +534,84 @@ export function SolveApp({
     [askPractice, copy.practice.labelMistakes]
   );
 
-  // A question from the home page (?q=) or one saved at the sign-in wall.
+  /** A fresh set like the one just finished: same exam or topic. */
+  const anotherSet = useCallback(
+    (test: PracticeTestView) => {
+      track('practice_another');
+      const exam = findExam(test.exam);
+      void askPractice({
+        label: copy.practice.labelAnother(test.title),
+        count: PRACTICE_COUNTS.find((n) => n >= test.questions.length) ?? 10,
+        ...(exam
+          ? { exam: exam.slug }
+          : test.topic === 'thread'
+            ? { fromThread: true, threadId }
+            : { topic: test.topic || test.title }),
+      });
+    },
+    [askPractice, copy.practice, threadId]
+  );
+
+  // -------------------------------------------------------------- videos
+  const makeVideo = useCallback(
+    (video: SolveVideo, title: string, problem: string) => {
+      track('video_card_make', { template: video.templateId });
+      const href = templateCreatorHref(video.templateId, video.params);
+      const pending = {
+        kind: 'render' as const,
+        render: {
+          templateId: video.templateId,
+          params: video.params,
+          prompt: problem.slice(0, 500),
+        },
+      };
+      if (!signedIn) {
+        openWall('SIGN_IN_REQUIRED', {
+          from: 'video',
+          item: title,
+          pending,
+          returnTo: href,
+        });
+        return;
+      }
+      // The studio starts it on arrival when it is a free preview.
+      savePending(pending, href);
+      router.push(href);
+    },
+    [openWall, router, signedIn]
+  );
+
+  // Arriving with something to do: a question from the home page (?q=), a
+  // test from /practice-tests, or whatever waited behind the sign-in wall.
   const started = useRef(false);
+  const threadReady = !threadParam || threadQuery.isFetched;
   useEffect(() => {
-    if (started.current || threadsQuery.isLoading) return;
+    if (started.current || !threadsQuery.isFetched || !threadReady) return;
     started.current = true;
-    const pending = signedIn ? readPending() : undefined;
-    const first = question?.trim() || pending;
+    const savedTest = signedIn ? takePending('practice') : undefined;
+    if (savedTest) {
+      track('resume_practice');
+      void askPractice(savedTest.request);
+      return;
+    }
     if (practiceStart && !threadParam) {
       void askPractice(practiceStart);
-    } else if (first && !threadParam) {
-      void ask(first);
-    } else if (pending) {
-      setDraft(pending);
+      return;
     }
-  }, [threadsQuery.isLoading]);
+    const saved = signedIn ? takePending('question') : undefined;
+    if (saved) {
+      // Back without an upgrade: leave it in the box, no second paywall.
+      if ((threadsQuery.data?.quota.remaining ?? 0) > 0) {
+        track('resume_question');
+        void ask(saved.question);
+      } else {
+        setDraft(saved.question);
+      }
+      return;
+    }
+    const first = question?.trim();
+    if (first && !threadParam) void ask(first);
+  }, [threadsQuery.isFetched, threadReady]);
 
   // ------------------------------------------------------------- scrolling
   useEffect(() => {
@@ -539,7 +623,6 @@ export function SolveApp({
   const lastAssistant = [...messages]
     .reverse()
     .find((m) => m.role === 'assistant');
-  const lastQuestion = [...messages].reverse().find((m) => m.role === 'user');
   const empty = messages.length === 0 && !streaming;
 
   // --------------------------------------------------------------- render
@@ -598,17 +681,10 @@ export function SolveApp({
                       void ask(copy.chipSimilar, 'similar');
                     }}
                     onRetryMistakes={retryMistakes}
-                    videoHref={`/creator?mode=beta&prompt=${encodeURIComponent(
-                      (lastQuestion?.content ?? '').slice(0, 500)
-                    )}`}
-                    onVideo={(event) => {
-                      track('chip_video');
-                      if (!signedIn) {
-                        event.preventDefault();
-                        track('wall_signin_view', { from: 'video' });
-                        openWall('SIGN_IN_REQUIRED');
-                      }
-                    }}
+                    onAnother={anotherSet}
+                    locale={locale}
+                    problem={problemText(messages, message)}
+                    onMakeVideo={makeVideo}
                     onRetry={() => {
                       const asked = [...messages]
                         .slice(0, messages.indexOf(message))
@@ -706,6 +782,7 @@ export function SolveApp({
               id={panelMessage.practice.id}
               copy={copy.practice}
               onRetryMistakes={retryMistakes}
+              onAnother={anotherSet}
               className="min-h-0 flex-1"
             />
           ) : panelMessage.board ? (
@@ -867,8 +944,10 @@ function AnswerCard({
   onShowGraph,
   onChip,
   onRetryMistakes,
-  videoHref,
-  onVideo,
+  onAnother,
+  locale,
+  problem,
+  onMakeVideo,
   onRetry,
 }: {
   message: SolveMessageView;
@@ -878,10 +957,14 @@ function AnswerCard({
   onShowGraph: () => void;
   onChip: (intent: 'similar' | 'practice') => void;
   onRetryMistakes: (test: PracticeTestView, units: string[]) => void;
-  videoHref: string;
-  onVideo: (event: React.MouseEvent) => void;
+  onAnother: (test: PracticeTestView) => void;
+  locale: 'en' | 'zh';
+  /** The problem this answer solves, for the video maker. */
+  problem: string;
+  onMakeVideo: (video: SolveVideo, title: string, problem: string) => void;
   onRetry: () => void;
 }) {
+  const router = useRouter();
   const [copied, setCopied] = useState(false);
   if (message.practice) {
     return (
@@ -891,9 +974,25 @@ function AnswerCard({
         panelOpen={panelOpen}
         onOpen={onShowGraph}
         onRetryMistakes={onRetryMistakes}
+        onAnother={onAnother}
       />
     );
   }
+  const video = message.video;
+  // `null` means no template pictures the problem: then no video button
+  // either, unless a video is what was asked for. Without a match (older
+  // answers, similar problems) the button opens the video maker with it.
+  const videoLink =
+    message.intent === 'explain' || !problem
+      ? undefined
+      : video === undefined
+        ? {
+            href: `/creator?prompt=${encodeURIComponent(problem.slice(0, 500))}`,
+            label: copy.chipVideo,
+          }
+        : video === null && asksForVideo(problem)
+          ? { href: '/creator', label: copy.chipVideoGallery }
+          : undefined;
   return (
     <article className="mt-5">
       <SolverMarkdown source={message.content} />
@@ -922,6 +1021,30 @@ function AnswerCard({
           ) : null}
         </>
       ) : null}
+      {video ? (
+        <Suspense
+          fallback={
+            <div className="bg-muted/40 mt-5 h-44 animate-pulse rounded-2xl border" />
+          }
+        >
+          <SolveVideoCard
+            video={video}
+            copy={copy.video}
+            locale={locale}
+            adjustHref={templateCreatorHref(video.templateId, video.params)}
+            onView={
+              isLast
+                ? () => track('video_card_view', { template: video.templateId })
+                : undefined
+            }
+            onMake={(title) => onMakeVideo(video, title, problem)}
+            onAdjust={() => {
+              track('video_card_adjust', { template: video.templateId });
+              router.push(templateCreatorHref(video.templateId, video.params));
+            }}
+          />
+        </Suspense>
+      ) : null}
       {isLast ? (
         <div className="mt-5 flex flex-wrap gap-2">
           <ChipButton
@@ -936,14 +1059,16 @@ function AnswerCard({
           >
             {copy.practice.chip}
           </ChipButton>
-          <a
-            href={videoHref}
-            onClick={onVideo}
-            className="bg-card hover:border-primary/50 hover:bg-accent inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors"
-          >
-            <Clapperboard className="text-primary size-3.5" />
-            {copy.chipVideo}
-          </a>
+          {videoLink ? (
+            <Link
+              href={videoLink.href}
+              onClick={() => track('chip_video')}
+              className="bg-card hover:border-primary/50 hover:bg-accent inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors"
+            >
+              <Clapperboard className="text-primary size-3.5" />
+              {videoLink.label}
+            </Link>
+          ) : null}
         </div>
       ) : null}
       <div className="text-muted-foreground mt-3 flex items-center gap-1">
@@ -1310,11 +1435,13 @@ function PracticePanel({
   id,
   copy,
   onRetryMistakes,
+  onAnother,
   className,
 }: {
   id: string;
   copy: SolvePracticeCopy;
   onRetryMistakes: (test: PracticeTestView, units: string[]) => void;
+  onAnother: (test: PracticeTestView) => void;
   className?: string;
 }) {
   const query = useQuery({
@@ -1339,6 +1466,7 @@ function PracticePanel({
       test={test}
       copy={copy.player}
       onRetryMistakes={(units) => onRetryMistakes(test, units)}
+      onAnother={() => onAnother(test)}
       className={className}
     />
   );
@@ -1350,12 +1478,14 @@ function PracticeCard({
   panelOpen,
   onOpen,
   onRetryMistakes,
+  onAnother,
 }: {
   practice: NonNullable<SolveMessageView['practice']>;
   copy: SolvePracticeCopy;
   panelOpen: boolean;
   onOpen: () => void;
   onRetryMistakes: (test: PracticeTestView, units: string[]) => void;
+  onAnother: (test: PracticeTestView) => void;
 }) {
   return (
     <article className="mt-5">
@@ -1385,6 +1515,7 @@ function PracticeCard({
           id={practice.id}
           copy={copy}
           onRetryMistakes={onRetryMistakes}
+          onAnother={onAnother}
           className="min-h-0 flex-1"
         />
       </div>

@@ -11,10 +11,12 @@ import {
   socialMeta,
 } from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
+import { useVideoAction } from '@/components/app-shell/app-shell-context';
 import {
   LabWorkspace,
   type WorkspaceLabels,
   type WorkspaceLink,
+  type WorkspaceNext,
 } from '@/components/lab-workspace';
 import { getCurve } from '@/content/curves';
 import {
@@ -32,6 +34,7 @@ import {
   type LabSuite,
 } from '@/content/labs';
 import { LAB_VIDEO_TEMPLATES } from '@/content/labs/video';
+import { labPractice } from '@/content/practice-links';
 import { contentLocale, localeText, type ContentLocale } from '@/content/text';
 import { wonderPath, wondersForLab } from '@/content/wonders';
 
@@ -88,15 +91,34 @@ function workspaceLabels(boardTitle: string): WorkspaceLabels {
     relatedLabs: m['labs.related.labs'](),
     relatedWonders: m['labs.related.wonders'](),
     relatedCurves: m['labs.related.curves'](),
+    relatedPractice: m['landing.nav.practice'](),
     video: m['labs.ws.video'](),
     captions: m['labs.ws.captions'](),
-    makeVideo: m['labs.ws.make_video'](),
-    ctaTitle: m['labs.cta.title'](),
-    ctaBody: m['labs.cta.body'](),
-    ctaButton: m['labs.cta.button'](),
     freeNote: m['labs.ws.free_note'](),
     faqTitle: m['labs.faq.title'](),
   };
+}
+
+/** The chapter's next step: its video, or the solver when no template fits. */
+function workspaceNext(lab: Lab, lang: ContentLocale): WorkspaceNext {
+  const href = labVideoHref(lab);
+  return href
+    ? {
+        kind: 'video',
+        href,
+        short: m['labs.ws.make_video'](),
+        title: m['labs.cta.title'](),
+        body: m['labs.cta.body'](),
+        button: m['labs.cta.button'](),
+      }
+    : {
+        kind: 'solve',
+        href: `/solve?q=${encodeURIComponent(localeText(lab.question, lang))}`,
+        short: m['labs.ask.short'](),
+        title: m['labs.ask.title'](),
+        body: m['labs.ask.body'](),
+        button: m['labs.ask.button'](),
+      };
 }
 
 export type LabFaqEntry = { question: string; answer: string };
@@ -133,16 +155,16 @@ export function labFaq(target: WorkspaceTarget, locale: string): LabFaqEntry[] {
         maximumFractionDigits: weekly.priceInCents % 100 === 0 ? 0 : 2,
       }).format(weekly.priceInCents / 100)
     : '';
-  const videoAnswer = [
-    LAB_VIDEO_TEMPLATES[lab.slug]
-      ? m['labs.faq.video.template']({ make }, opts)
-      : m['labs.faq.video.prompt']({ make }, opts),
-    startingPrice
-      ? m['labs.faq.video.price']({ price: startingPrice }, opts)
-      : '',
-  ]
-    .filter(Boolean)
-    .join(lang === 'zh' ? '' : ' ');
+  const videoAnswer = LAB_VIDEO_TEMPLATES[lab.slug]
+    ? [
+        m['labs.faq.video.template']({ make }, opts),
+        startingPrice
+          ? m['labs.faq.video.price']({ price: startingPrice }, opts)
+          : '',
+      ]
+        .filter(Boolean)
+        .join(lang === 'zh' ? '' : ' ')
+    : m['labs.faq.video.none']({}, opts);
 
   const entries: (LabFaqEntry | null)[] = [
     {
@@ -285,6 +307,16 @@ function relatedLinks(lab: Lab, lang: ContentLocale): WorkspaceLink[] {
       });
     }
   }
+  // The practice tests are English only.
+  const practice = lang === 'en' ? labPractice(lab.slug) : undefined;
+  if (practice) {
+    links.push({
+      kind: 'practice',
+      href: practice.href,
+      label: `${practice.exam} practice test`,
+      note: practice.unit,
+    });
+  }
   return links;
 }
 
@@ -308,6 +340,8 @@ export function WorkspacePage({
     (chapter) => chapter.slug === lab.slug
   );
   const levels = levelLabels();
+  const next = workspaceNext(lab, lang);
+  useVideoAction(next.kind === 'video' ? next.href : undefined);
 
   return (
     <LabWorkspace
@@ -333,7 +367,7 @@ export function WorkspacePage({
         ...lab.keyPoints.map((point) => localeText(point, lang)),
       ]}
       related={relatedLinks(lab, lang)}
-      videoHref={labVideoHref(lab, lang)}
+      next={next}
       film={labVideo(lab, lang)}
       faq={labFaq(target, locale)}
     />

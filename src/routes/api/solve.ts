@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
 import { SolverFallbackProvider, solverTargets } from '@/core/ai/solver-models';
+import { alertOnFailures } from '@/modules/alerts/service';
 import { getAllConfigs } from '@/modules/config/service';
 import {
   getSolveQuota,
@@ -21,13 +22,17 @@ import {
   type SolveIntent,
   type SolveRequest,
 } from '@/lib/solver/types';
+import { getLocale } from '@/paraglide/runtime.js';
 
-import { resolveSolveViewer, withCookie } from './solve/-viewer';
+import { logFallback, resolveSolveViewer, withCookie } from './solve/-viewer';
+import { matchProblem } from './video-templates/-match';
 
 /**
  * POST /api/solve — one question in, a streamed and checked answer out
  * (docs/SOLVER_PLAN.md §1, §3). Server-sent events: start → thinking* →
- * delta* → done, or error. DeepSeek answers, Kie is the automatic backup
+ * delta* → done, or error. While the answer is written, a second small call
+ * looks for a video template that pictures the problem (the card under the
+ * answer). DeepSeek answers, Kie is the automatic backup
  * (src/core/ai/solver-models.ts). Quota refusals come back before the stream as JSON
  * `{ code: -1, message, data: { reason, quota } }`.
  */
@@ -98,13 +103,17 @@ async function POST({ request }: { request: Request }) {
       setCookie
     );
   }
-  const provider = new SolverFallbackProvider(targets, ({ from, to }) =>
-    console.warn(`[solve] ${from} failed, falling back to ${to}`)
-  );
+  let fellBack = false;
+  const provider = new SolverFallbackProvider(targets, (info) => {
+    fellBack = true;
+    logFallback('solve', viewer, info);
+  });
+  // Read before streaming: the locale store is gone inside the stream.
+  const locale = getLocale();
 
   return eventStreamResponse<SolveEvent>(
-    (send, signal) =>
-      runSolve({
+    async (send, signal) => {
+      await runSolve({
         viewer,
         provider,
         model: targets[0].model,
@@ -114,11 +123,16 @@ async function POST({ request }: { request: Request }) {
           (intent === 'similar' ? 'Similar problem' : 'Explain more'),
         intent,
         quota,
+        matchVideo: (problem, previous) =>
+          matchProblem({ configs, viewer, signal }, problem, previous, locale),
         send,
         signal,
-      }),
+      });
+      if (fellBack) await alertOnFailures('fallback', configs);
+    },
     {
       setCookie,
+      afterError: () => alertOnFailures('solve', configs),
       onError: (error) => {
         console.error('[solve] failed', error);
         return {

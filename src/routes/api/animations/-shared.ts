@@ -71,7 +71,8 @@ export class AnimationApiError extends Error {
       | 'INVALID_PRODUCTION_MODE'
       | 'INSUFFICIENT_CREDITS'
       | 'CAPACITY_LIMIT'
-      | 'DAILY_LIMIT',
+      | 'DAILY_LIMIT'
+      | 'FREEFORM_RETIRED',
     readonly status: number,
     readonly retryAfterSeconds?: number
   ) {
@@ -559,6 +560,20 @@ export async function resolveRenderEntitlement(
       : 'No free previews left; add credits to render',
     'INSUFFICIENT_CREDITS',
     402
+  );
+}
+
+/**
+ * Free-form generation is retired (docs/VIDEO_TEMPLATES.md §7): it finished 9
+ * videos and failed 301 times, while templates finished 40 and failed none.
+ * The pipeline stays for experiments behind `animation_freeform_enabled`.
+ */
+export function requireFreeformEnabled(configs: ConfigMap): void {
+  if (configs.animation_freeform_enabled === 'true') return;
+  throw new AnimationApiError(
+    'Free-form video generation is no longer available. Pick a video template instead.',
+    'FREEFORM_RETIRED',
+    410
   );
 }
 

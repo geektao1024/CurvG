@@ -6,6 +6,7 @@ import { calculatorExample } from '@/lib/tools/examples';
 import { m } from '@/paraglide/messages.js';
 import { FaqList } from '@/components/faq-list';
 import { PageHero } from '@/components/page-hero';
+import { PracticeLinkCard } from '@/components/practice-link-card';
 import { GraphingCalculator } from '@/components/tools/graphing-calculator';
 import { LinearSystemCalculator } from '@/components/tools/linear-system-calculator';
 import { QuadraticCalculator } from '@/components/tools/quadratic-calculator';
@@ -20,6 +21,7 @@ import {
   SOLVER_LIMIT_NOTE,
   type Calculator,
 } from '@/content/calculators';
+import { calculatorPractice } from '@/content/practice-links';
 
 import { SitePage } from './site-page';
 
@@ -177,6 +179,7 @@ export function CalculatorPage({ slug }: { slug: string }) {
   const calculator = findCalculator(slug);
   if (!calculator) return null;
   const example = calculatorExample(slug);
+  const practice = calculatorPractice(slug);
   const others = CALCULATORS.filter((c) => c.slug !== slug);
   const isSolver = calculator.kind === 'solver';
   return (
@@ -225,13 +228,16 @@ export function CalculatorPage({ slug }: { slug: string }) {
           <div className="max-w-2xl">
             <StepList steps={calculator.how} />
           </div>
-          <div className="bg-card self-start rounded-2xl border p-5">
-            <h3 className="font-semibold">Common mistakes</h3>
-            <ul className="text-muted-foreground mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
-              {calculator.mistakes.map((mistake) => (
-                <li key={mistake}>{mistake}</li>
-              ))}
-            </ul>
+          <div className="grid gap-4 self-start">
+            <div className="bg-card rounded-2xl border p-5">
+              <h3 className="font-semibold">Common mistakes</h3>
+              <ul className="text-muted-foreground mt-3 grid list-disc gap-2 pl-5 text-sm leading-relaxed">
+                {calculator.mistakes.map((mistake) => (
+                  <li key={mistake}>{mistake}</li>
+                ))}
+              </ul>
+            </div>
+            {practice ? <PracticeLinkCard link={practice} /> : null}
           </div>
         </div>
       </Section>

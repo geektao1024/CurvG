@@ -381,6 +381,19 @@ export async function runPractice(run: PracticeRun) {
       .update(solveMessage)
       .set({ status: 'error' })
       .where(eq(solveMessage.id, userRow.id));
+    // One row per test that never arrived (batches log their own).
+    await logFunnelEvent({
+      name: 'practice_error',
+      userId: viewer.userId,
+      guestId: viewer.guestId,
+      path: '/practice',
+      meta: {
+        // The visitor left: not a failure of ours (alerts skip it).
+        code: run.signal?.aborted ? 'aborted' : failureCode(error),
+        provider: run.provider.name,
+        ms: Date.now() - started,
+      },
+    }).catch(() => undefined);
     throw error;
   }
 }

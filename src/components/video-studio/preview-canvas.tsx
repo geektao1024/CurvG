@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 
 import { cn } from '@/lib/utils';
 import { THEMES } from '@/lib/video-templates/manim';
@@ -46,6 +46,8 @@ export function PreviewCanvas({
       ink: palette.ink,
     })[value];
   const { w, h } = VIEW[frame];
+  // Several sketches can share a page (one per answer in a solver thread).
+  const clipId = useId();
   const layout = useMemo(() => {
     if (!preview) return undefined;
     // The plot box: inset from the frame, equal units when asked.
@@ -84,6 +86,9 @@ export function PreviewCanvas({
             stroke={tone(item.tone)}
             strokeWidth={item.width ?? 2}
             strokeDasharray={item.dashed ? '6 5' : undefined}
+            // Lets `.curvg-sketch-draw` trace solid lines on.
+            pathLength={item.dashed ? undefined : 1}
+            data-solid={item.dashed ? undefined : ''}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -233,7 +238,7 @@ export function PreviewCanvas({
           role="img"
           aria-label={label}
         >
-          <clipPath id="studio-plot">
+          <clipPath id={clipId}>
             <rect
               x={layout.ox - 2}
               y={layout.oy - 2}
@@ -242,7 +247,7 @@ export function PreviewCanvas({
             />
           </clipPath>
           {gridLines()}
-          <g clipPath="url(#studio-plot)">{preview.shapes.map(shape)}</g>
+          <g clipPath={`url(#${clipId})`}>{preview.shapes.map(shape)}</g>
         </svg>
       ) : null}
       {children}

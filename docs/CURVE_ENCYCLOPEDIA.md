@@ -127,9 +127,9 @@ scripts/curve-images.ts     # pnpm og:curves:静态图 public/curves/{slug}.svg 
 `/creator?prompt=<url-encoded brief>`:
 
 - `routes/creator.tsx` `validateSearch` 校验(string,≤600 字符);
-- 经 `blocks/creator-workspace.tsx` 透传至
-  `components/creator-workspace.tsx` 的 `useState(initialPrompt ?? '')`;
-- 仅影响新建动画的初始输入,不触发自动提交。
+- 经 `blocks/video-studio.tsx` 进入视频工作室,自动匹配一次模板,不自动开始渲染;
+- 有模板的 44 条曲线直接带参数打开模板(`/creator?template=…`,映射在 `src/content/curves/video.ts`);
+  其余 16 条不承诺这条曲线的视频,卡片改成"把你自己的方程做成视频"(2026-12-23)。
 
 ## 7. 验证记录
 

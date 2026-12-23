@@ -6,8 +6,10 @@ import { SPECIAL_ANGLES } from '@/lib/tools/unit-circle';
 import { m } from '@/paraglide/messages.js';
 import { FaqList } from '@/components/faq-list';
 import { PageHero } from '@/components/page-hero';
+import { PracticeLinkCard } from '@/components/practice-link-card';
 import { SolverMarkdown } from '@/components/solver/solver-markdown';
 import { UnitCircleChart } from '@/components/tools/unit-circle-chart';
+import { unitCirclePractice } from '@/content/practice-links';
 import { UNIT_CIRCLE_LAB, unitCircleCopy } from '@/content/unit-circle';
 
 import { SitePage } from './site-page';
@@ -30,6 +32,7 @@ function tex(source: string) {
 
 export function UnitCirclePage() {
   const copy = unitCircleCopy(envConfigs.app_name);
+  const practice = unitCirclePractice();
   const router = useRouter();
   return (
     <SitePage>
@@ -153,18 +156,21 @@ export function UnitCirclePage() {
             ))}
           </ul>
         </div>
-        <div className="bg-card self-start rounded-2xl border p-5">
-          <h2 className="text-lg font-semibold">{copy.labTitle}</h2>
-          <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-            {copy.labLead}
-          </p>
-          <Link
-            href={UNIT_CIRCLE_LAB}
-            className="text-primary mt-4 inline-flex items-center gap-1 text-sm font-medium"
-          >
-            {copy.labCta}
-            <ArrowRight className="size-3.5" />
-          </Link>
+        <div className="grid gap-4 self-start">
+          <div className="bg-card rounded-2xl border p-5">
+            <h2 className="text-lg font-semibold">{copy.labTitle}</h2>
+            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+              {copy.labLead}
+            </p>
+            <Link
+              href={UNIT_CIRCLE_LAB}
+              className="text-primary mt-4 inline-flex items-center gap-1 text-sm font-medium"
+            >
+              {copy.labCta}
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </div>
+          {practice ? <PracticeLinkCard link={practice} /> : null}
         </div>
       </section>
       <section className="curvg-stage curvg-frame px-6 py-16 sm:px-10">

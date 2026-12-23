@@ -530,9 +530,19 @@
       filter: blur(3px);
     }
   }
+  /* Revealed with a clip, not dashes: with a non-scaling stroke browsers
+     measure dashes on screen, and the line stopped short of the word's end. */
   .curvg-underline-draw {
-    stroke-dasharray: 1;
-    animation: curvg-draw-in 0.75s cubic-bezier(0.45, 0, 0.2, 1) 0.1s both;
+    animation: curvg-underline-draw 0.75s cubic-bezier(0.45, 0, 0.2, 1) 0.1s
+      both;
+  }
+  @keyframes curvg-underline-draw {
+    from {
+      clip-path: inset(-100% 100% -100% -4%);
+    }
+    to {
+      clip-path: inset(-100% -4% -100% -4%);
+    }
   }
   .curvg-chip-pop {
     animation: curvg-chip-pop 0.22s cubic-bezier(0.2, 0.7, 0.2, 1.25) both;
@@ -1174,5 +1184,29 @@
       height: 150px;
       opacity: 0.5;
     }
+  }
+}
+
+/*
+ * The sketch on a video card draws its solid lines once, like the film will
+ * (PreviewCanvas gives every solid line pathLength 1).
+ */
+.curvg-sketch-draw polyline[data-solid] {
+  stroke-dasharray: 1;
+  animation: curvg-sketch-draw 1.6s ease-out both;
+}
+
+@keyframes curvg-sketch-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .curvg-sketch-draw polyline[data-solid] {
+    animation: none;
   }
 }

@@ -86,7 +86,7 @@ export interface VideoTemplate {
   summary: Localized;
   /**
    * For the template matcher: what requests this template answers, and what
-   * it does not (so a near miss falls through to the beta generator).
+   * it does not (so a near miss is an honest "no template").
    */
   matchHint: string;
   examples: ReadonlyArray<{ prompt: string; params: TemplateParamValues }>;

@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -27,6 +28,12 @@ import { envConfigs } from '@/config';
 import { pricingCatalog } from '@/config/pricing';
 import { isAnimationBusy, type AnimationSummary } from '@/lib/animation';
 import { apiDelete, apiGet, apiPost } from '@/lib/api-client';
+import {
+  clearPending,
+  savePending,
+  takePending,
+  type PlanId,
+} from '@/lib/pending-action';
 import type { SolveBlockReason, SolveThreadsData } from '@/lib/solver/types';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
@@ -35,6 +42,7 @@ import { AppFrame } from '@/components/app-shell/app-frame';
 import {
   AppShellProvider,
   type AppShellApi,
+  type WallContext,
 } from '@/components/app-shell/app-shell-context';
 import {
   AppSidebar,
@@ -50,6 +58,7 @@ import {
   Paywall,
   SignInWall,
   type PaywallPlan,
+  type SignInWallCopy,
 } from '@/components/solver/solve-walls';
 import { trackSolveEvent } from '@/components/solver/track';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -154,6 +163,84 @@ function paywallPlans(): PaywallPlan[] {
   ];
 }
 
+/** "Monthly · $14.99/month", on the wall that stands before checkout. */
+function checkoutItem(planId: PlanId): string {
+  const chosen = paywallPlans().find((option) => option.id === planId);
+  return chosen ? `${chosen.label} · ${chosen.price}${chosen.period}` : '';
+}
+
+type Wall = { reason: SolveBlockReason; context?: WallContext };
+
+/** The sign-in wall says what the visitor gets, for what they were doing. */
+function signInWallCopy(context: WallContext | undefined): SignInWallCopy {
+  const from = context?.from ?? 'solve';
+  const words: Record<WallContext['from'], { title: string; body: string }> = {
+    solve: { title: m['solve.wall.title'](), body: m['solve.wall.body']() },
+    photo: { title: m['solve.wall.title'](), body: m['solve.wall.body']() },
+    practice: {
+      title: m['solve.wall.practice_title'](),
+      body: m['solve.wall.practice_body'](),
+    },
+    video: context?.pending
+      ? {
+          title: m['solve.wall.video_title'](),
+          body: m['solve.wall.video_body'](),
+        }
+      : // Out of guest matches: there is a topic, but no film chosen yet.
+        {
+          title: m['solve.wall.video_more_title'](),
+          body: m['solve.wall.video_more_body'](),
+        },
+    hd: {
+      title: m['solve.wall.video_title'](),
+      body: m['solve.wall.video_body'](),
+    },
+    checkout: {
+      title: m['solve.wall.checkout_title'](),
+      body: m['solve.wall.checkout_body'](),
+    },
+  };
+  return {
+    ...words[from],
+    saved: m['solve.wall.saved'](),
+    google: m['solve.wall.google'](),
+    email: m['solve.wall.email'](),
+    later: m['solve.wall.later'](),
+  };
+}
+
+/** The line above the paywall title: why it opened. */
+function paywallReason(from: WallContext['from'] | undefined): string {
+  switch (from) {
+    case 'solve':
+    case 'photo':
+      return m['solve.paywall.reason_limit']();
+    case 'practice':
+      return m['solve.paywall.reason_practice']();
+    case 'video':
+      return m['solve.paywall.reason_video']();
+    case 'hd':
+      return m['solve.paywall.reason_hd']();
+    default:
+      return m['solve.paywall.reason_upgrade']();
+  }
+}
+
+/** What Unlimited includes, with what the visitor was after first. */
+function paywallBenefits(from: WallContext['from'] | undefined): string[] {
+  const solutions = m['solve.paywall.benefit_1']();
+  const graphs = m['solve.paywall.benefit_2']();
+  const checked = m['solve.paywall.benefit_3']();
+  const videos = m['solve.paywall.benefit_4']();
+  const history = m['solve.paywall.benefit_5']();
+  const practice = m['solve.paywall.benefit_practice']();
+  if (from === 'video' || from === 'hd')
+    return [videos, solutions, practice, graphs, checked, history];
+  if (from === 'practice')
+    return [practice, solutions, checked, graphs, videos, history];
+  return [solutions, graphs, checked, practice, videos, history];
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const pathname = location.pathname;
@@ -183,8 +270,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
   const quota = threadsQuery.data?.quota;
   const signedIn = threadsQuery.data?.signedIn ?? !!user;
-  // Same key as the video studio and the beta workspace: one request, and
-  // their renames, deletes and new videos show up here at once.
+  // Same key as the video studio: one request, and its deletes and new
+  // videos show up here at once.
   const videosQuery = useQuery({
     queryKey: ['animations', user?.id],
     queryFn: () => apiGet<AnimationSummary[]>('/api/animations'),
@@ -227,39 +314,80 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   // ----------------------------------------------------------------- walls
-  const [wall, setWall] = useState<SolveBlockReason | null>(null);
-  const [plan, setPlan] = useState<PaywallPlan['id']>('weekly');
+  const [wall, setWall] = useState<Wall | null>(null);
+  const [plan, setPlan] = useState<PlanId>('weekly');
   const [checkoutPending, setCheckoutPending] = useState(false);
+  const wallReturnTo = wall?.context?.returnTo ?? returnTo;
+
+  const openWall = useCallback(
+    (reason: SolveBlockReason, context?: WallContext) => {
+      if (context?.pending) savePending(context.pending, context.returnTo);
+      const from = context?.from ?? 'solve';
+      if (reason === 'SIGN_IN_REQUIRED')
+        trackSolveEvent('wall_signin_view', { from });
+      else if (reason === 'UPGRADE_REQUIRED')
+        trackSolveEvent('paywall_view', { from, reason: 'limit' });
+      setWall({ reason, context });
+    },
+    []
+  );
+
+  // Closing a wall is a no: what waited behind it must not start later.
+  const closeWall = () => {
+    clearPending();
+    setWall(null);
+  };
 
   const openUpgrade = () => {
     trackSolveEvent('paywall_view', { reason: 'button' });
-    setWall('UPGRADE_REQUIRED');
+    setWall({ reason: 'UPGRADE_REQUIRED' });
   };
 
-  const continueCheckout = async () => {
-    trackSolveEvent('paywall_click', { plan });
-    if (!signedIn) {
-      setWall('SIGN_IN_REQUIRED');
-      return;
-    }
+  const startCheckout = useCallback(async (planId: PlanId, back: string) => {
     setCheckoutPending(true);
     try {
       const data = await apiPost<{ checkout_url?: string }>(
         '/api/payment/checkout',
         {
-          product_id: `unlimited_${plan}`,
-          redirect: localizeHref(returnTo),
-          cancel_redirect: localizeHref(returnTo),
+          product_id: `unlimited_${planId}`,
+          redirect: localizeHref(back),
+          cancel_redirect: localizeHref(back),
         }
       );
       if (!data?.checkout_url) throw new Error('No checkout URL');
       window.location.href = data.checkout_url;
     } catch {
       toast.error(m['solve.paywall.checkout_failed']());
-    } finally {
       setCheckoutPending(false);
     }
+  }, []);
+
+  const continueCheckout = () => {
+    trackSolveEvent('paywall_click', { plan, from: wall?.context?.from });
+    if (!signedIn) {
+      openWall('SIGN_IN_REQUIRED', {
+        from: 'checkout',
+        item: checkoutItem(plan),
+        pending: { kind: 'checkout', plan },
+        returnTo: wallReturnTo,
+      });
+      return;
+    }
+    void startCheckout(plan, wallReturnTo);
   };
+
+  // Back from sign-in with a plan already chosen: straight on to payment.
+  const resumedCheckout = useRef(false);
+  useEffect(() => {
+    if (resumedCheckout.current || !user || !quota) return;
+    resumedCheckout.current = true;
+    const pending = takePending('checkout');
+    if (!pending || quota.plan === 'paid') return;
+    trackSolveEvent('resume_checkout', { plan: pending.plan });
+    setPlan(pending.plan);
+    setWall({ reason: 'UPGRADE_REQUIRED', context: { from: 'checkout' } });
+    void startCheckout(pending.plan, returnTo);
+  }, [user, quota, returnTo, startCheckout]);
 
   const deleteThread = async (id: string) => {
     await apiDelete(`/api/solve/threads/${id}`).catch(() => undefined);
@@ -276,9 +404,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       return next;
     });
   }, []);
+  const [videoActions, setVideoActions] = useState<Record<string, string>>({});
+  const setVideoAction = useCallback((key: string, href: string | null) => {
+    setVideoActions((prev) => {
+      if ((prev[key] ?? null) === href) return prev;
+      const next = { ...prev };
+      if (href) next[key] = href;
+      else delete next[key];
+      return next;
+    });
+  }, []);
   const api = useMemo<AppShellApi>(
-    () => ({ openWall: setWall, requestRail }),
-    [requestRail]
+    () => ({ openWall, requestRail, setVideoAction }),
+    [openWall, requestRail, setVideoAction]
   );
 
   // ------------------------------------------------------------------ view
@@ -288,7 +426,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const learn = items.filter((item) => SECTIONS[item.href].group === 'learn');
   const copy = sidebarCopy();
   const logo = { src: envConfigs.app_logo, name: envConfigs.app_name };
-  const signInHref = `/sign-in?callbackUrl=${encodeURIComponent(returnTo)}`;
+  const signInHref = localizeHref(
+    `/sign-in?callbackUrl=${encodeURIComponent(returnTo)}`
+  );
   const account = user ? (
     <SiteUserMenu
       name={user.name || m['common.nav.user']()}
@@ -303,6 +443,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     </>
   );
   const paid = quota?.plan === 'paid';
+  const onLearn = learn.some(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  const videoHref = Object.values(videoActions).at(-1) ?? '/creator';
 
   const primary: AppSidebarPrimary = onCreator
     ? { href: '/creator', label: m['app.new_video']() }
@@ -314,11 +458,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         items: (videosQuery.data ?? []).slice(0, RECENT_LIMIT).map((video) => ({
           id: video.id,
           title: video.title,
-          // Beta videos open straight in the beta workspace, without a
-          // detour through the template studio while the video loads.
-          href: video.beta
-            ? `/creator?animationId=${encodeURIComponent(video.id)}&mode=beta`
-            : `/creator?animationId=${encodeURIComponent(video.id)}`,
+          href: `/creator?animationId=${encodeURIComponent(video.id)}`,
           active: video.id === activeAnimationId,
           state: isAnimationBusy(video.status)
             ? 'busy'
@@ -380,7 +520,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Plus className="size-5" />
         </Link>
       ) : null}
-      {!paid ? (
+      {onLearn ? (
+        // Readers of a curve or a lab came for the subject, not for a plan:
+        // the button offers its video instead.
+        <Link
+          href={videoHref}
+          className={`${pill} bg-primary text-primary-foreground hover:opacity-90`}
+        >
+          <Clapperboard className="size-3.5" />
+          {m['solve.chip_video']()}
+        </Link>
+      ) : !paid ? (
         <button
           type="button"
           onClick={openUpgrade}
@@ -419,59 +569,65 @@ export function AppShell({ children }: { children: ReactNode }) {
       </AppFrame>
 
       <SignInWall
-        open={wall === 'SIGN_IN_REQUIRED'}
-        onOpenChange={(open) => !open && setWall(null)}
-        copy={{
-          title: m['solve.wall.title'](),
-          body: m['solve.wall.body'](),
-          google: m['solve.wall.google'](),
-          email: m['solve.wall.email'](),
-          later: m['solve.wall.later'](),
-        }}
+        open={wall?.reason === 'SIGN_IN_REQUIRED'}
+        onOpenChange={(open) => !open && closeWall()}
+        copy={signInWallCopy(wall?.context)}
+        from={wall?.context?.from ?? 'solve'}
+        item={wall?.context?.item}
         googleEnabled={googleEnabled}
         onGoogle={() => {
-          trackSolveEvent('wall_signin_click', { method: 'google' });
-          void signIn.social({ provider: 'google', callbackURL: returnTo });
+          trackSolveEvent('wall_signin_click', {
+            method: 'google',
+            from: wall?.context?.from,
+          });
+          void signIn.social({
+            provider: 'google',
+            callbackURL: localizeHref(wallReturnTo),
+          });
         }}
-        emailHref={`/sign-up?callbackUrl=${encodeURIComponent(returnTo)}`}
+        onEmail={() =>
+          trackSolveEvent('wall_signin_click', {
+            method: 'email',
+            from: wall?.context?.from,
+          })
+        }
+        emailHref={localizeHref(
+          `/sign-up?callbackUrl=${encodeURIComponent(wallReturnTo)}`
+        )}
       />
       <Paywall
-        open={wall === 'UPGRADE_REQUIRED'}
-        onOpenChange={(open) => !open && setWall(null)}
+        open={wall?.reason === 'UPGRADE_REQUIRED'}
+        onOpenChange={(open) => !open && closeWall()}
         copy={{
           title: m['solve.paywall.title'](),
           subtitle: m['solve.paywall.subtitle'](),
-          reasonLimit: m['solve.paywall.reason_limit'](),
-          reasonUpgrade: m['solve.paywall.reason_upgrade'](),
           plans: paywallPlans(),
           benefitsTitle: m['solve.paywall.benefits_title'](),
-          benefits: [
-            m['solve.paywall.benefit_1'](),
-            m['solve.paywall.benefit_2'](),
-            m['solve.paywall.benefit_3'](),
-            m['solve.paywall.benefit_4'](),
-            m['solve.paywall.benefit_5'](),
-          ],
+          benefits: paywallBenefits(wall?.context?.from),
           cta: m['solve.paywall.cta'](),
+          pending: m['solve.paywall.pending'](),
           renewal: (selected) =>
             m['solve.paywall.renewal']({
               price: selected.price,
               period: selected.period,
             }),
         }}
-        reason={quota && quota.remaining === 0 ? 'limit' : 'upgrade'}
+        reason={paywallReason(
+          wall?.context?.from ??
+            (quota && quota.remaining === 0 ? 'solve' : undefined)
+        )}
         selected={plan}
         onSelect={setPlan}
-        onContinue={() => void continueCheckout()}
+        onContinue={continueCheckout}
         pending={checkoutPending}
       />
-      {wall === 'DAILY_LIMIT' || wall === 'RATE_LIMITED' ? (
+      {wall?.reason === 'DAILY_LIMIT' || wall?.reason === 'RATE_LIMITED' ? (
         <div className="fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
           <div className="bg-card flex items-center gap-3 rounded-full border px-4 py-2 text-sm shadow-lg">
             {m['solve.daily_limit']()}
             <button
               type="button"
-              onClick={() => setWall(null)}
+              onClick={closeWall}
               aria-label={m['solve.close_panel']()}
             >
               <X className="size-4" />
