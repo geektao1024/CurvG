@@ -22,6 +22,7 @@ import { 'common.not_found.hint' as commonNotFoundHint } from '@/paraglide/messa
 import { 'common.not_found.message' as commonNotFoundMessage } from '@/paraglide/messages/common_not_found_message.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { AttributionCapture } from '@/components/analytics/attribution-capture';
+import { CiteHot } from '@/components/analytics/citehot';
 import { GoogleAnalytics } from '@/components/analytics/google-analytics';
 import { MicrosoftClarity } from '@/components/analytics/microsoft-clarity';
 import { Plausible } from '@/components/analytics/plausible';
@@ -164,6 +165,7 @@ function RootComponent() {
         {analytics?.clarityId ? (
           <MicrosoftClarity projectId={analytics.clarityId} />
         ) : null}
+        <CiteHot />
         {!isCreatorWorkspace && !isWonderStage && (
           <CustomerService
             crispWebsiteId={analytics?.crispWebsiteId || undefined}
