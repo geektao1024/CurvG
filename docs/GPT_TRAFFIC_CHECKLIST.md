@@ -207,6 +207,15 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：接入 CiteHot 访问统计（2026-12-24，负责人授权）
+
+- 负责人在 CiteHot 工作台里接入 CurvG 后要求装统计代码。提交 `fc66d8b`，没有数据库改动。
+- 做什么用：看哪些 AI 助手（ChatGPT、Perplexity 等）把人带到了哪些页面。数据在 <https://citehot.com/app/curvg.com> 的“访问与爬虫”。
+- 改了什么：`src/components/analytics/citehot.tsx`，在根布局里和 GA、Clarity 放一起，只在生产构建里输出。只发页面路径、`utm_*` / `ref` 和来源网站，不设 Cookie；`/admin`、`/settings` 不上报，`/render/*` 不加载。隐私政策中英文各加一段，修订日 12-24。
+- 检测：`pnpm test` 741/742（唯一失败仍是 `renderer-validator`）；`tsc` 204 条，和改前逐条一致；`pnpm cf:build` 通过；security-scan 无发现。
+- Worker `bebcb7d4-3fe0-412b-a9c4-6d8463294933`：先挂 0% 带覆盖头验证，02:32 UTC 切 100%。回滚：`CI= npx wrangler rollback 564566ac-f494-4049-90a5-9735204ce0ba --name curvg -y`。
+- 验证：31 个地址新旧对比，状态码、标题、H1、规范网址都一样，页面里只多这一行；真实浏览器打开首页再点进 `/labs`，CiteHot 收到 1 次访问、2 次浏览，打开 `/settings` 没有上报。
+
 ## 发布记录：答案接视频、登录后接着做、页面变轻（2026-12-23，负责人授权）
 
 - 负责人原话："结合你前面建议的，一起整合修复调整实施，推进更新部署上线。"

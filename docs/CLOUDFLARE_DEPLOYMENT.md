@@ -11,7 +11,7 @@ Last verified: 2026-07-22
   without a record; it was recorded first so `migrations apply` ran only `0006`. Apply new migrations with
   `npx wrangler d1 migrations apply curvg-db --remote` before deploying code that writes the new columns
   (`docs/GPT_TRAFFIC_CHECKLIST.md`, release log).
-- Latest release: Worker version `564566ac-f494-4049-90a5-9735204ce0ba` (commit `19421d1`, video cards under answers, sign-in that resumes, lighter pages), 2026-12-23 04:18:28 UTC. Roll back with `CI= npx wrangler rollback 8752958e-a1f7-4e2c-9f9f-7286a822ceb5 --name curvg -y` (release log in `docs/GPT_TRAFFIC_CHECKLIST.md`). D1 migrations are applied through `0008`.
+- Latest release: Worker version `bebcb7d4-3fe0-412b-a9c4-6d8463294933` (commit `fc66d8b`, CiteHot visit counter), 2026-12-24 02:32 UTC. Roll back with `CI= npx wrangler rollback 564566ac-f494-4049-90a5-9735204ce0ba --name curvg -y` (release log in `docs/GPT_TRAFFIC_CHECKLIST.md`). D1 migrations are applied through `0008`.
 - Build with `pnpm cf:build` after `set -a; . ./.env.production; set +a`. Plain `pnpm build` makes a Node bundle with no `.output/server/wrangler.json`, so `wrangler versions upload` fails.
 - To test a new version at 0%, first `wrangler versions deploy <old>@100% <new>@0%`. The `Cloudflare-Workers-Version-Overrides` header only reaches versions in the current deployment.
 - R2: `curvg-assets`
