@@ -207,6 +207,17 @@
 - 冒烟（线上）：中英文首页没有"Shot / 镜头"和"分镜"字样、新标题在；中英文博客 200、新 H1、`BlogPosting` + `BreadcrumbList`、没有 "reviewable"；llms.txt 旧标题 0 处；sitemap 这篇 `lastmod` 2026-11-12；AI 爬虫 UA 5 个地址 × 5 种 25/25 都是 200；headless Chrome 390px、1440px 下首页、博客、`/sign-up`、`/verify-email` 都没有横向溢出、没有脚本错误。
 - IndexNow：08:00 UTC 推 `/`、`/blog`、`/blog/ai-manim-animation-workflow`（各中英文，6 个），返回 200。
 
+## 发布记录：扣积分和退积分整批写入（2026-12-27，负责人授权）
+
+- 负责人原话："按建议来。"（建议是：修好上线、改成先扣快过期的积分、上线后跑一次只读对账。）提交 `51eace0`，没有数据库改动，没有新配置。
+- 改了什么见 PROJECT_BRIEF 同日一条，写法见 `.claude/rules/server.md`“写库”。和 AI 流量无关。
+- 检测：`pnpm test` 762/764，跳过 1 条只适用于 SQLite 的，唯一失败仍是 `renderer-validator` 缺 numpy；改动文件 `tsc` 0 条；`pnpm build`、`pnpm cf:build` 通过，`(void 0)(` 为 0；security-scan 无发现。
+- Worker `a51be860-96f0-4e98-b529-d3c3a8e689ae`：先挂 0% 带覆盖头验证，13:05:52 UTC 切 100%。回滚：`CI= npx wrangler rollback bebcb7d4-3fe0-412b-a9c4-6d8463294933 --name curvg -y`。
+- 验证：28 个地址（首页、解题、价格、登录、中文页、条款、会话接口等）切换前后状态码、标题、H1、规范网址都一样；未登录调视频导出仍返回 401；切换后看了约一分钟日志，31 个请求没有报错。
+- 对账（生产只读查询，切换后跑）：没有发现扣减和消费记录对不上的积分，不用补账。
+- **没在线上做的**：没有真的扣一次或退一次积分，这部分只在本地 D1 上测过。
+- 坑：本机代理不稳时，`wrangler versions deploy` 会报 `fetch failed`，这次切换第一次就没生效。切完要用 `wrangler deployments status` 读回版本；curl 返回 000 先看错误码，这次都断在 TLS 握手，请求没到 Worker。
+
 ## 发布记录：接入 CiteHot 访问统计（2026-12-24，负责人授权）
 
 - 负责人在 CiteHot 工作台里接入 CurvG 后要求装统计代码。提交 `fc66d8b`，没有数据库改动。
