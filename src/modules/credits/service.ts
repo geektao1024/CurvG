@@ -1,6 +1,12 @@
 import { and, asc, desc, eq, gt, isNull, or, sql, sum } from 'drizzle-orm';
 
 import { db } from '@/core/db';
+import {
+  atomic,
+  AtomicGuardError,
+  guard,
+  type AtomicStep,
+} from '@/core/db/atomic';
 import { credit } from '@/config/db/schema';
 import { getSnowId, getUuid } from '@/lib/hash';
 
@@ -102,201 +108,215 @@ export async function grant(params: {
   return newCredit;
 }
 
-// --- Consume (FIFO with batching) ---
+// --- Consume ---
 
-export async function consume(params: {
+interface ConsumeParams {
   userId: string;
   userEmail?: string;
   credits: number;
   scene?: string;
   description?: string;
   metadata?: string;
-  tx?: any;
-}): Promise<{ success: boolean; consumedCredit?: any }> {
-  const {
-    userId,
-    userEmail,
-    credits: amount,
-    scene,
-    description,
-    metadata,
-    tx,
-  } = params;
-  const now = new Date();
+}
 
-  const execute = async (tx: any) => {
-    // 1. Check balance
-    const [balance] = await tx
-      .select({ total: sum(credit.remainingCredits) })
-      .from(credit)
-      .where(
-        and(
-          eq(credit.userId, userId),
-          eq(credit.transactionType, CreditTransactionType.GRANT),
-          eq(credit.status, CreditStatus.ACTIVE),
-          gt(credit.remainingCredits, 0),
-          or(isNull(credit.expiresAt), gt(credit.expiresAt, now))
-        )
-      );
+/** One entry of a consumption record's `consumedDetail`. */
+interface ConsumedItem {
+  creditId: string;
+  transactionNo: string;
+  creditsConsumed: number;
+  creditsBefore: number;
+  creditsAfter: number;
+}
 
-    if (!balance?.total || parseInt(balance.total) < amount) {
-      return { success: false };
-    }
+// Losing a race means another write to the same grants got through, so this
+// covers ten at once for one user.
+const MAX_CONSUME_ATTEMPTS = 10;
 
-    // 2. FIFO consumption with batching
-    let remainingToConsume = amount;
-    const batchSize = 1000;
-    const maxBatches = 10;
-    let batchNo = 0;
-    const consumedItems: any[] = [];
+/** Which grants pay for the charge, or null when the balance is too low. */
+async function planConsume(
+  { userId, userEmail, credits: amount, ...params }: ConsumeParams,
+  q: any
+): Promise<{ consumedCredit: NewCredit; items: ConsumedItem[] } | null> {
+  const grants: (typeof credit.$inferSelect)[] = await q
+    .select()
+    .from(credit)
+    .where(validCreditConditions(userId))
+    // Soonest to expire first. SQLite sorts NULL first, but NULL means the
+    // grant never expires, so those go last.
+    .orderBy(
+      sql`${credit.expiresAt} is null`,
+      asc(credit.expiresAt),
+      asc(credit.createdAt)
+    );
 
-    while (remainingToConsume > 0 && batchNo < maxBatches) {
-      const batchCredits = await tx
-        .select()
-        .from(credit)
-        .where(
-          and(
-            eq(credit.userId, userId),
-            eq(credit.transactionType, CreditTransactionType.GRANT),
-            eq(credit.status, CreditStatus.ACTIVE),
-            gt(credit.remainingCredits, 0),
-            or(isNull(credit.expiresAt), gt(credit.expiresAt, now))
-          )
-        )
-        .orderBy(asc(credit.expiresAt))
-        .limit(batchSize)
-        .for('update');
+  const balance = grants.reduce(
+    (total, item) => total + item.remainingCredits,
+    0
+  );
+  if (!balance || balance < amount) return null;
 
-      if (!batchCredits || batchCredits.length === 0) break;
+  let remainingToConsume = amount;
+  const items: ConsumedItem[] = [];
+  for (const item of grants) {
+    if (remainingToConsume <= 0) break;
+    const toConsume = Math.min(remainingToConsume, item.remainingCredits);
+    items.push({
+      creditId: item.id,
+      transactionNo: item.transactionNo,
+      creditsConsumed: toConsume,
+      creditsBefore: item.remainingCredits,
+      creditsAfter: item.remainingCredits - toConsume,
+    });
+    remainingToConsume -= toConsume;
+  }
 
-      for (const item of batchCredits) {
-        if (remainingToConsume <= 0) break;
-        const toConsume = Math.min(remainingToConsume, item.remainingCredits);
-
-        await tx
-          .update(credit)
-          .set({ remainingCredits: item.remainingCredits - toConsume })
-          .where(eq(credit.id, item.id));
-
-        consumedItems.push({
-          creditId: item.id,
-          transactionNo: item.transactionNo,
-          creditsConsumed: toConsume,
-          creditsBefore: item.remainingCredits,
-          creditsAfter: item.remainingCredits - toConsume,
-        });
-
-        remainingToConsume -= toConsume;
-      }
-
-      batchNo++;
-    }
-
-    // 3. Create consumption record
-    const consumedCredit: NewCredit = {
+  return {
+    items,
+    consumedCredit: {
       id: getUuid(),
       userId,
       userEmail: userEmail || '',
       transactionNo: getSnowId(),
       transactionType: CreditTransactionType.CONSUME,
-      transactionScene: scene || '',
+      transactionScene: params.scene || '',
       status: CreditStatus.ACTIVE,
-      description: description || '',
+      description: params.description || '',
       credits: -amount,
       remainingCredits: 0,
-      consumedDetail: JSON.stringify(consumedItems),
-      metadata: metadata || '',
-    };
-    await tx.insert(credit).values(consumedCredit);
-
-    return { success: true, consumedCredit };
+      consumedDetail: JSON.stringify(items),
+      metadata: params.metadata || '',
+    },
   };
+}
 
-  if (tx) return execute(tx);
-  return db().transaction(execute);
+/**
+ * Charge credits and write `extra` rows in the same all-or-nothing batch. Use
+ * it when something must exist exactly when its charge does (an AI task).
+ */
+export async function consumeWith(
+  params: ConsumeParams,
+  extra: (q: any, consumedCredit: NewCredit) => AtomicStep[],
+  tx?: any
+): Promise<{ success: boolean; consumedCredit?: any }> {
+  for (let attempt = 1; ; attempt++) {
+    const plan = await planConsume(params, tx ?? db());
+    if (!plan) return { success: false };
+    const { consumedCredit, items } = plan;
+
+    try {
+      await atomic(
+        (q) => [
+          // Each grant must still be as it was read: another charge, a revoke
+          // or a payment refund may have changed it since.
+          ...items.map((item) =>
+            guard({
+              table: credit,
+              column: 'userId',
+              where: eq(credit.id, item.creditId),
+              require: and(
+                eq(credit.status, CreditStatus.ACTIVE),
+                eq(credit.remainingCredits, item.creditsBefore)
+              ),
+              message: 'Credits changed during the charge, please try again',
+            })
+          ),
+          ...items.map((item) =>
+            q
+              .update(credit)
+              .set({ remainingCredits: item.creditsAfter })
+              .where(eq(credit.id, item.creditId))
+          ),
+          q.insert(credit).values(consumedCredit),
+          ...extra(q, consumedCredit),
+        ],
+        tx
+      );
+      return { success: true, consumedCredit };
+    } catch (error) {
+      if (!(error instanceof AtomicGuardError)) throw error;
+      // Never report a lost race as a missing balance.
+      if (attempt >= MAX_CONSUME_ATTEMPTS) throw error;
+    }
+  }
+}
+
+/**
+ * Charge credits. `success: false` means the balance is too low; a charge that
+ * keeps colliding with others throws instead. See `atomic()` for what `tx` can
+ * and cannot promise on D1.
+ */
+export async function consume({
+  tx,
+  ...params
+}: ConsumeParams & { tx?: any }): Promise<{
+  success: boolean;
+  consumedCredit?: any;
+}> {
+  return consumeWith(params, () => [], tx);
 }
 
 // --- Revoke (restore credits from a consumed record) ---
 
-export function affectedRowCount(result: any): number {
-  const candidates = [
-    result?.rowsAffected,
-    result?.changes,
-    result?.rowCount,
-    result?.count,
-    result?.meta?.changes,
-    result?.[0]?.affectedRows,
-    result?.[0]?.changes,
-    result?.[0]?.rowCount,
-    result?.[0]?.count,
-  ];
-  const value = candidates.find(
-    (candidate) => typeof candidate === 'number' && Number.isFinite(candidate)
-  );
-  if (value === undefined) {
-    throw new Error('Unable to confirm credit revocation');
+/** Returns false when there is nothing to restore, e.g. already revoked. */
+export async function revoke(consumeCreditId: string): Promise<boolean> {
+  const [consumeRecord] = await db()
+    .select()
+    .from(credit)
+    .where(
+      and(
+        eq(credit.id, consumeCreditId),
+        eq(credit.transactionType, CreditTransactionType.CONSUME),
+        eq(credit.status, CreditStatus.ACTIVE)
+      )
+    )
+    .limit(1);
+  if (!consumeRecord || !consumeRecord.consumedDetail) return false;
+
+  const items = JSON.parse(consumeRecord.consumedDetail) as Array<
+    Pick<ConsumedItem, 'creditId' | 'creditsConsumed'>
+  >;
+  if (
+    !Array.isArray(items) ||
+    items.some(
+      (item) =>
+        !item ||
+        typeof item.creditId !== 'string' ||
+        !Number.isFinite(item.creditsConsumed) ||
+        item.creditsConsumed <= 0
+    )
+  ) {
+    throw new Error('Consumed credit detail is invalid');
   }
-  return value;
-}
 
-export async function revoke(consumeCreditId: string) {
-  return db().transaction(async (tx: any) => {
-    const [consumeRecord] = await tx
-      .select()
-      .from(credit)
-      .where(
-        and(
-          eq(credit.id, consumeCreditId),
-          eq(credit.transactionType, CreditTransactionType.CONSUME),
-          eq(credit.status, CreditStatus.ACTIVE)
-        )
-      )
-      .limit(1);
-    if (!consumeRecord || !consumeRecord.consumedDetail) return false;
-
-    const items = JSON.parse(consumeRecord.consumedDetail) as Array<{
-      creditId: string;
-      creditsConsumed: number;
-    }>;
-    if (
-      !Array.isArray(items) ||
-      items.some(
-        (item) =>
-          !item ||
-          typeof item.creditId !== 'string' ||
-          !Number.isFinite(item.creditsConsumed) ||
-          item.creditsConsumed <= 0
-      )
-    ) {
-      throw new Error('Consumed credit detail is invalid');
-    }
-
-    // Claim the active consumption before restoring any grants. Concurrent
-    // failure/cancel callbacks can both observe the record, but only one can
-    // transition ACTIVE -> DELETED and therefore only one can refund it.
-    const claimed = await tx
-      .update(credit)
-      .set({ status: CreditStatus.DELETED })
-      .where(
-        and(
-          eq(credit.id, consumeCreditId),
-          eq(credit.transactionType, CreditTransactionType.CONSUME),
-          eq(credit.status, CreditStatus.ACTIVE)
-        )
-      );
-    if (affectedRowCount(claimed) !== 1) return false;
-
-    // Atomic increment per source grant — no read-modify-write race.
-    for (const item of items) {
-      await tx
+  try {
+    await atomic((q) => [
+      // Concurrent failure and cancel callbacks can both read the record as
+      // active, but only the first batch still finds it so.
+      guard({
+        table: credit,
+        column: 'userId',
+        where: eq(credit.id, consumeCreditId),
+        require: eq(credit.status, CreditStatus.ACTIVE),
+        message: 'Already revoked',
+      }),
+      q
         .update(credit)
-        .set({
-          remainingCredits: sql`${credit.remainingCredits} + ${item.creditsConsumed}`,
-        })
-        .where(eq(credit.id, item.creditId));
-    }
-    return true;
-  });
+        .set({ status: CreditStatus.DELETED })
+        .where(eq(credit.id, consumeCreditId)),
+      ...items.map((item) =>
+        q
+          .update(credit)
+          .set({
+            remainingCredits: sql`${credit.remainingCredits} + ${item.creditsConsumed}`,
+          })
+          .where(eq(credit.id, item.creditId))
+      ),
+    ]);
+  } catch (error) {
+    if (error instanceof AtomicGuardError) return false;
+    throw error;
+  }
+  return true;
 }
 
 // --- Auto-grant for new user ---

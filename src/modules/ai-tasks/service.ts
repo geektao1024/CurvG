@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, lt } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { aiTask } from '@/config/db/schema';
-import { consume, revoke } from '@/modules/credits/service';
+import { consumeWith, revoke } from '@/modules/credits/service';
 import { getUuid } from '@/lib/hash';
 
 export enum AITaskStatus {
@@ -23,75 +23,46 @@ export interface CreateTaskParams {
   options?: unknown;
 }
 
-export interface CreateTaskDependencies {
-  database: {
-    transaction<T>(callback: (tx: any) => Promise<T>): Promise<T>;
-  };
-  consumeCredits: typeof consume;
-  createId: () => string;
-}
-
 /**
- * Create an AI task with optional credit consumption.
+ * Create an AI task with optional credit consumption. The task and its charge
+ * are written together: never one without the other.
  */
-export async function createTaskWithDependencies(
-  params: CreateTaskParams,
-  dependencies: CreateTaskDependencies
-): Promise<any> {
+export async function createTask(params: CreateTaskParams): Promise<any> {
   const { userId, mediaType, provider, model, prompt, costCredits, options } =
     params;
+  const taskId = getUuid();
+  const taskData: typeof aiTask.$inferInsert = {
+    id: taskId,
+    userId,
+    mediaType,
+    provider,
+    model,
+    prompt,
+    status: AITaskStatus.PENDING,
+    costCredits: costCredits || 0,
+    options: options ? JSON.stringify(options) : undefined,
+  };
 
-  return dependencies.database.transaction(async (tx: any) => {
-    const taskId = dependencies.createId();
-    const taskData: any = {
-      id: taskId,
-      userId,
-      mediaType,
-      provider,
-      model,
-      prompt,
-      status: AITaskStatus.PENDING,
-      costCredits: costCredits || 0,
-      options: options ? JSON.stringify(options) : undefined,
-    };
-
-    // Reserve credits before inserting the task. Cloudflare D1 does not
-    // provide rollback semantics for this interactive transaction callback,
-    // so inserting first would leave an orphaned pending task whenever the
-    // balance check fails.
-    if (costCredits && costCredits > 0) {
-      const result = await dependencies.consumeCredits({
-        userId,
-        credits: costCredits,
-        scene: 'ai_task',
-        description: `AI ${mediaType} generation`,
-        metadata: JSON.stringify({ taskId }),
-        tx,
-      });
-
-      if (!result.success) {
-        throw new Error('Insufficient credits');
-      }
-
-      if (result.consumedCredit) {
-        taskData.creditId = result.consumedCredit.id;
-        taskData.taskInfo = JSON.stringify({
-          creditId: result.consumedCredit.id,
-        });
-      }
-    }
-
-    const [task] = await tx.insert(aiTask).values(taskData).returning();
+  if (!costCredits || costCredits <= 0) {
+    const [task] = await db().insert(aiTask).values(taskData).returning();
     return task;
-  });
-}
+  }
 
-export async function createTask(params: CreateTaskParams): Promise<any> {
-  return createTaskWithDependencies(params, {
-    database: db(),
-    consumeCredits: consume,
-    createId: getUuid,
-  });
+  const result = await consumeWith(
+    {
+      userId,
+      credits: costCredits,
+      scene: 'ai_task',
+      description: `AI ${mediaType} generation`,
+      metadata: JSON.stringify({ taskId }),
+    },
+    (q, { id: creditId }) => {
+      const taskInfo = JSON.stringify({ creditId });
+      return [q.insert(aiTask).values({ ...taskData, creditId, taskInfo })];
+    }
+  );
+  if (!result.success) throw new Error('Insufficient credits');
+  return findTask(taskId);
 }
 
 /**

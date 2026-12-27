@@ -46,8 +46,16 @@ export const Route = createFileRoute('/api/<feature>')({
 
 ## 写库
 
-- **`db().transaction()` 在生产 D1 上没有回滚**：`src/core/db/create-db.ts` 只是把里面的语句逐条执行，中途失败会留下一半。本地 SQLite 是真事务，所以本地测不出来。
-- 付款和发积分靠固定的唯一键保证重试安全（`order_no`、`subscription_no`、`transaction_no`，如 `PAY_<md5(checkout:订单号)>`），再加订单的认领状态。改 `payment`、`credits` 时保持这个做法。
+- **`db().transaction()` 在生产 D1 上没有回滚，`.for('update')` 也不加锁**：`src/core/db/create-db.ts` 只是把里面的语句逐条执行，中途失败会留下一半，同时来的请求会互相覆盖。本地 SQLite 是真事务，所以本地测不出来。
+- **几条语句要么全成、要么全不成时，用 `src/core/db/atomic.ts` 的 `atomic()`**：先把要读的读完，再把所有写语句一次交出去（D1 和 SQLite 都走 `batch()`）；依赖“刚才读到的还没变”的地方写成 `guard()`，不成立就整批回滚并抛 `AtomicGuardError`，由调用方重读重试。
+- **扣积分和退积分已经是这样写的**（`src/modules/credits/service.ts`）：
+  - 先扣最快过期的，永不过期的最后扣；过期时间相同按发放先后。SQLite 和 D1 排序时 `NULL` 在最前，改查询时留意。
+  - `consume()` 返回 `{ success: false }` 只表示余额不足；一直抢不到会抛错，不要当成余额不足处理。
+  - 扣费要和别的行一起写（如 AI 任务）时用 `consumeWith()`，不要用 `consume({ tx })`：`tx` 只在 SQLite 上能跟着调用方回滚。
+  - `revoke()` 重复调用只退一次，返回值说明这次有没有退。
+- 付款和发积分靠固定的唯一键保证重试安全（`order_no`、`subscription_no`、`transaction_no`，如 `PAY_<md5(checkout:订单号)>`），再加订单的认领状态。改 `payment` 时保持这个做法。
+- 还在用 `db().transaction()` 的：`payment`（靠上一条兜底）、`invite-codes`、`tickets`、`config`。后三个在 D1 上没有保护，动到时改成 `atomic()`。
+- 改 `credits`、`ai-tasks` 的写入时跑 `tests/credits-d1.test.ts`：它用 wrangler 的本地 D1，和生产走同一条路径。
 
 ## 改表结构
 

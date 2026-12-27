@@ -110,7 +110,7 @@ export async function remove(params: { userId: string; id: string }) {
 3. **Export pure functions** — no React, no route handlers, no middleware
 4. **Use `getUuid()`** for IDs, `getSnowId()`/`getUniSeq()` for order-like sequential IDs
 5. **Soft delete** via `deletedAt` field — don't hard-delete user data
-6. **Multi-table writes**: `db().transaction()` has no rollback on production D1. Make each step safe to retry (stable unique keys, status claims); see `.claude/rules/server.md`
+6. **Multi-table writes**: `db().transaction()` has no rollback on production D1. Use `atomic()` with `guard()` from `@/core/db/atomic`; see `.claude/rules/server.md`
 
 ## Step 4: Create API Server Route
 
