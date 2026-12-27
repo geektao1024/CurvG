@@ -1,6 +1,6 @@
 # CurvG 项目总览
 
-更新时间：2026-11-05。本文是项目的总入口：定位、页面版图、当前状态、边界和变更记录。
+更新时间：2026-12-27。本文是项目的总入口：定位、页面版图、当前状态、边界和变更记录。
 细节以各专题文档为准（见文末「文档地图」）。
 
 ## 1. 基本信息
@@ -14,7 +14,12 @@
 | 部署     | Cloudflare Workers + D1 + R2 + Sandbox + Workflows                       |
 | 技术栈   | TanStack Start、React 19、Tailwind 4、Paraglide、better-auth、Drizzle    |
 
-## 2. 定位（2026-10 重定位）
+## 2. 定位
+
+> **现行定位（负责人 2026-12-10 定）：会画图的 AI 解题，专攻函数、图像和微积分。** 方案、价格和不做什么以
+> `docs/SOLVER_PLAN.md` 为准。下面是 2026-10 的写法，留作实验、曲线和视频几个栏目的背景，和它冲突时以它为准。
+
+### 2026-10 的定位（背景）
 
 > 定位总纲见 `docs/POSITIONING.md`（2026-10-14：看得见、玩得动、导得出；学科边界；实验室与数学奇观的分工）。
 > 本节与它冲突时以它为准。
@@ -99,6 +104,12 @@ Logo 是一笔画成的 G，起点是琥珀色圆环把手（实验画板上"可
 ## 9. 变更记录
 
 按日期倒序，记录影响定位、页面结构或可维护性的变化（逐条提交见 `git log`）。
+
+### 2026-12-27 — 项目规则和入口文档按现状重写（只改文档）
+
+- `AGENTS.md` 删掉模板说明，只留授权、文档入口、命令和全站规则；细则按目录放进 `.claude/rules/`。
+- 本文 §2、`POSITIONING.md`、`README.md` 的开头改成 12-10 起的解题站定位；`CLOUDFLARE_DEPLOYMENT.md` 删掉“域名还不能绑定”。
+- 表结构只维护 `schema.sqlite.ts`；本站用不上的 `schema.postgres.ts`、`schema.mysql.ts` 不再跟着改。
 
 ### 2026-12-24 — 接入 CiteHot 访问统计（2026-12-24 上线）
 
@@ -634,16 +645,17 @@ Logo 是一笔画成的 G，起点是琥珀色圆环把手（实验画板上"可
 
 ## 10. 文档地图
 
-| 主题                 | 文档                                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------- |
-| 导航与内链           | `docs/NAVIGATION.md`                                                                                    |
-| 定位总纲             | `docs/POSITIONING.md`                                                                                   |
-| 交互实验             | `docs/LABS_PLAN.md`                                                                                     |
-| 数学奇观             | `docs/WONDERS_PLAN.md`                                                                                  |
-| 视觉规范             | `docs/DESIGN_SYSTEM.md`                                                                                 |
-| SEO 与文案           | `docs/SEO_CONTENT_STRATEGY.md`                                                                          |
-| 曲线百科             | `docs/CURVE_ENCYCLOPEDIA.md`（`docs/LIBRARY_PLAN.md` 已存档）                                           |
-| 生成链路             | `docs/ANIMATION_ORCHESTRATION.md`、`docs/CURVG_CREATOR_ARCHITECTURE.md`、`docs/CREATOR_REQUIREMENTS.md` |
-| 路线图               | `docs/ROADMAP.md`                                                                                       |
-| 部署                 | `docs/CLOUDFLARE_DEPLOYMENT.md`                                                                         |
-| 工程约定（给 Agent） | `AGENTS.md`                                                                                             |
+| 主题                   | 文档                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| **现行定位和产品方案** | `docs/SOLVER_PLAN.md`                                                                                   |
+| 导航与内链             | `docs/NAVIGATION.md`                                                                                    |
+| 2026-10 定位总纲       | `docs/POSITIONING.md`（学科边界、栏目分工、许可仍有效）                                                 |
+| 交互实验               | `docs/LABS_PLAN.md`                                                                                     |
+| 数学奇观               | `docs/WONDERS_PLAN.md`                                                                                  |
+| 视觉规范               | `docs/DESIGN_SYSTEM.md`                                                                                 |
+| SEO 与文案             | `docs/SEO_CONTENT_STRATEGY.md`                                                                          |
+| 曲线百科               | `docs/CURVE_ENCYCLOPEDIA.md`（`docs/LIBRARY_PLAN.md` 已存档）                                           |
+| 生成链路               | `docs/ANIMATION_ORCHESTRATION.md`、`docs/CURVG_CREATOR_ARCHITECTURE.md`、`docs/CREATOR_REQUIREMENTS.md` |
+| 路线图                 | `docs/ROADMAP.md`                                                                                       |
+| 部署                   | `docs/CLOUDFLARE_DEPLOYMENT.md`                                                                         |
+| 工程约定（给 Agent）   | `AGENTS.md`                                                                                             |

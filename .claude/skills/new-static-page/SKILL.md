@@ -9,6 +9,8 @@ user-invocable: true
 
 Create a static MDX content page based on the user's description.
 
+> **CurvG 例外**：`meta` 还要有 `updated_at`（`YYYY-MM-DD`，站点地图和页面都读它），标题以 ` | CurvG` 结尾。联系邮箱只从 `src/config/contact.ts` 取。
+
 ## Step 1: Determine Page Details
 
 From "$ARGUMENTS", figure out:
@@ -31,6 +33,7 @@ These files are rendered by per-slug route files (via an eager `import.meta.glob
 export const meta = {
   title: "Page Title",
   description: "Short description for SEO.",
+  updated_at: "YYYY-MM-DD",
 };
 
 # Page Title

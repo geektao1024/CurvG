@@ -7,6 +7,8 @@ user-invocable: true
 
 # Clone Website
 
+> **CurvG 例外**：本站不做 1:1 复刻。借鉴竞品只学交互和信息架构，代码、文案、海报和品牌都自己做（`docs/POSITIONING.md` §6），外观按 `docs/DESIGN_SYSTEM.md`。竞品截图只放 `docs/design-references/` 里已被 gitignore 的目录，仓库是公开的。
+
 You are about to reverse-engineer and rebuild **$ARGUMENTS** as pixel-perfect clones.
 
 When multiple URLs are provided, process them independently and in parallel where possible, while keeping each site's extraction artifacts isolated in dedicated folders (for example, `docs/research/<hostname>/`).

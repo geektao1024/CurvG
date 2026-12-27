@@ -7,6 +7,8 @@ user-invocable: true
 
 # Quick Start — $ARGUMENTS
 
+> **CurvG 例外**：本仓库是已上线的 CurvG，不是空模板，不要在这里跑这套新建流程。它会改掉环境变量、数据库、Logo、首页、文案键和 git 远端。给 CurvG 加功能用 `new-module`、`new-page`；改首页先读 `docs/SOLVER_PLAN.md`。
+
 You are building a complete SaaS project. Parse the user's input to determine which mode to run:
 
 ## Input Parsing

@@ -5,6 +5,8 @@ description: Port the latest ShipAny Next template changes from the upstream rep
 
 # Sync Upstream (shipany-tanstack ← shipany-next)
 
+> **CurvG 例外**：表结构的源文件是 `src/config/db/schema.sqlite.ts`，`schema.ts` 是每次构建都会覆盖的副本，不要手改。生产迁移和推送要负责人授权。
+
 Port the latest features from `shipany-ai/shipany-next` (the Next.js edition,
 `main` branch) into this TanStack Start repo. **This is a port-based sync, not a
 git merge** — the framework layer was replaced wholesale (Next.js → TanStack
@@ -90,9 +92,9 @@ git show <sha> -- <shared paths>       # the actual diff
   table over the new code.
 - **Re-implement-layer** (`src/app/**`): read the upstream change, write the
   equivalent in `src/routes/`.
-- **Schema templates changed?** `schema.ts` is the gitignored working copy — do
-  NOT run `db:setup` over it. Port new columns/tables into `schema.ts` manually,
-  then `pnpm db:push` (dev) or generate a migration.
+- **Schema templates changed?** Port new columns/tables into
+  `src/config/db/schema.sqlite.ts`, then `pnpm db:setup && pnpm db:push` (local)
+  or generate a migration (see `.claude/rules/server.md`).
 - **New env vars?** Check upstream's `.env.example` diff; mirror into this
   repo's `.env.example` and tell the user what to add to `.env.development`
   and (server-side) `wrangler.jsonc`.
@@ -131,7 +133,7 @@ Do NOT push — let the user review first.
 2. **The layer map decides** what is ported, adapted, re-implemented, or skipped.
 3. **Record the `Upstream-sync:` trailer** on every port commit — it is the
    baseline for the next run.
-4. **Never touch `schema.ts` automatically** — it's the user's working copy.
+4. **Never edit `schema.ts`** — it is a generated copy of `schema.sqlite.ts`.
 5. **Never push commits back to upstream** — shared fixes (including Workers
    fixes discovered here or in shipany-vinext) are re-implemented in
    shipany-next first.

@@ -7,6 +7,8 @@ user-invocable: true
 
 # Generate Image — $ARGUMENTS
 
+> **CurvG 例外**：分享图、文章封面、图标和曲线缩略图都由脚本从站内画面生成（`pnpm og:*`、`pnpm icons`，见 `.claude/rules/content.md`），不用这个技能。
+
 Generate one AI image and save it under `public/imgs/generated/`. The script returns both the on-disk path and the public URL (e.g. `/imgs/generated/hero-bg-1714512000000.png`) so it can be referenced from any component without further setup.
 
 ## When to use

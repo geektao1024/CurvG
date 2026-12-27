@@ -5,7 +5,7 @@ Last verified: 2026-07-22
 ## Current status
 
 - Worker: `curvg`
-- Temporary URL: <https://curvg.471787092.workers.dev>
+- Production URL: <https://curvg.com>
 - D1: `curvg-db` (APAC), schema migration applied
 - D1 migrations: `d1_migrations` is in sync through `0006` (2026-11-03). Before that, `0005` had been applied by hand
   without a record; it was recorded first so `migrations apply` ran only `0006`. Apply new migrations with
@@ -17,10 +17,6 @@ Last verified: 2026-07-22
 - R2: `curvg-assets`
 - Production build: `pnpm cf:build` passes
 - Live checks: homepage returns HTTP 200, expected title renders, and `/api/config/public` reads successfully
-
-## Domain blocker
-
-`curvg.com` is not currently available as a Cloudflare Zone and has no delegated nameserver records. The Worker therefore cannot attach the custom domain yet. Add the domain to this Cloudflare account and update its registrar nameservers before replacing the temporary Workers URL.
 
 ## Sandbox assessment
 

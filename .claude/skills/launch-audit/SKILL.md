@@ -7,6 +7,8 @@ user-invocable: true
 
 # Launch Audit — $ARGUMENTS
 
+> **CurvG 例外**：练习卷、计算器、单位圆只有英文，`/zh/...` 返回 404 是对的；`/solve`、`/settings`、`/admin` 不进搜索引擎是有意的；奇观固定深色。视觉以 `docs/DESIGN_SYSTEM.md` 文首为准。
+
 A **whole-project**, audit-then-fix pass for a ShipAny **TanStack Start** project. Each
 dimension is a self-contained checklist tuned to this codebase (blocks/components split,
 oklch theme tokens in `src/styles/globals.css`, Paraglide i18n, route `head()` metadata,

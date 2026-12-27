@@ -7,6 +7,18 @@ user-invocable: true
 
 # Deploy to Cloudflare Workers — $ARGUMENTS
 
+> **CurvG 例外（和下文冲突时以这里为准）**
+>
+> - 本站早已上线，只用 D1。首次安装、Postgres / Hyperdrive、RBAC 播种、建管理员这几段用不上。
+> - **部署和生产 D1 的任何写入都要负责人授权，每次都要**，下文写着 auto、no prompt 的步骤（Phase 4、4.5、5、7、9）也一样。有迁移时先把 `drizzle/` 里的新 SQL 给负责人看，授权后先跑 `npx wrangler d1 migrations apply curvg-db --remote`，再部署。
+> - **不用 `pnpm run cf:deploy`**，它会直接切 100% 流量。2026-12-11 起的做法：
+>   1. 从要发布的提交建一个干净的 git 工作树，拷入 gitignored 的 `wrangler.jsonc` 和 `.env.production`。
+>   2. `set -a; . ./.env.production; set +a; pnpm cf:build`。
+>   3. `npx wrangler versions upload`，再 `npx wrangler versions deploy <旧版本>@100% <新版本>@0%`。
+>   4. 带 `Cloudflare-Workers-Version-Overrides` 头在 curvg.com 上验证新版本，通过后切到 100%。
+>   5. 把版本号、验证结果和回滚命令记进 `docs/GPT_TRAFFIC_CHECKLIST.md` 的发布记录和 `docs/CLOUDFLARE_DEPLOYMENT.md`。
+> - `renderer` 和 `orchestrator` 是另外两个 Worker，分别用 `pnpm renderer:deploy`、`pnpm orchestrator:deploy`，同样要授权。
+
 You are driving a Cloudflare Workers deployment of this TanStack Start project. The build pipeline is `NITRO_PRESET=cloudflare_module vite build` (nitro merges the root `wrangler.jsonc` into the generated `.output/server/wrangler.json`, plus a `.wrangler/deploy/config.json` redirect), then `wrangler deploy`. Both are wrapped in `pnpm run cf:deploy`.
 
 ## Database backend: D1 (default) or Postgres via Hyperdrive

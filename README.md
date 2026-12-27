@@ -1,40 +1,50 @@
 # CurvG
 
-CurvG is a math tool site with two halves that feed each other:
+CurvG is an AI math solver that graphs every step, focused on functions, graphs
+and calculus.
 
-- **Free interactive labs** (`/labs`): one idea per board you can drag —
-  sliders, a guided walk-through, the explanation and a short quiz. They are
-  the indexable, shareable entry point.
-- **A formula-first AI animation generator** (`/creator`): any lab, curve or
-  idea becomes a narrated Manim video, with the scene plan and code kept
-  inspectable instead of hidden behind an opaque text-to-video call.
-
-The curve encyclopedia (`/curves`, a top-level section) and guides (`/blog`,
-footer only) sit around them for search and discovery. The old scene library
-(`/library`) was retired on 2026-10-15; its URLs 301 to curves or labs.
+- **Solver** (`/`, `/solve`): type a problem or take a photo and get the worked
+  steps, a graph you can drag, and a final answer checked by code. Each answer
+  leads on to a similar problem, a practice test or a short video.
+- **Practice tests and calculators** (`/practice-tests`, `/calculators`,
+  `/unit-circle`): AP Calculus and Precalculus sets, and exact step-by-step
+  tools. English only.
+- **Interactive labs, curves and wonders** (`/labs`, `/curves`, `/wonders`):
+  free pages to explore one idea at a time.
+- **Explainer videos** (`/creator`): rendered from verified templates; every
+  number on screen is computed before rendering.
 
 Website: [curvg.com](https://curvg.com) · Project brief and change log:
 [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md)
 
 ## Site map
 
-| Path                                                                        | What it is                                                                                                                  | Doc                             |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `/`                                                                         | Homepage, labs first: a live lab + topic search, the lab index, lab → video, for teachers, what's new, pricing summary, FAQ | `SITE_ARCHITECTURE_PLAN.md`     |
-| `/labs`, `/labs/{math,physics}`, `/labs/{suite}`, `/labs/{suite}/{chapter}` | Interactive labs: hub with topic search → subject page → suite → chapter (full-screen workspace)                            | `LABS_PLAN.md`                  |
-| `/creator`                                                                  | AI animation generator (sign-in to render)                                                                                  | `CURVG_CREATOR_ARCHITECTURE.md` |
-| `/curves`, `/curves/{slug}`                                                 | 60-curve encyclopedia in 7 categories: formula card, drawing animation, presets, live values, free SVG/PNG/CSV export, FAQ  | `CURVE_ENCYCLOPEDIA.md`         |
-| `/library/**`                                                               | Retired 2026-10-15: permanent redirects to `/curves#{category}` or the matching lab                                         | `POSITIONING.md` §8             |
-| `/pricing`                                                                  | Plans and credits                                                                                                           | —                               |
-| `/blog`, `/blog/{slug}`                                                     | Guides (MDX in `src/content/posts`)                                                                                         | —                               |
-| `/math-animation-tool`, `/free-math-video-creator`, `/manim-alternative`    | One-keyword landing pages                                                                                                   | `SEO_CONTENT_STRATEGY.md`       |
-| `/about`, `/privacy-policy`, `/terms-of-service`                            | MDX static pages (`/about`: what CurvG is, how the math is checked, how to report a mistake, contact)                       | —                               |
-| `/settings/*`, `/admin/*`                                                   | Account and admin (not indexed)                                                                                             | `AGENTS.md`                     |
+| Path                                                                        | What it is                                                                                                                 | Doc                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `/`                                                                         | Homepage: solve a problem or make a video, a worked example, topics, labs, videos, teachers, pricing summary, FAQ          | `SOLVER_PLAN.md`          |
+| `/solve`                                                                    | Solver workspace (not indexed)                                                                                             | `SOLVER_PLAN.md`          |
+| `/practice-tests`, `/practice-tests/{exam}`                                 | Practice tests, English only                                                                                               | `SOLVER_PLAN.md`          |
+| `/calculators`, `/calculators/{slug}`, `/unit-circle`                       | Calculators and the unit circle, English only                                                                              | `SOLVER_PLAN.md`          |
+| `/wonders`, `/wonders/{slug}`                                               | Math wonders: full-screen animated stories                                                                                 | `WONDERS_PLAN.md`         |
+| `/labs`, `/labs/{math,physics}`, `/labs/{suite}`, `/labs/{suite}/{chapter}` | Interactive labs: hub with topic search → subject page → suite → chapter (full-screen workspace)                           | `LABS_PLAN.md`            |
+| `/creator`                                                                  | Video studio: explainer videos from verified templates (sign-in to render)                                                 | `VIDEO_TEMPLATES.md`      |
+| `/curves`, `/curves/{slug}`                                                 | 60-curve encyclopedia in 7 categories: formula card, drawing animation, presets, live values, free SVG/PNG/CSV export, FAQ | `CURVE_ENCYCLOPEDIA.md`   |
+| `/library/**`                                                               | Retired 2026-10-15: permanent redirects to `/curves#{category}` or the matching lab                                        | `POSITIONING.md` §8       |
+| `/pricing`                                                                  | One plan, CurvG Unlimited: weekly, monthly or yearly                                                                       | `MONETIZATION.md`         |
+| `/blog`, `/blog/{slug}`                                                     | Guides (MDX in `src/content/posts`)                                                                                        | —                         |
+| `/math-animation-tool`, `/free-math-video-creator`, `/manim-alternative`    | One-keyword landing pages                                                                                                  | `SEO_CONTENT_STRATEGY.md` |
+| `/about`, `/privacy-policy`, `/terms-of-service`                            | MDX static pages (`/about`: what CurvG is, how the math is checked, how to report a mistake, contact)                      | —                         |
+| `/settings/*`, `/admin/*`                                                   | Account and admin (not indexed)                                                                                            | `AGENTS.md`               |
 
 `sitemap.xml`, `llms.txt` and `llms-full.txt` are generated from the same
 content modules, so a new lab, curve or post appears in all three.
 
 ## Current Status
+
+> This section stops at 2026-10 and describes the earlier animation generator.
+> For what is live now, see the change log in
+> [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md) §9 and the release log in
+> [docs/GPT_TRAFFIC_CHECKLIST.md](docs/GPT_TRAFFIC_CHECKLIST.md).
 
 The generation pipeline is implemented and deployed. Production has served real
 animations end to end. Verified against the live Cloudflare deployment and the

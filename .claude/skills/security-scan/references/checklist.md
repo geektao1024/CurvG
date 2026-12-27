@@ -57,7 +57,7 @@ For any code that builds LLM prompts (`src/core/ai/`, AI task handlers):
 
 ## 4. Auth & access control
 
-- New API routes: is there a session check? Compare with the pattern in AGENTS.md —
+- New API routes: is there a session check? Compare with the pattern in `.claude/rules/server.md` —
   `auth.api.getSession()` + `respErr('Unauthorized')`.
 - Admin routes: session check alone is NOT enough — verify RBAC/permission check
   (`matchPermission`) is present.

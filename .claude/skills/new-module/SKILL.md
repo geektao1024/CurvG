@@ -9,24 +9,26 @@ user-invocable: true
 
 Create a new module following the ShipAny module pattern.
 
+> **CurvG 例外**：改表、写库和模块依赖以 `.claude/rules/server.md` 为准。生产库的迁移要负责人授权。
+
 ## Step 1: Analyze Requirements
 
 From "$ARGUMENTS", determine:
 - **Module name** (lowercase, e.g., `projects`, `notifications`, `webhooks`)
-- **What data it manages** — check if the existing 19 tables in `schema.ts` cover it, or if new tables are needed
+- **What data it manages** — check if the existing tables in `src/config/db/schema.sqlite.ts` cover it, or if new tables are needed
 - **CRUD operations** needed (create, list, get, update, delete)
 - **Business logic** beyond CRUD (validation, side effects, cross-service calls)
 
 ## Step 2: Check Schema
 
-The existing schema has 19 tables. Check if any can be reused:
+Check if any existing table can be reused:
 - `post` + `taxonomy` — generic content system (can store any content type via `type` field)
 - `config` — key-value settings
 - `credit` — any point/balance system
 - `order` — any purchase/transaction tracking
 - `aiTask` — any async job tracking
 
-If a new table is needed, add it to `src/config/db/schema.ts` under the "Custom tables" section, using the same dialect already in the file. Then run `pnpm db:push`.
+If a new table is needed, add it to `src/config/db/schema.sqlite.ts` (`schema.ts` is a generated copy and gets overwritten), then run `pnpm db:setup && pnpm db:push` for the local database.
 
 ## Step 3: Create Service
 
@@ -108,7 +110,7 @@ export async function remove(params: { userId: string; id: string }) {
 3. **Export pure functions** — no React, no route handlers, no middleware
 4. **Use `getUuid()`** for IDs, `getSnowId()`/`getUniSeq()` for order-like sequential IDs
 5. **Soft delete** via `deletedAt` field — don't hard-delete user data
-6. **Transactions** for multi-table operations: `await db().transaction(async (tx) => { ... })`
+6. **Multi-table writes**: `db().transaction()` has no rollback on production D1. Make each step safe to retry (stable unique keys, status claims); see `.claude/rules/server.md`
 
 ## Step 4: Create API Server Route
 
